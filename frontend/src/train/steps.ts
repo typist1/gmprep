@@ -72,5 +72,6 @@ export const MODES = [
   { name: 'Play it out', about: "Win the winning positions you didn't, against Stockfish", to: '#/playout' },
   { name: 'Opening drills', about: 'The moves of your repertoire, asked along your lines', to: '#/drills' },
   { name: 'Decide now', about: 'Positions you once thought long about, with only seconds to choose', to: '#/clock' },
+  { name: 'Is it safe?', about: 'Moves you played: say which ones your opponent can punish, and how', to: '#/spot' },
   { name: 'Endgames', about: 'The ones to know, and the ones you gave away, with every move checked', to: '#/endgames' },
 ]

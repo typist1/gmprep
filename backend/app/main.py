@@ -18,6 +18,7 @@ from . import (
     opponents,
     repertoire,
     playout,
+    spotting,
     syncing,
     trends,
     training,
@@ -45,6 +46,7 @@ ROUTERS = [
     explorer.router,
     endgames.router,
     notes.router,
+    spotting.router,
 ]
 
 

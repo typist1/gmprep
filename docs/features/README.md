@@ -66,10 +66,16 @@ days, or take time from another step.
 | 10 | Tactic tags | `motifs.py` | puzzles, review, insights | none |
 | 11 | Progress over time | `trends.py` | `#/progress`, under Insights | none |
 | 12 | Endgame trainer | `endgames/` | `#/endgames` | `20261225120000` |
-| 13 | Is there a tactic? | `spotting.py` | `#/spot` | `20261225130000` |
+| 13 | Is it safe? | `spotting.py` | `#/spot` | `20261225130000` |
 | 14 | Notes and saved lines | `notes.py` | review, puzzles, `#/notes` | `20261225140000` |
 | 15 | Finding a game | `store.py` | Games | none |
 | 16 | Defending | `insights.py`, `puzzles.py` | Insights, puzzles | none |
+
+Not built, and why:
+- **A plain-English "why" for each mistake:** tactic tags cover the clear cases. The rest would need a language model, which can be confidently wrong.
+- **Extra puzzles from a public set:** there are hundreds of my own that I haven't tried.
+- **A human-like opponent (Maia):** needs a second engine and its networks. Full-strength Stockfish is the harder test for winning won games.
+- **Comparing me with players at my rating:** needs a large collection of other people's analyzed games.
 
 A migration is only made if the feature has to store something new.
 
