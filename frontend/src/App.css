@@ -922,6 +922,10 @@ header nav {
   margin: -8px 0 16px;
 }
 
+.practicing a {
+  font-size: 13px;
+}
+
 .practicing button {
   height: 28px;
   padding: 0 12px;
@@ -1062,6 +1066,12 @@ header nav {
   .icon,
   input:not([type='checkbox'], [type='file']) {
     height: 44px;
+  }
+
+  /* Easier to tap without pushing the rest down */
+  .practicing a {
+    margin: -13px 0;
+    padding: 13px 0;
   }
 
   header,

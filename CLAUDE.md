@@ -89,6 +89,13 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Never mix time classes in anything about clocks. `CLOCK_STEPS` and `THINK_STEPS` must agree with `PRACTICE`.
 - Never compare the user's bad moves with their opponents', whose moves only get pass 1. Comparing clocks is fine.
 
+## Training
+- `#/train` has today's session and the practice modes. To add either, read "Adding to Train" in `docs/features/README.md`. Practice pages don't get their own menu entry.
+- The session stores nothing. A puzzle was done today if `next_due - interval_days` is today, so always set those two together. Don't count `attempts` for this: Hint and Show answer save none.
+- `training.py` picks the session's puzzles in a fixed order. `#/puzzles` stays random and endless.
+- Timestamps become the user's days with the `zone` the page sends, next to `today` (`shared.Day`).
+- `?session=1` at the end of an address means it was opened from the session. Keep it when changing the address.
+
 ## Frontend style
 - Read `gmPrep-design/STYLES.md` before any frontend work. `gmPrep-design/design/` has a picture and the HTML of each page.
 - Importing stays a popup, not the page in `import.png`. It closes when an import by username starts, and the progress and result show on the Games page.

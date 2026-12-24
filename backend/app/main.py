@@ -7,7 +7,7 @@ import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import insights, openings
+from . import insights, openings, training
 from .config import ConfigError
 from .routes import games, importing, puzzles
 from .shared import DATABASE_DOWN, live
@@ -20,6 +20,7 @@ ROUTERS = [
     puzzles.router,
     insights.router,
     openings.router,
+    training.router,
 ]
 
 
