@@ -13,6 +13,7 @@ from . import (
     endgames,
     explorer,
     insights,
+    notes,
     openings,
     opponents,
     repertoire,
@@ -43,6 +44,7 @@ ROUTERS = [
     opponents.router,
     explorer.router,
     endgames.router,
+    notes.router,
 ]
 
 

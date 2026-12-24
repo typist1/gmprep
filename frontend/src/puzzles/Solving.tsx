@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, FlipVertical2 } from 'lucide-react'
 import { hintPuzzle, revealPuzzle, tryPuzzle } from '../api'
 import type { Color, EngineLine, Judgement, Puzzle, PuzzleAnswer } from '../api'
 import { daysAway, messageOf, toDateInput } from '../format'
+import { PuzzleNote } from '../notes/PuzzleNote'
 import { Board } from '../review/Board'
 import type { BoardArrow } from '../review/Board'
 import { EvalBar } from '../review/EvalBar'
@@ -161,6 +162,7 @@ export function Solving({
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey) return
+      if ((event.target as HTMLElement).closest('input, textarea')) return
       const key = event.key.toLowerCase()
       if (key === 'f') flip()
       else if (!answer) return
@@ -248,6 +250,11 @@ export function Solving({
               path={path}
               tried={tried}
               missed={missed}
+              onPlay={(moves) => goTo(moves, moves.length)}
+            />
+            <PuzzleNote
+              puzzle={puzzle}
+              answer={answer}
               onPlay={(moves) => goTo(moves, moves.length)}
             />
             {line.moves.length === 0 || (!away && line.moves.length === 1) ? (

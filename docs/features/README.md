@@ -70,7 +70,7 @@ days, or take time from another step.
 | 11 | Progress over time | `trends.py` | Insights | `20261225110000` |
 | 12 | Endgame trainer | `endgames/` | `#/endgames` | `20261225120000` |
 | 13 | Is there a tactic? | `spotting.py` | `#/spot` | `20261225130000` |
-| 14 | Notes and saved lines | `notes.py` | review | `20261225140000` |
+| 14 | Notes and saved lines | `notes.py` | review, puzzles, `#/notes` | `20261225140000` |
 
 A migration is only made if the feature has to store something new.
 
