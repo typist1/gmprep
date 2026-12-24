@@ -9,6 +9,9 @@ export interface Account {
   site: Site
   username: string
   last_synced: string | null
+  /** Whether new games come in by themselves, and which kinds. */
+  auto_import: boolean
+  auto_types: TimeClass[]
 }
 
 export interface Game {
@@ -217,7 +220,7 @@ export async function getAnalysis(): Promise<AnalysisProgress> {
 }
 
 /** Calls onItem for every line of a streamed response, as it arrives. */
-async function readLines<T>(response: Response, onItem: (item: T) => void): Promise<void> {
+export async function readLines<T>(response: Response, onItem: (item: T) => void): Promise<void> {
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
   for (;;) {

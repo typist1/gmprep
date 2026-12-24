@@ -108,7 +108,8 @@ def test_import_route(conn, monkeypatch):
     monkeypatch.setitem(importing.FETCHERS, "chess.com", fetch)
     client = TestClient(main.app)
     last = run(client)[-1]
-    assert last == {"type": "done", "saved": 1, "already_had": 0, "skipped": {"variant": 1}}
+    assert last == {"type": "done", "saved": 1, "already_had": 0, "skipped": {"variant": 1},
+                    "more": False}
     assert run(client)[-1]["already_had"] == 1
     account = client.get("/api/accounts").json()[0]
     assert account["username"] == "me" and account["last_synced"]
@@ -132,7 +133,7 @@ def test_import_rejects_bad_filters(conn):
 
 def test_paste_route(conn):
     client = TestClient(main.app)
-    store.get_or_create_account(conn, USER_A, "lichess", "Me")
+    store.get_or_create_account(conn, USER_A, "lichess", "Me", {"blitz"})
     good = ('[Site "https://lichess.org/abcd1234/black"]\n[White "Me"]\n[Black "X"]\n'
             '[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1')
     no_link = '[White "Y"]\n[Result "1-0"]\n\n1. e4 1-0'

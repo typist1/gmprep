@@ -42,6 +42,12 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `user_games.imported_at` is the same for every game of one import. The game list shows the newest import first, then the newest games.
 - `time_spent = previous clock - current clock + increment`, using that player's own last clock (`base_time` on their first move). Never below 0. Null if there are no clocks.
 
+## Automatic imports
+- `app/syncing.py` decides when to look for new games, never the page. Details: `docs/features/sync.md`.
+- Start from `accounts.sync_from`, never `last_synced`: a hand import with narrow filters sets that too. Only a complete check may move `sync_from` forward.
+- Hold `import_lock(user_id)` around every `run_import`. Return its events through `stream()`, which frees the lock when the page is closed.
+- `tools/demo.py` turns this off and blocks other sites, so a real username is never sent from a check. Keep it that way.
+
 ## Analysis (worker)
 - **Pass 1, every move:** evaluate each position once, then fill in evals, win %, label and phase. Set status to `first`.
 - **Pass 2, only the user's moves that lost 5+ points, deeper:** the top 2 moves from the position before (MultiPV 2) with their lines, the punishing line from the position after, and the eval at each depth. Update that move's evals and label, and add a `mistakes` row if it's still bad. Set status to `second`.

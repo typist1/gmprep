@@ -3,12 +3,18 @@ import type { FormEvent } from 'react'
 import { getAccounts, importGames } from '../api'
 import type { Account, ImportEvent, ImportResult, Site, TimeClass } from '../api'
 import { messageOf, oneMonthBefore, startOfDay, summarize, toDateInput } from '../format'
+import { AutoImport } from '../sync/AutoImport'
 
 const SITES: { value: Site; label: string }[] = [
   { value: 'chess.com', label: 'Chess.com' },
   { value: 'lichess', label: 'Lichess' },
 ]
 const TIME_CLASSES: TimeClass[] = ['bullet', 'blitz', 'rapid', 'classical', 'daily']
+
+/** Chess.com has no classical games. */
+function typesFor(site: Site): TimeClass[] {
+  return TIME_CLASSES.filter((name) => name !== 'classical' || site === 'lichess')
+}
 
 /** What the import did so far. Empty if it failed before finding any games. */
 function resultText(event: ImportEvent): string {
@@ -45,7 +51,7 @@ export function ImportForm({
     getAccounts().then(setAccounts, () => {})
   }, [])
 
-  const available = TIME_CLASSES.filter((name) => name !== 'classical' || site === 'lichess')
+  const available = typesFor(site)
   const selected = available.filter((name) => chosen.includes(name))
 
   function toggle(name: TimeClass) {
@@ -95,106 +101,115 @@ export function ImportForm({
   }
 
   return (
-    <form onSubmit={submit}>
-      <fieldset disabled={running}>
-        <div className="row">
-          <div className="field">
-            <span className="label" id="site-label">Site</span>
-            <div className="switch" role="group" aria-labelledby="site-label">
-              {SITES.map(({ value, label }) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={site === value}
-                  onClick={() => setSite(value)}
-                >
-                  {label}
-                </button>
-              ))}
+    <>
+      <form onSubmit={submit}>
+        <fieldset disabled={running}>
+          <div className="row">
+            <div className="field">
+              <span className="label" id="site-label">Site</span>
+              <div className="switch" role="group" aria-labelledby="site-label">
+                {SITES.map(({ value, label }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={site === value}
+                    onClick={() => setSite(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <label className="field grow">
-            <span className="label">Your username</span>
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              list="known-usernames"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-            />
-          </label>
-          <datalist id="known-usernames">
-            {accounts
-              .filter((account) => account.site === site)
-              .map((account) => (
-                <option key={account.id} value={account.username} />
-              ))}
-          </datalist>
-        </div>
-
-        <div className="row">
-          <div className="field">
-            <span className="label" id="mode-label">Which games</span>
-            <div className="switch" role="group" aria-labelledby="mode-label">
-              <button type="button" aria-pressed={mode === 'dates'} onClick={() => setMode('dates')}>
-                Date range
-              </button>
-              <button type="button" aria-pressed={mode === 'count'} onClick={() => setMode('count')}>
-                Last N games
-              </button>
-            </div>
-          </div>
-          {mode === 'dates' ? (
-            <>
-              <label className="field">
-                <span className="label">From</span>
-                <input type="date" value={since} max={until} required onChange={(e) => setSince(e.target.value)} />
-              </label>
-              <label className="field">
-                <span className="label">To</span>
-                <input type="date" value={until} min={since} required onChange={(e) => setUntil(e.target.value)} />
-              </label>
-            </>
-          ) : (
-            <label className="field">
-              <span className="label">Number of games</span>
+            <label className="field grow">
+              <span className="label">Your username</span>
               <input
-                type="number"
-                min={1}
-                max={5000}
-                value={count}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                list="known-usernames"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
                 required
-                onChange={(e) => setCount(e.target.value)}
               />
             </label>
-          )}
-        </div>
-
-        <div className="field">
-          <span className="label" id="types-label">Game types</span>
-          <div className="checks" role="group" aria-labelledby="types-label">
-            {available.map((name) => (
-              <label key={name}>
-                <input type="checkbox" checked={chosen.includes(name)} onChange={() => toggle(name)} />
-                {name}
-              </label>
-            ))}
+            <datalist id="known-usernames">
+              {accounts
+                .filter((account) => account.site === site)
+                .map((account) => (
+                  <option key={account.id} value={account.username} />
+                ))}
+            </datalist>
           </div>
-        </div>
 
-        <button className="go" type="submit">
-          {running ? 'Importing…' : 'Import games'}
-        </button>
-      </fieldset>
+          <div className="row">
+            <div className="field">
+              <span className="label" id="mode-label">Which games</span>
+              <div className="switch" role="group" aria-labelledby="mode-label">
+                <button type="button" aria-pressed={mode === 'dates'} onClick={() => setMode('dates')}>
+                  Date range
+                </button>
+                <button type="button" aria-pressed={mode === 'count'} onClick={() => setMode('count')}>
+                  Last N games
+                </button>
+              </div>
+            </div>
+            {mode === 'dates' ? (
+              <>
+                <label className="field">
+                  <span className="label">From</span>
+                  <input type="date" value={since} max={until} required onChange={(e) => setSince(e.target.value)} />
+                </label>
+                <label className="field">
+                  <span className="label">To</span>
+                  <input type="date" value={until} min={since} required onChange={(e) => setUntil(e.target.value)} />
+                </label>
+              </>
+            ) : (
+              <label className="field">
+                <span className="label">Number of games</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={5000}
+                  value={count}
+                  required
+                  onChange={(e) => setCount(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
 
-      {site === 'chess.com' && (
-        <p className="hint">Chess.com can take up to a day to share your newest games.</p>
-      )}
-      {error && <p className="error" role="alert">{error}</p>}
-      {event && resultText(event) && <p role="status">{resultText(event)}</p>}
-      {running && event?.type === 'notice' && <p className="hint">{event.message}</p>}
-    </form>
+          <div className="field">
+            <span className="label" id="types-label">Game types</span>
+            <div className="checks" role="group" aria-labelledby="types-label">
+              {available.map((name) => (
+                <label key={name}>
+                  <input type="checkbox" checked={chosen.includes(name)} onChange={() => toggle(name)} />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <button className="go" type="submit">
+            {running ? 'Importing…' : 'Import games'}
+          </button>
+        </fieldset>
+
+        {site === 'chess.com' && (
+          <p className="hint">Chess.com can take up to a day to share your newest games.</p>
+        )}
+        {error && <p className="error" role="alert">{error}</p>}
+        {event && resultText(event) && <p role="status">{resultText(event)}</p>}
+        {running && event?.type === 'notice' && <p className="hint">{event.message}</p>}
+      </form>
+      <AutoImport
+        accounts={accounts}
+        typesFor={typesFor}
+        onChange={(changed) =>
+          setAccounts((all) => all.map((old) => (old.id === changed.id ? changed : old)))
+        }
+      />
+    </>
   )
 }

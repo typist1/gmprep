@@ -6,6 +6,7 @@ import { GameList } from './components/GameList'
 import { ImportDialog } from './components/ImportDialog'
 import { MENU, PAGES } from './pages'
 import { ReviewPage } from './review/ReviewPage'
+import { useSync } from './sync/useSync'
 
 function subscribe(onChange: () => void) {
   window.addEventListener('hashchange', onChange)
@@ -27,6 +28,7 @@ function App() {
   const [filters, setFilters] = useState<GameFilters>({ timeClass: null, result: null })
   const [importing, setImporting] = useState('')
   const [result, setResult] = useState<ImportResult | null>(null)
+  const sync = useSync()
   const dialog = useRef<HTMLDialogElement>(null)
   const listScroll = useRef(0)
   const onList = page === 'list'
@@ -48,6 +50,7 @@ function App() {
 
   function importStarted() {
     setResult(null)
+    sync.clearNote()
     dialog.current?.close()
   }
 
@@ -91,12 +94,18 @@ function App() {
             Import games
           </button>
         </div>
-        <AnalysisBar key={`analysis-${imports}`} importing={importing} onProgress={setProgress} />
+        <AnalysisBar
+          key={`analysis-${imports}-${sync.arrivals}`}
+          importing={importing || sync.running}
+          onProgress={setProgress}
+        />
         {result?.error && <p className="error" role="alert">{result.error}</p>}
         {result?.summary && <p className="import-result" role="status">{result.summary}</p>}
+        {sync.note.found && <p className="sync-note" role="status">{sync.note.found}</p>}
+        {sync.note.problem && <p className="sync-note hint">{sync.note.problem}</p>}
         <GameList
           key={`games-${imports}`}
-          progress={`${progress} ${reviews}`}
+          progress={`${progress} ${reviews} ${sync.arrivals}`}
           filters={filters}
           onFilter={setFilters}
           onImport={openImport}
