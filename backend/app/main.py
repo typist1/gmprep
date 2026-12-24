@@ -14,7 +14,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
-from . import chesscom, lichess, puzzles, store
+from . import chesscom, insights, lichess, openings, puzzles, store
 from .config import ConfigError, current_user_id
 from .db import connect
 from .judging import judge_move
@@ -33,6 +33,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="gmPrep", lifespan=lifespan)
+app.include_router(insights.router)
+app.include_router(openings.router)
 
 FETCHERS = {"chess.com": chesscom.fetch_games, "lichess": lichess.fetch_games}
 DATABASE_DOWN = "Could not use the database. Check DATABASE_URL and password in backend/.env."
@@ -315,10 +317,21 @@ def load_puzzle(conn: psycopg.Connection, puzzle_id: int) -> dict:
 
 
 @app.get("/api/puzzles/next")
-def next_puzzle(today: date):
+def next_puzzle(
+    today: date,
+    practice: str | None = None,
+    time_class: TimeClass | None = None,
+    color: Color | None = None,
+    since: date | None = None,
+    position: str | None = Query(None, max_length=100),
+    max_ply: int | None = Query(None, ge=1),
+):
     check_today(today)
+    only = puzzles.PuzzleFilter(practice, time_class, color, since, position, max_ply)
+    if not only.known():
+        raise HTTPException(422, "There's no practice set with that name.")
     with connect() as conn:
-        picked = puzzles.pick(conn, current_user_id(), today)
+        picked = puzzles.pick(conn, current_user_id(), today, only)
         puzzle_id = picked.pop("id")
         puzzle = puzzles.question(load_puzzle(conn, puzzle_id)) if puzzle_id else None
     return {**picked, "puzzle": puzzle}

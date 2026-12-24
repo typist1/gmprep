@@ -4,6 +4,8 @@ import { AnalysisBar } from './components/AnalysisBar'
 import type { GameFilters, ImportResult } from './api'
 import { GameList } from './components/GameList'
 import { ImportDialog } from './components/ImportDialog'
+import { InsightsPage } from './insights/InsightsPage'
+import { OpeningsPage } from './openings/OpeningsPage'
 import { PuzzlePage } from './puzzles/PuzzlePage'
 import { ReviewPage } from './review/ReviewPage'
 
@@ -12,9 +14,12 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener('hashchange', onChange)
 }
 
-/** 'list', 'puzzles', or the game id in an address like #/games/123. */
+const PAGES = ['puzzles', 'insights', 'openings']
+
+/** 'list', one of PAGES, or the game id in an address like #/games/123. */
 function currentPage(): string {
-  if (location.hash.startsWith('#/puzzles')) return 'puzzles'
+  const name = /^#\/([a-z]+)/.exec(location.hash)?.[1] ?? ''
+  if (PAGES.includes(name)) return name
   return /^#\/games\/(\d+)/.exec(location.hash)?.[1] ?? 'list'
 }
 
@@ -65,7 +70,7 @@ function App() {
           <strong>gmPrep</strong>
         </a>
         <nav>
-          <a href="#/" aria-current={onList ? 'page' : onPuzzles ? undefined : 'true'}>
+          <a href="#/" aria-current={onList ? 'page' : PAGES.includes(page) ? undefined : 'true'}>
             Games
           </a>
           <a
@@ -75,6 +80,12 @@ function App() {
             onClick={(event) => onPuzzles && event.preventDefault()}
           >
             Puzzles
+          </a>
+          <a href="#/insights" aria-current={page === 'insights' ? 'page' : undefined}>
+            Insights
+          </a>
+          <a href="#/openings" aria-current={page === 'openings' ? 'page' : undefined}>
+            Openings
           </a>
         </nav>
         {onPuzzles && <small className="puzzles-left">{puzzlesLeft}</small>}
@@ -105,7 +116,9 @@ function App() {
         />
       </main>
       {onPuzzles && <PuzzlePage onCount={setPuzzlesLeft} />}
-      {!onList && !onPuzzles && <ReviewPage key={page} id={Number(page)} onReviewed={countReview} />}
+      {page === 'insights' && <InsightsPage />}
+      {page === 'openings' && <OpeningsPage />}
+      {!onList && !PAGES.includes(page) && <ReviewPage key={page} id={Number(page)} onReviewed={countReview} />}
     </>
   )
 }

@@ -1,0 +1,191 @@
+.openings .picks {
+  display: flex;
+  gap: 8px;
+  margin: -8px 0 16px;
+}
+
+.openings .picks .switch {
+  margin-left: -12px;
+}
+
+.openings .picks .switch button {
+  padding: 0 12px;
+}
+
+.openings select {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.openings select:hover {
+  background: color-mix(in srgb, var(--secondary), var(--foreground) 10%);
+}
+
+/* Only this part scrolls, so the buttons stay put */
+.openings .details {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -12px;
+  padding: 0 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.openings h1 {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.openings section {
+  margin-top: 24px;
+}
+
+.openings h2 {
+  margin-bottom: 4px;
+}
+
+.openings .path {
+  margin: 4px -2px 8px;
+}
+
+.openings-loading {
+  height: 100%;
+  border-radius: var(--radius);
+  background: var(--secondary);
+}
+
+/* Rows that go somewhere */
+.opening-row,
+.played button,
+.game-here {
+  width: calc(100% + 16px);
+  height: auto;
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: none;
+  color: var(--foreground);
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+}
+
+.opening-row:hover,
+.played button:hover,
+.game-here:hover {
+  background: var(--accent);
+}
+
+.opening-row:focus-visible,
+.played button:focus-visible,
+.game-here:focus-visible {
+  outline-offset: -2px;
+}
+
+.opening-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+}
+
+.opening-row > span {
+  grid-column: 1 / -1;
+  font-weight: 500;
+}
+
+.opening-row.inner {
+  padding-left: 24px;
+}
+
+.opening-row.inner > span {
+  font-weight: 400;
+}
+
+.played-row {
+  display: grid;
+  grid-template-columns: 1fr repeat(4, 40px) 52px;
+  align-items: center;
+  text-align: right;
+}
+
+.played.with-cost .played-row {
+  grid-template-columns: 1fr repeat(4, 40px) 52px 36px;
+}
+
+.played-row.headings {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+
+.played button.played-row {
+  min-height: 32px;
+  text-align: right;
+}
+
+.played-row > :first-child {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.game-here {
+  display: grid;
+  grid-template-columns: 1fr 36px 96px 48px;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+.game-here > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-here small {
+  text-align: right;
+}
+
+.openings .show-all,
+.openings .show-better {
+  margin-top: 8px;
+}
+
+@media (max-width: 767px) {
+  .openings select {
+    height: 44px;
+  }
+
+  .openings .picks {
+    margin-top: 0;
+  }
+
+  .openings .details {
+    overflow-y: visible;
+  }
+
+  .openings .opening-row,
+  .openings .played-row,
+  .openings .game-here {
+    height: auto;
+  }
+
+  .openings button.played-row,
+  .openings .game-here,
+  .openings .opening-row {
+    min-height: 44px;
+  }
+
+  .openings-loading {
+    height: 240px;
+  }
+}

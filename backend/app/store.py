@@ -6,6 +6,7 @@ from uuid import UUID
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
+from . import clarity
 from .parse import ParsedGame
 
 GAME_COLUMNS = (
@@ -235,12 +236,16 @@ def get_game(conn: Connection, user_id: UUID, game_id: int) -> dict | None:
     game["moves"] = conn.execute(
         "select m.ply, m.color, m.san, m.uci, m.clock_seconds, m.time_spent, m.cp_before,"
         " m.mate_before, m.cp_after, m.mate_after, m.best_move, m.win_before, m.win_after,"
-        " m.win_lost, m.label, m.phase, mi.top_moves, mi.punishing_line"
+        " m.win_lost, m.label, m.phase, mi.top_moves, mi.punishing_line,"
+        " m.fen_before, mi.eval_by_depth"
         " from public.moves m"
         " left join public.mistakes mi on mi.move_id = m.id and m.color = %s"
         " where m.game_id = %s order by m.ply",
         (game["color"], game_id),
     ).fetchall()
+    for move in game["moves"]:
+        move["clarity"] = clarity.classify(*(move[name] for name in clarity.INPUTS))
+        del move["fen_before"], move["eval_by_depth"]  # only needed for that
     return game
 
 

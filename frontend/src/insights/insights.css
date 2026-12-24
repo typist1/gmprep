@@ -1,0 +1,383 @@
+.insights h1 {
+  margin-bottom: 16px;
+}
+
+.insights h3 {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.insights ul {
+  padding: 0;
+  list-style: none;
+}
+
+.insights .filters {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.insights select {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: inherit;
+  font: inherit;
+}
+
+.insight-shape {
+  height: 240px;
+  margin-top: 24px;
+  border-radius: var(--radius);
+}
+
+.insight-list {
+  transition: opacity 100ms;
+}
+
+.insight-list.stale {
+  opacity: 0.5;
+}
+
+.insight {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px 48px;
+  padding: 32px 0;
+}
+
+.insight + .insight,
+.how-counted {
+  border-top: 1px solid var(--border);
+}
+
+.insight h2 {
+  margin-bottom: 8px;
+}
+
+.insight.lead h2 {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.insight p {
+  margin-bottom: 8px;
+}
+
+.insight-charts {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+.practice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.practice a {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 100ms;
+}
+
+.practice a:not(.go) {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.practice a:not(.go):hover {
+  background: color-mix(in srgb, var(--secondary), var(--foreground) 10%);
+}
+
+.practice a:not(.go):active {
+  background: color-mix(in srgb, var(--secondary), var(--foreground) 20%);
+}
+
+/* Bars */
+
+.bars {
+  display: grid;
+  gap: 16px;
+}
+
+.bar-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 144px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  height: 32px;
+}
+
+.bar-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bar-track i {
+  height: 16px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--input);
+}
+
+.bar-track i.main {
+  background: var(--board-light);
+}
+
+.bar-row.active i {
+  filter: brightness(1.15);
+}
+
+.bar-track b {
+  font-weight: 500;
+}
+
+.bar-row .tip {
+  left: 50%;
+  z-index: 1;
+}
+
+/* One whole in parts */
+
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+
+.split-bar span {
+  min-width: 4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  color: var(--board-ink);
+  font-weight: 500;
+}
+
+.split-bar span:empty {
+  padding: 0;
+}
+
+.part-0 {
+  background: var(--board-light);
+}
+.part-1 {
+  background: var(--input);
+}
+.part-2 {
+  background: var(--board-dark);
+}
+
+.split ul,
+.pace ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+
+.split li,
+.pace li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.split li i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.pace li i {
+  width: 16px;
+  height: 2px;
+}
+
+.pace li .you {
+  background: var(--board-light);
+}
+
+.pace li .them {
+  background: var(--input);
+}
+
+/* Clocks by move */
+
+.pace-plot {
+  position: relative;
+  height: 176px;
+  margin: 16px 0 24px 48px;
+}
+
+.pace-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pace-plot line,
+.pace-plot polyline {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.pace-plot .grid {
+  stroke: var(--border);
+}
+
+.pace-plot .cross {
+  stroke: var(--muted-foreground);
+}
+
+.pace-plot polyline {
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.pace-plot .you {
+  stroke: var(--board-light);
+}
+
+.pace-plot .them {
+  stroke: var(--input);
+}
+
+.tick-x,
+.tick-y {
+  position: absolute;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+
+.tick-x {
+  top: calc(100% + 4px);
+  translate: -50%;
+}
+
+.tick-y {
+  right: calc(100% + 8px);
+  translate: 0 -50%;
+}
+
+.axis-name {
+  display: block;
+  margin-left: 48px;
+}
+
+/* Numbers and openings */
+
+.insights summary {
+  width: fit-content;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.insights summary:hover {
+  color: var(--foreground);
+}
+
+.numbers {
+  margin-top: 16px;
+  overflow-x: auto;
+}
+
+.numbers table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.numbers caption {
+  text-align: left;
+  color: var(--muted-foreground);
+}
+
+.numbers th,
+.numbers td {
+  padding: 4px 0 4px 12px;
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.numbers th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.numbers thead {
+  color: var(--muted-foreground);
+}
+
+.insight-openings li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 36px;
+}
+
+.how-counted {
+  padding-top: 24px;
+}
+
+.how-counted ul {
+  max-width: 720px;
+  margin-top: 8px;
+  color: var(--muted-foreground);
+}
+
+.how-counted li {
+  margin-bottom: 4px;
+}
+
+@media (max-width: 767px) {
+  .insight {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 0;
+  }
+
+  .insights select,
+  .practice a {
+    height: 44px;
+  }
+
+  .insights summary {
+    padding: 12px 0;
+  }
+
+  .bar-row {
+    gap: 8px;
+  }
+
+  .insight-openings li {
+    grid-template-columns: 12px minmax(0, 1fr);
+    padding: 8px 0;
+  }
+
+  .insight-openings .muted {
+    grid-column: 2;
+  }
+}

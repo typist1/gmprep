@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { ReviewMove } from '../api'
-import { consequence, praise, severity } from './words'
+import { clarityNote, consequence, praise, severity } from './words'
 
 function move(before: number, after: number, changes: Partial<ReviewMove> = {}): ReviewMove {
   return {
     ply: 1, color: 'white', san: '', uci: 'a2a3', clock_seconds: null, time_spent: null,
     cp_before: 0, mate_before: null, cp_after: 0, mate_after: null, best_move: 'e2e4',
     win_before: before, win_after: after, win_lost: Math.max(0, before - after), label: 'blunder', phase: null,
-    top_moves: null, punishing_line: null, ...changes,
+    top_moves: null, punishing_line: null, clarity: null, ...changes,
   }
 }
 
 describe('words', () => {
   it('grades how bad it was', () => {
-    expect([5, 9].map((lost) => severity('inaccuracy', lost))).toEqual(['a subtle inaccuracy', 'an inaccuracy'])
+    expect([5, 9].map((lost) => severity('inaccuracy', lost))).toEqual(['a slight inaccuracy', 'an inaccuracy'])
     expect(severity('mistake', 12)).toBe('a mistake')
     expect([16, 25, 60].map((lost) => severity('blunder', lost))).toEqual([
       'a blunder', 'a big blunder', 'a huge blunder',
@@ -40,6 +40,12 @@ describe('words', () => {
         expect(consequence(move(before, after), true)).not.toMatch(/\d|%/)
       }
     }
+  })
+
+  it('says how hard it was to see', () => {
+    expect(clarityNote(move(60, 30, { clarity: 'obvious' }))).toContain('quick look')
+    expect(clarityNote(move(60, 30, { clarity: 'subtle' }))).toContain('hard to see')
+    expect(clarityNote(move(60, 30))).toBe('')
   })
 
   it('describes good moves', () => {

@@ -2,14 +2,14 @@ import type { Judgement, Label, ReviewMove } from '../api'
 
 /** Describes moves the way a person would, without percentages. */
 
-/** "a big blunder", "a subtle inaccuracy" and so on. `lost` is in win % points. */
+/** "a big blunder", "a slight inaccuracy" and so on. `lost` is in win % points. */
 export function severity(label: Exclude<Label, 'good'>, lost: number): string {
   if (label === 'blunder') {
     if (lost >= 35) return 'a huge blunder'
     return lost >= 22 ? 'a big blunder' : 'a blunder'
   }
   if (label === 'mistake') return 'a mistake'
-  return lost < 7.5 ? 'a subtle inaccuracy' : 'an inaccuracy'
+  return lost < 7.5 ? 'a slight inaccuracy' : 'an inaccuracy'
 }
 
 type Standing = 'losing' | 'a bit worse' | 'about even' | 'a bit better' | 'winning'
@@ -47,6 +47,13 @@ export function consequence(move: ReviewMove, mine: boolean): string {
     case 'losing':
       return `${were} losing, and this makes it harder to fight back.`
   }
+}
+
+/** How hard the mistake was to see. Empty when it was neither easy nor hard. */
+export function clarityNote(move: ReviewMove): string {
+  if (move.clarity === 'obvious') return 'A quick look a move or two ahead is enough to see it.'
+  if (move.clarity === 'subtle') return 'This one is hard to see. It only shows up several moves deep.'
+  return ''
 }
 
 /** For a move that wasn't bad. */

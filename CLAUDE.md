@@ -10,7 +10,9 @@ Starting with one user (me), but others may join later, so keep everything tied 
 3. **Game review (like Lichess):** step through moves with an eval bar, eval graph, labels, best moves and clocks. Each of my mistakes shows the punishing line and the top 2 moves with their lines, hidden until I click. Users can try their own moves with live Stockfish.
 4. **Puzzles:** show the position before my mistake plus the opponent's last move, and I find a better move.
 
-**Not in v1 (don't build yet):** opening explorer, weakness dashboard, obvious vs. subtle labels, login page, hosting. The schema already saves the data these need.
+**After v1:** obvious vs. subtle mistakes, insights (the weakness dashboard) and the opening explorer.
+
+**Don't build yet:** login page, hosting.
 
 ## Stack
 - `frontend/`: React. Talks only to FastAPI, never directly to Supabase.
@@ -51,6 +53,10 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Win % for White: `50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1)`. Forced mate is 100 or 0.
 - `win_lost = max(0, win_before - win_after)`, both from the mover's side.
 - Labels: inaccuracy 5+, mistake 10+, blunder 15+, otherwise good.
+- Obvious or subtle (`clarity.py`): worked out when read, never stored. The gap is best move minus played move in win %, averaged over some depths of `eval_by_depth`, and counts as seen at half of `win_lost`.
+  - Obvious: seen at depths 1-6, and it costs 2+ points of material against the best line, or misses or allows mate in 2.
+  - Subtle: not seen at depths 1-6 or 6-10, and none of that damage.
+  - Everything else is neither, and stays unmarked. Quiet losses that only Stockfish sees early belong here.
 - Accuracy: Lichess's formula (lichess.org/page/accuracy).
 - Phase: port Lichess's `Divider.scala` (scalachess). It uses the pieces on the board, not move numbers.
 
@@ -65,9 +71,19 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - I can keep trying after a miss, but only the first try while a puzzle is new or due changes the schedule. "Show answer" and "Hint" (which piece to move) count as a miss. `puzzles.record()` decides this, never the page.
 - Every move tried goes in `attempts`. "Show answer" and "Hint" have no move, so they only update `puzzle_progress`.
 - `next_due` is in the user's own calendar days. The page sends its date as `today`.
-- Before an answer, only send the fields in `puzzles.QUESTION`.
+- Before an answer, only send the fields in `puzzles.QUESTION`. Obvious or subtle is part of the answer, in reviews too.
 - Once answered, I can play on from the puzzle with live Stockfish. That is never saved.
+- `PuzzleFilter` in `puzzles.py` picks which puzzles to serve, and `puzzles/filter.ts` mirrors it in the address. Named sets go in `PRACTICE` (SQL) or `PRACTICE_IDS` (Python). A name that hints at the answer shows as "from Insights" until answered.
 - The review and puzzles share `judging.py`.
+
+## Insights rules
+`insights.py` counts on read and writes the headlines, so what the page claims is tested in Python.
+- **Bad move** = mistake or blunder. Only fully checked games (`second`) count, so all labels have the same depth. Rates leave out positions with `win_before` outside 10-90, and each section says which phases it covers.
+- A headline may only claim a difference that passes `compare`: 100 moves, 20 games and 10 bad moves on both sides, and a 95% range that stays on one side of "no difference". The range is worked out per game, not per move. Otherwise it says there is no clear difference, or not enough games.
+- Say where it goes wrong, never why.
+- Only one section leads: the clear weakness with the most bad moves beyond its comparison. Sections overlap, so never add them up.
+- Never mix time classes in anything about clocks. `CLOCK_STEPS` and `THINK_STEPS` must agree with `PRACTICE`.
+- Never compare the user's bad moves with their opponents', whose moves only get pass 1. Comparing clocks is fine.
 
 ## Frontend style
 - Read `gmPrep-design/STYLES.md` before any frontend work. `gmPrep-design/design/` has a picture and the HTML of each page.
@@ -86,6 +102,16 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Live Stockfish runs in the backend (`app/live.py`), one position at a time. A newer request stops the older one.
 - `cp`, `mate` and `win` from `/api/evaluate` are all from White's side.
 - Tried moves live in a tree in the browser (`review/tree.ts`) and are never saved.
+
+## Openings page
+- `openings.py` groups games by position (the first four FEN fields), not by move order, and covers the first 15 moves (`MAX_PLY` = 30). The page loads everything for one color and filter at once, so stepping never waits.
+- Only positions that 2 or more games reached are sent. Past those, live Stockfish starts by itself.
+- Names come from `opening_names.tsv`, a public list, not from `opening_name`, because each site names openings its own way. An opening's row counts every game that went through its position, so it matches the explorer and its puzzles.
+- Mistakes are counted out of the analyzed games only. A move judged in one game counts the same in games that aren't analyzed yet.
+- A move that Stockfish liked best costs nothing, even if its eval dropped. That is noise. Costs are shown in pawns.
+- A repeated mistake is a bad move played from the same position in 2 or more games. Inaccuracies count, even though they aren't puzzles.
+- The better move stays hidden until I ask, since these positions are also puzzles.
+- Its practice button uses the `position` and `max_ply` puzzle filters. Both pages count only puzzles that are due or new today, so the number is what opens.
 
 ## Data rules
 - `cp` and `mate` are from White's side. Only one is ever set.

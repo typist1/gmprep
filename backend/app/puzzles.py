@@ -1,9 +1,13 @@
 """Picks puzzles and remembers how they went. Dates are the user's own calendar days."""
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date, timedelta
 from uuid import UUID
 
 from psycopg import Connection
+
+from . import clarity
 
 # Every mistake of this user that is a puzzle, from the side they played.
 MINE = """
@@ -15,8 +19,72 @@ left join public.puzzle_progress pp on pp.mistake_id = mi.id and pp.user_id = ug
 where ug.user_id = %(user_id)s
 """
 
+# The clock before the move: this player's previous one, or the starting time.
+TIME_LEFT = """case when m.ply > 2
+    then (select clock_seconds from public.moves p where p.game_id = g.id and p.ply = m.ply - 2)
+    when m.clock_seconds is not null then g.base_time
+  end"""
+
+# What "Practice these" can ask for by name, as conditions on MINE. The time limits
+# depend on the time control. Daily games have no clocks, so they never match those.
+PRACTICE = {
+    "low-time": f"""{TIME_LEFT} < case g.time_class when 'bullet' then 20 when 'blitz' then 60
+  when 'rapid' then 120 when 'classical' then 300 end""",
+    "long-think": """m.time_spent >= case g.time_class when 'bullet' then 3 when 'blitz' then 8
+  when 'rapid' then 20 when 'classical' then 60 end""",
+    "chances": """exists (select 1 from public.moves p where p.game_id = g.id
+  and p.ply = m.ply - 1 and p.label in ('mistake', 'blunder'))""",
+    "ahead": "m.win_before >= 70",
+    "opening": "m.phase = 'opening'",
+    "middlegame": "m.phase = 'middlegame'",
+    "endgame": "m.phase = 'endgame'",
+}
+# Names worked out in Python instead: each gives the matching mistake ids.
+PRACTICE_IDS: dict[str, Callable[[Connection, UUID], list[int]]] = {
+    "obvious": lambda conn, user_id: clarity.ids_of(conn, user_id, "obvious"),
+    "subtle": lambda conn, user_id: clarity.ids_of(conn, user_id, "subtle"),
+}
+
+
+@dataclass(frozen=True)
+class PuzzleFilter:
+    """Which puzzles to serve. Everything set has to match."""
+
+    practice: str | None = None
+    time_class: str | None = None
+    color: str | None = None
+    since: date | None = None
+    position: str | None = None  # first four FEN fields, reached at or before the puzzle
+    max_ply: int | None = None
+
+    def known(self) -> bool:
+        return self.practice is None or self.practice in PRACTICE or self.practice in PRACTICE_IDS
+
+    def where(self, conn: Connection, user_id: UUID) -> tuple[str, dict]:
+        """Conditions to add to MINE, and their values."""
+        parts, values = [], {}
+        if self.practice in PRACTICE:
+            parts.append(f"({PRACTICE[self.practice]})")
+        elif self.practice:
+            parts.append("mi.id = any(%(practice_ids)s)")
+            values["practice_ids"] = PRACTICE_IDS[self.practice](conn, user_id)
+        simple = {
+            "time_class": "g.time_class = %(time_class)s",
+            "color": "ug.color = %(color)s",
+            "since": "g.date_played >= %(since)s",
+            "max_ply": "m.ply <= %(max_ply)s",
+            "position": """exists (select 1 from public.moves p where p.game_id = g.id
+  and p.ply <= m.ply and starts_with(p.fen_before, %(position)s || ' '))""",
+        }
+        for name, condition in simple.items():
+            if getattr(self, name) is not None:
+                parts.append(condition)
+                values[name] = getattr(self, name)
+        return "".join(f" and {part}" for part in parts), values
+
+
 PICK = f"""
-with mine as (select mi.id, pp.next_due {MINE})
+with mine as (select mi.id, pp.next_due {MINE} {{where}})
 select count(*)::int as total,
   count(*) filter (where next_due <= %(today)s)::int as due,
   count(*) filter (where next_due is null)::int as fresh,
@@ -30,12 +98,9 @@ PUZZLE = f"""
 select mi.id, g.id as game_id, g.white, g.black, g.white_rating, g.black_rating, g.time_class,
   g.date_played, m.ply, m.color, m.san, m.uci, m.fen_before, m.time_spent, m.cp_before,
   m.mate_before, m.cp_after, m.mate_after, m.best_move, m.win_before, m.win_after, m.win_lost,
-  m.label, m.phase, m.clock_seconds, mi.top_moves, mi.punishing_line,
+  m.label, m.phase, m.clock_seconds, mi.top_moves, mi.punishing_line, mi.eval_by_depth,
   (select uci from public.moves p where p.game_id = g.id and p.ply = m.ply - 1) as last_move,
-  case when m.ply > 2
-    then (select clock_seconds from public.moves p where p.game_id = g.id and p.ply = m.ply - 2)
-    when m.clock_seconds is not null then g.base_time
-  end as time_left
+  {TIME_LEFT} as time_left
 {MINE} and mi.id = %(id)s
 """
 
@@ -55,9 +120,14 @@ def days_until_next(streak: int) -> int:
     return {0: 1, 1: 3, 2: 7}.get(streak, 21)
 
 
-def pick(conn: Connection, user_id: UUID, today: date) -> dict:
-    """The next puzzle's id, or None if nothing is due or new, and what is left."""
-    return conn.execute(PICK, {"user_id": user_id, "today": today}).fetchone()
+def pick(
+    conn: Connection, user_id: UUID, today: date, only: PuzzleFilter = PuzzleFilter()
+) -> dict:
+    """The next puzzle's id, or None if nothing is due or new, and what is left.
+    With a filter, all of it is about the matching puzzles."""
+    where, values = only.where(conn, user_id)
+    values |= {"user_id": user_id, "today": today}
+    return conn.execute(PICK.format(where=where), values).fetchone()
 
 
 def load(conn: Connection, user_id: UUID, puzzle_id: int) -> dict | None:
@@ -81,7 +151,8 @@ def answer(conn: Connection, puzzle: dict) -> dict:
     return {
         "game_id": puzzle["game_id"],
         "moves_before": moves_before(conn, puzzle),
-        "move": {name: puzzle[name] for name in ANSWER},
+        "move": {name: puzzle[name] for name in ANSWER}
+        | {"clarity": clarity.classify(*(puzzle[name] for name in clarity.INPUTS))},
     }
 
 

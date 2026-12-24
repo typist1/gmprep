@@ -12,7 +12,9 @@ import { clockText, evalText } from '../review/evals'
 import type { Eval } from '../review/evals'
 import { describeLine, pieceOn } from '../review/tree'
 import { useLiveEval } from '../review/useLiveEval'
-import { consequence, severity, whyNot } from '../review/words'
+import { clarityNote, consequence, severity, whyNot } from '../review/words'
+import { filterFrom, filterName, filterQuery, isFiltered } from './filter'
+import type { PuzzleFilter } from './filter'
 
 const SLIDE_MS = 150
 
@@ -26,30 +28,37 @@ function idFromAddress(): number | null {
 /** Shows one puzzle after another, for as long as there are any. */
 export function PuzzlePage({ onCount }: { onCount: (text: string) => void }) {
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
+  const [filter, setFilter] = useState<PuzzleFilter>(() => filterFrom(location.hash))
+  const [answered, setAnswered] = useState(false)
   const [left, setLeft] = useState<NextPuzzle | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   /** Loaded while the user reads the answer, so the next puzzle opens at once. */
   const upcoming = useRef<Promise<NextPuzzle> | null>(null)
 
-  const show = useCallback((next: Puzzle | null) => {
+  /** Changes with the filter, so answers about the previous one can be dropped. */
+  const session = useRef(0)
+
+  const show = useCallback((next: Puzzle | null, only: PuzzleFilter) => {
     if (!location.hash.startsWith('#/puzzles')) return // left while it was loading
     setPuzzle(next)
+    setAnswered(false)
     setLoading(false)
-    history.replaceState(null, '', next ? `#/puzzles/${next.id}` : '#/puzzles')
+    history.replaceState(null, '', `#/puzzles${next ? `/${next.id}` : ''}${filterQuery(only)}`)
   }, [])
 
   useEffect(() => {
     let current = true
     const id = idFromAddress()
-    const counts = getNextPuzzle(today())
+    const only = filterFrom(location.hash)
+    const counts = getNextPuzzle(today(), only)
     // A puzzle in the address wins. If it's gone, start with another one.
     const wanted = id === null ? null : getPuzzle(id).catch(() => null)
     Promise.all([counts, wanted]).then(
       ([next, asked]) => {
         if (!current) return
         setLeft(next)
-        show(asked ?? next.puzzle)
+        show(asked ?? next.puzzle, only)
       },
       (problem) => {
         if (!current) return
@@ -67,24 +76,52 @@ export function PuzzlePage({ onCount }: { onCount: (text: string) => void }) {
   }, [left, onCount])
 
   const prepareNext = useCallback(() => {
-    const loading = getNextPuzzle(today())
+    setAnswered(true)
+    const asked = session.current
+    const loading = getNextPuzzle(today(), filter)
     upcoming.current = loading
-    loading.then(setLeft, () => {
-      upcoming.current = null // asked again when the user wants it
-    })
-  }, [])
+    loading.then(
+      (next) => {
+        if (session.current === asked) setLeft(next)
+      },
+      () => {
+        if (session.current === asked) upcoming.current = null // asked again when wanted
+      },
+    )
+  }, [filter])
 
   const goNext = useCallback(async () => {
     setError('')
+    const asked = session.current
     try {
-      const next = await (upcoming.current ?? getNextPuzzle(today()))
+      const next = await (upcoming.current ?? getNextPuzzle(today(), filter))
+      if (session.current !== asked) return
       upcoming.current = null
       setLeft(next)
-      show(next.puzzle)
+      show(next.puzzle, filter)
     } catch (problem) {
       setError(messageOf(problem))
     }
-  }, [show])
+  }, [show, filter])
+
+  /** Back to all puzzles. The one on the board stays. */
+  async function clearFilter() {
+    const asked = ++session.current
+    upcoming.current = null
+    setFilter({})
+    setError('')
+    history.replaceState(null, '', puzzle ? `#/puzzles/${puzzle.id}` : '#/puzzles')
+    try {
+      const next = await getNextPuzzle(today(), {})
+      if (session.current !== asked) return
+      setLeft(next)
+      if (!puzzle) show(next.puzzle, {})
+    } catch (problem) {
+      if (session.current === asked) setError(messageOf(problem))
+    }
+  }
+
+  const filtered = isFiltered(filter)
 
   if (puzzle) {
     return (
@@ -92,6 +129,8 @@ export function PuzzlePage({ onCount }: { onCount: (text: string) => void }) {
         key={puzzle.id}
         puzzle={puzzle}
         pageError={error}
+        practicing={filtered ? filterName(filter, answered) : ''}
+        onShowAll={clearFilter}
         onAnswered={prepareNext}
         onNext={goNext}
       />
@@ -117,6 +156,16 @@ export function PuzzlePage({ onCount }: { onCount: (text: string) => void }) {
           <p className="error" role="alert">{error}</p>
           <button type="button" className="go" onClick={goNext}>
             Try again
+          </button>
+        </div>
+      ) : filtered ? (
+        <div className="empty">
+          <h1>{left?.total ? "You're caught up on these" : 'No puzzles match this'}</h1>
+          {left?.next_due && (
+            <p className="muted">The next one comes back {daysAway(left.next_due)}.</p>
+          )}
+          <button type="button" className="go" onClick={clearFilter}>
+            Practice all puzzles
           </button>
         </div>
       ) : left?.total ? (
@@ -150,11 +199,16 @@ interface Tried {
 interface SolvingProps {
   puzzle: Puzzle
   pageError: string
+  /** What the filter is called, or empty without one. */
+  practicing: string
+  onShowAll: () => void
   onAnswered: () => void
   onNext: () => void
 }
 
-function Solving({ puzzle, pageError, onAnswered, onNext }: SolvingProps) {
+function Solving({
+  puzzle, pageError, practicing, onShowAll, onAnswered, onNext,
+}: SolvingProps) {
   const [tried, setTried] = useState<Tried | null>(null)
   const [answer, setAnswer] = useState<PuzzleAnswer | null>(null)
   const [comesBack, setComesBack] = useState('')
@@ -322,6 +376,14 @@ function Solving({ puzzle, pageError, onAnswered, onNext }: SolvingProps) {
         {player(side)}
       </section>
       <aside className="panel">
+        {practicing && (
+          <div className="practicing">
+            <small>Practicing: {practicing}</small>
+            <button type="button" onClick={onShowAll}>
+              Show all puzzles
+            </button>
+          </div>
+        )}
         {answer ? (
           <div className="answered">
             <Answer
@@ -518,7 +580,7 @@ function Answer({
       />
       {move.label && move.label !== 'good' && (
         <p className="muted afterword">
-          That was {severity(move.label, move.win_lost ?? 0)}. {consequence(move, true)}
+          That was {severity(move.label, move.win_lost ?? 0)}. {consequence(move, true)} {clarityNote(move)}
         </p>
       )}
     </div>

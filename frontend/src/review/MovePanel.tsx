@@ -5,7 +5,7 @@ import { Line } from './Line'
 import { LiveLines } from './LiveLines'
 import { describeLine } from './tree'
 import type { Tree } from './tree'
-import { consequence, praise, severity, whyNot } from './words'
+import { clarityNote, consequence, praise, severity, whyNot } from './words'
 
 /** Finding a better move than the one at `ply`. */
 export interface Challenge {
@@ -147,6 +147,11 @@ function Solve({
           {judgement.is_best ? 'You found it.' : `Just about as good as ${best.san}, the top choice.`}
         </p>
         <Answers tree={tree} orientation={orientation} move={move} onPlay={onPlay} />
+        {move.clarity && (
+          <p className="muted afterword">
+            You played {move.san} in the game. {clarityNote(move)}
+          </p>
+        )}
       </div>
     )
   }
@@ -218,7 +223,9 @@ function GameMove({
           </>
         )}
       </h1>
-      <p className="muted">{bad ? consequence(move, mine) : praise(move)}</p>
+      <p className="muted">
+        {bad ? consequence(move, mine) : praise(move)} {revealed && clarityNote(move)}
+      </p>
 
       {mine && bad && !revealed && !move.top_moves && (
         <p className="muted">Better moves show up here after the deeper check.</p>

@@ -184,6 +184,53 @@ def test_puzzles_belong_to_their_user(conn, client, monkeypatch):
     assert next_puzzle(client)["total"] == 0
 
 
+def test_filters(conn, client):
+    """White's puzzles: 1. f3 with 60 s left, then 2. g4 with 61 s left after 12 s."""
+    conn.execute("update public.games set time_class = 'blitz'")
+    after_e5 = conn.execute("select fen_before from public.moves where ply = 3").fetchone()
+    position = " ".join(after_e5["fen_before"].split()[:4])
+    fresh = {"today": str(TODAY)}
+
+    def total(**only):
+        response = client.get("/api/puzzles/next", params=fresh | only)
+        assert response.status_code == 200, response.text
+        found = response.json()
+        assert (found["puzzle"] is None) == (found["total"] == 0)
+        if found["puzzle"]:
+            assert set(found["puzzle"]) == set(puzzles.QUESTION)
+        return found["total"]
+
+    assert total() == 2 and total(color="white") == 2 and total(color="black") == 0
+    assert total(time_class="blitz") == 2 and total(time_class="rapid") == 0
+    assert total(position=position) == 1 and total(max_ply=2) == 1
+    assert total(since="2024-01-01") == 2 and total(since="2024-02-01") == 0
+    assert total(practice="opening") == 2 and total(practice="endgame") == 0
+    assert total(practice="long-think") == 1 and total(practice="low-time") == 0
+    conn.execute("update public.moves set clock_seconds = 40 where ply = 1")
+    assert total(practice="low-time") == 1
+    assert total(practice="low-time", max_ply=2) == 0  # filters add up
+    conn.execute("update public.moves set label = 'good' where ply = 2")
+    assert total(practice="chances") == 0
+    conn.execute("update public.moves set label = 'blunder' where ply = 2")
+    assert total(practice="chances") == 1
+    assert total(practice="ahead") == 0
+    conn.execute("update public.moves set win_before = 80 where ply = 3")
+    assert total(practice="ahead") == 1
+    assert client.get("/api/puzzles/next", params=fresh | {"practice": "x"}).status_code == 422
+
+
+def test_every_practice_set_runs(conn, client):
+    for name in puzzles.PRACTICE:
+        puzzles.pick(conn, USER_A, TODAY, puzzles.PuzzleFilter(practice=name))
+
+
+def test_practice_by_ids(conn, client, monkeypatch):
+    first, _ = ids(conn)
+    monkeypatch.setitem(puzzles.PRACTICE_IDS, "picked", lambda _conn, _user: [first])
+    found = client.get("/api/puzzles/next", params={"today": str(TODAY), "practice": "picked"})
+    assert found.json()["puzzle"]["id"] == first and found.json()["total"] == 1
+
+
 def test_wrong_date_is_refused(client):
     for days in (-3, 3):
         wrong = {"today": str(TODAY + timedelta(days))}

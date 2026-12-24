@@ -102,8 +102,9 @@ def work(path: str, depths: tuple[int, int], stop_when_idle: bool = False) -> No
 
 def _stop(*_) -> None:
     # Ctrl-C can arrive twice, straight from the terminal and from the parent process.
-    # The second one must not interrupt the cleanup.
-    _on_stop(signal.SIG_IGN)
+    # The second one must not interrupt the cleanup. Not SIG_IGN: Python prints an error
+    # if a signal is already on its way when that is set.
+    _on_stop(lambda *_: None)
     raise KeyboardInterrupt
 
 

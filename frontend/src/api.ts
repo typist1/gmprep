@@ -1,3 +1,5 @@
+import type { PuzzleFilter } from './puzzles/filter'
+
 export type Site = 'chess.com' | 'lichess'
 export type Color = 'white' | 'black'
 export type TimeClass = 'bullet' | 'blitz' | 'rapid' | 'classical' | 'daily'
@@ -42,6 +44,9 @@ export type Phase = 'opening' | 'middlegame' | 'endgame'
 
 export type Label = 'good' | 'inaccuracy' | 'mistake' | 'blunder'
 
+/** Whether a quick look would have caught a mistake, or only a deep one. */
+export type Clarity = 'obvious' | 'subtle'
+
 /** An engine line. cp and mate are from White's side, and moves are UCI. */
 export interface EngineLine {
   move: string
@@ -72,6 +77,8 @@ export interface ReviewMove {
   /** Only for the user's own mistakes, once pass 2 has checked them. */
   top_moves: EngineLine[] | null
   punishing_line: string[] | null
+  /** Null when it's neither. Can hint at the answer, so show it only with the answer. */
+  clarity: Clarity | null
 }
 
 export interface ReviewGame extends Omit<Game, 'blunders' | 'mistakes' | 'ply_count'> {
@@ -155,7 +162,7 @@ async function errorMessage(response: Response): Promise<string> {
   return UNREACHABLE
 }
 
-async function request(path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
+export async function request(path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   let response: Response
   try {
     response = await fetch(
@@ -315,8 +322,9 @@ export interface PuzzleResult {
 }
 
 /** `today` is the user's own date, so puzzles come back in their morning. */
-export async function getNextPuzzle(today: string): Promise<NextPuzzle> {
-  return (await request(`/api/puzzles/next?today=${today}`)).json()
+export async function getNextPuzzle(today: string, filter: PuzzleFilter): Promise<NextPuzzle> {
+  const query = new URLSearchParams({ today, ...filter })
+  return (await request(`/api/puzzles/next?${query}`)).json()
 }
 
 export async function getPuzzle(id: number): Promise<Puzzle> {
