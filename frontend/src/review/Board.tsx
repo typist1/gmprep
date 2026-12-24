@@ -22,11 +22,13 @@ interface Props {
   animate: boolean
   /** Ignores moves, for example while one is being checked. */
   locked?: boolean
+  /** A square to point out. */
+  hint?: string
   onMove: (uci: string) => void
 }
 
 /** Accepts legal moves by dragging or clicking. */
-export function Board({ fen, lastMove, label, orientation, arrows, animate, locked, onMove }: Props) {
+export function Board({ fen, lastMove, label, orientation, arrows, animate, locked, hint, onMove }: Props) {
   // Both remember their position, so they stop counting once the board changes.
   const [selected, setSelected] = useState({ fen: '', square: '' })
   const [promotion, setPromotion] = useState({ fen: '', move: '' })
@@ -55,6 +57,7 @@ export function Board({ fen, lastMove, label, orientation, arrows, animate, lock
     const { from: start, to: end } = splitUci(lastMove)
     for (const square of [start, end]) shade(square, 'var(--last-move)')
   }
+  if (hint) shade(hint, 'var(--hint-square)')
   if (from) shade(from, 'var(--selected-square)')
   for (const move of targets) shade(move.to, 'var(--legal-square)')
 

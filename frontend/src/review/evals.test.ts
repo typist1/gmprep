@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReviewMove } from '../api'
-import { clockAt, clockText, evalText, mistakePlies, phaseStarts, savedEval, spentText } from './evals'
+import { barText, clockAt, clockText, evalText, mistakePlies, phaseStarts, savedEval, spentText } from './evals'
 
 function move(ply: number, changes: Partial<ReviewMove>): ReviewMove {
   return {
@@ -31,6 +31,13 @@ describe('evals', () => {
     const text = (cp: number | null, mate: number | null = null) => evalText({ cp, mate })
     expect([text(135), text(-40), text(-4), text(null, 3), text(null, -2), text(null, 0)]).toEqual([
       '+1.4', '−0.4', '0.0', 'M3', '−M2', '#',
+    ])
+  })
+
+  it('keeps eval bar text short', () => {
+    const text = (cp: number | null, mate: number | null = null) => barText({ cp, mate })
+    expect([text(94), text(994), text(1240), text(-1500), text(null, -12), text(null, 0)]).toEqual([
+      '+0.9', '+9.9', '+12', '−15', '−M12', '#',
     ])
   })
 

@@ -15,6 +15,13 @@ export function evalText({ cp, mate }: Pick<Eval, 'cp' | 'mate'>): string {
   return sign + Math.abs(pawns).toFixed(1)
 }
 
+/** Short enough for the eval bar: whole pawns from 10 up. */
+export function barText(value: Pick<Eval, 'cp' | 'mate'>): string {
+  const pawns = Math.round((value.cp ?? 0) / 100)
+  if (value.mate !== null || Math.abs(value.cp ?? 0) < 995) return evalText(value)
+  return `${pawns > 0 ? '+' : '−'}${Math.abs(pawns)}`
+}
+
 /** The saved eval of a game position, or null if it isn't analyzed yet. */
 export function savedEval(moves: ReviewMove[], ply: number): Eval | null {
   const move = moves[Math.max(0, ply - 1)]

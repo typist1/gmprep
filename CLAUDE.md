@@ -61,10 +61,11 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - A miss sets the interval to 1 day and the streak to 0. Correct answers go to 3, 7, then 21 days.
 - No `puzzle_progress` row means it's a new puzzle.
 - Puzzles are endless: a random due one first, then a random new one.
-- I can keep trying after a miss, but only the first try while a puzzle is new or due changes the schedule. "Show answer" counts as a miss. `puzzles.record()` decides this, never the page.
-- Every move tried goes in `attempts`. "Show answer" has no move, so it only updates `puzzle_progress`.
+- I can keep trying after a miss, but only the first try while a puzzle is new or due changes the schedule. "Show answer" and "Hint" (which piece to move) count as a miss. `puzzles.record()` decides this, never the page.
+- Every move tried goes in `attempts`. "Show answer" and "Hint" have no move, so they only update `puzzle_progress`.
 - `next_due` is in the user's own calendar days. The page sends its date as `today`.
 - Before an answer, only send the fields in `puzzles.QUESTION`.
+- Once answered, I can play on from the puzzle with live Stockfish. That is never saved.
 - The review and puzzles share `judging.py`.
 
 ## Frontend style
@@ -73,6 +74,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - In a review, going to one of my mistakes opens it like a puzzle: the position before it, where I play a better move and can retry. The answer stays hidden until I find it or ask. Stepping with the arrow keys just shows the game.
 - A try is judged like a puzzle answer. Stockfish stops early if the move is 25+ win % points behind at depth 12.
 - Those tries aren't saved. Only the puzzle page uses `attempts`.
+- Every eval bar is 28px wide with the number written at White's end.
 - The eval graph has dots for all my inaccuracies, mistakes and blunders, and lines where the middlegame and endgame start.
 - Other moves show a green arrow when Stockfish preferred something else.
 - Describe moves in plain words ("a big blunder", "You went from winning to about even"), never with win percentages. The wording is in `review/words.ts`.

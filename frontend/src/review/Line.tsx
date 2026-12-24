@@ -14,8 +14,7 @@ interface Props {
   orientation: Color
   /** Marks the first move with its symbol. */
   label?: Label | null
-  /** Without this, moves only show their preview. */
-  onPlay?: (moves: string[]) => void
+  onPlay: (moves: string[]) => void
 }
 
 /** An engine line. Pointing at a move previews it, and clicking plays the line up to it. */
@@ -36,13 +35,13 @@ export function Line({ fen, moves, score, best, orientation, label, onPlay }: Pr
             <button
               key={index}
               type="button"
-              className={onPlay ? 'line-move' : 'line-move still'}
+              className="line-move"
               onPointerEnter={(event) => event.pointerType === 'mouse' && show(event.currentTarget)}
               onFocus={(event) => event.currentTarget.matches(':focus-visible') && show(event.currentTarget)}
               onBlur={() => setPreview(null)}
               onClick={() => {
                 setPreview(null)
-                onPlay?.(moves.slice(0, index + 1))
+                onPlay(moves.slice(0, index + 1))
               }}
             >
               {number}

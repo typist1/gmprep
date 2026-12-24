@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js'
+import type { Square } from 'chess.js'
 
 /** Every position on the page. A node's id is its index, and game moves use their ply
  * as id, so node 0 is the start and node 5 is the position after ply 5. */
@@ -80,6 +81,14 @@ export function endOfLine(tree: Tree, id: number): number {
   let node = tree[id]
   while (node.children.length) node = tree[node.children[0]]
   return node.id
+}
+
+const PIECES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
+
+/** "knight on f3" */
+export function pieceOn(fen: string, square: string): string {
+  const piece = new Chess(fen).get(square as Square)
+  return `${piece ? PIECES[piece.type] : 'piece'} on ${square}`
 }
 
 export interface LineMove {

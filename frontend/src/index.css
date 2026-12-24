@@ -37,6 +37,10 @@
     color-mix(in srgb, var(--primary) 60%, transparent),
     color-mix(in srgb, var(--primary) 60%, transparent)
   );
+  --hint-square: linear-gradient(
+    color-mix(in srgb, var(--best) 65%, transparent),
+    color-mix(in srgb, var(--best) 65%, transparent)
+  );
   --legal-square: radial-gradient(
     color-mix(in srgb, var(--board-ink) 40%, transparent) 20%,
     transparent 22%

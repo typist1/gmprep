@@ -512,7 +512,8 @@ fieldset > .field:has(textarea),
 /* Review page */
 
 .review {
-  --board: min(100dvh - 176px, 100vw - 480px);
+  --bar: 28px;
+  --board: min(100dvh - 176px, 100vw - 480px - var(--bar));
   display: flex;
   gap: 24px;
   justify-content: center;
@@ -521,7 +522,7 @@ fieldset > .field:has(textarea),
 
 .board-side {
   display: grid;
-  grid-template-columns: 16px var(--board);
+  grid-template-columns: var(--bar) var(--board);
   column-gap: 8px;
   align-content: start;
 }
@@ -560,6 +561,7 @@ fieldset > .field:has(textarea),
 }
 
 .eval-bar {
+  position: relative;
   display: flex;
   align-items: end;
   background: var(--board-ink);
@@ -935,6 +937,7 @@ header nav {
 }
 
 .comes-back {
+  padding-top: 8px;
   color: var(--muted-foreground);
 }
 
@@ -942,12 +945,74 @@ header nav {
   margin-top: 8px;
 }
 
-.eval-bar.empty {
-  background: none;
+/* Sits at White's end, so it doesn't move with every eval */
+.eval-bar span {
+  position: absolute;
+  inset: auto 0 2px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--board-ink);
 }
 
-.line-move.still {
-  cursor: default;
+.eval-bar.flipped span {
+  inset: 2px 0 auto;
+}
+
+.eval-bar .outside {
+  bottom: calc(4% + 2px);
+  color: var(--board-light);
+}
+
+.eval-bar.flipped .outside {
+  top: calc(4% + 2px);
+  bottom: auto;
+}
+
+/* Only this part scrolls, so the buttons stay put on short screens */
+.answered {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-right: -12px;
+  padding-right: 12px;
+  overflow-y: auto;
+}
+
+.answered .verdict {
+  min-height: 0;
+}
+
+.explore {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.explore h2 {
+  margin: 8px 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.explore-top {
+  display: flex;
+  align-items: center;
+}
+
+.explore-top h2 {
+  margin: 0 auto 0 0;
+}
+
+.your-line .line-move[aria-current] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.eval-bar.empty {
+  background: none;
 }
 
 @media (max-width: 767px) {
@@ -1015,7 +1080,8 @@ header nav {
   }
 
   .review {
-    --board: calc(100vw - 24px);
+    --bar: 26px;
+    --board: calc(100vw - 34px);
     flex-direction: column;
     gap: 8px;
     padding: 0;

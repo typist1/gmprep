@@ -291,6 +291,8 @@ export interface NextPuzzle {
 
 export interface PuzzleAnswer {
   game_id: number
+  /** The game up to the puzzle. */
+  moves_before: string[]
   move: ReviewMove
 }
 
@@ -317,6 +319,14 @@ export async function tryPuzzle(
   today: string,
 ): Promise<PuzzleResult> {
   return (await request(`/api/puzzles/${id}/try`, { move, seconds, today })).json()
+}
+
+/** The square of the piece to move. Counts as a miss. */
+export async function hintPuzzle(
+  id: number,
+  today: string,
+): Promise<{ next_due: string; square: string }> {
+  return (await request(`/api/puzzles/${id}/hint`, { today })).json()
 }
 
 export async function revealPuzzle(

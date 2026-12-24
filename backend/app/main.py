@@ -343,18 +343,29 @@ async def try_puzzle(puzzle_id: int, body: PuzzleTry):
 
     def save():
         with connect() as conn:
-            return puzzles.save_try(
+            next_due = puzzles.save_try(
                 conn, current_user_id(), puzzle_id, body.move, win, correct, body.seconds, today
             )
+            return next_due, puzzles.answer(conn, found) if correct else None
 
-    next_due = await run_in_threadpool(save)
+    next_due, answer = await run_in_threadpool(save)
     if not correct:
         judgement["reply"] = judgement["reply"][:1]  # the best move can turn up later in it
     return {
         "judgement": judgement,
         "next_due": next_due,
-        "answer": puzzles.answer(found) if correct else None,
+        "answer": answer,
     }
+
+
+@app.post("/api/puzzles/{puzzle_id}/hint")
+def hint_puzzle(puzzle_id: int, body: PuzzleReveal):
+    """Says which piece to move. Counts as a miss, like a wrong move."""
+    today = check_today(body.today)
+    with connect() as conn:
+        found = load_puzzle(conn, puzzle_id)
+        next_due = puzzles.record(conn, current_user_id(), puzzle_id, False, today)
+    return {"next_due": next_due, "square": found["top_moves"][0]["move"][:2]}
 
 
 @app.post("/api/puzzles/{puzzle_id}/reveal")
@@ -364,4 +375,4 @@ def reveal_puzzle(puzzle_id: int, body: PuzzleReveal):
     with connect() as conn:
         found = load_puzzle(conn, puzzle_id)
         next_due = puzzles.record(conn, current_user_id(), puzzle_id, False, today)
-    return {"next_due": next_due, "answer": puzzles.answer(found)}
+        return {"next_due": next_due, "answer": puzzles.answer(conn, found)}

@@ -104,11 +104,27 @@ def test_showing_the_answer(conn, client):
     first, second = ids(conn)
     body = {"today": str(TODAY)}
     shown = client.post(f"/api/puzzles/{first}/reveal", json=body).json()
+    assert shown["answer"]["moves_before"] == []  # it's the first move of the game
     assert shown["answer"]["move"]["top_moves"] and shown["next_due"] == str(TODAY + timedelta(1))
     assert conn.execute("select count(*) as n from public.attempts").fetchone()["n"] == 0
     # Looking after solving it doesn't undo anything.
     attempt(client, second, best_move(conn, second))
-    client.post(f"/api/puzzles/{second}/reveal", json=body)
+    shown = client.post(f"/api/puzzles/{second}/reveal", json=body).json()
+    assert shown["answer"]["moves_before"] == ["f2f3", "e7e5"]
+    assert progress(conn, second)["streak"] == 1
+
+
+def test_hint_counts_as_a_miss(conn, client):
+    first, second = ids(conn)
+    body = {"today": str(TODAY)}
+    hint = client.post(f"/api/puzzles/{first}/hint", json=body).json()
+    best = best_move(conn, first)
+    assert hint == {"next_due": str(TODAY + timedelta(1)), "square": best[:2]}
+    attempt(client, first, best)  # solving it afterwards doesn't undo that
+    assert progress(conn, first)["streak"] == 0
+    # Once it's solved, a hint is only practice.
+    attempt(client, second, best_move(conn, second))
+    client.post(f"/api/puzzles/{second}/hint", json=body)
     assert progress(conn, second)["streak"] == 1
 
 
@@ -155,6 +171,8 @@ def test_puzzles_belong_to_their_user(conn, client, monkeypatch):
     assert next_puzzle(client)["total"] == 0
     assert client.get(f"/api/puzzles/{first}").status_code == 404
     attempt(client, first, "f2f3", status=404)
+    hint = client.post(f"/api/puzzles/{first}/hint", json={"today": str(TODAY)})
+    assert hint.status_code == 404
     reveal = client.post(f"/api/puzzles/{first}/reveal", json={"today": str(TODAY)})
     assert reveal.status_code == 404
     # Sharing the game as the opponent doesn't share White's puzzles.

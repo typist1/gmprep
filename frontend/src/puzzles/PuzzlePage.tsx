@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, FlipVertical2 } from 'lucide-react'
-import { getNextPuzzle, getPuzzle, revealPuzzle, tryPuzzle } from '../api'
+import { Check, ChevronLeft, ChevronRight, FlipVertical2 } from 'lucide-react'
+import { getNextPuzzle, getPuzzle, hintPuzzle, revealPuzzle, tryPuzzle } from '../api'
 import type { Color, Judgement, NextPuzzle, Puzzle, PuzzleAnswer } from '../api'
 import { daysAway, messageOf, shortDate, toDateInput } from '../format'
 import { Board } from '../review/Board'
 import type { BoardArrow } from '../review/Board'
+import { EvalBar } from '../review/EvalBar'
 import { Line } from '../review/Line'
+import { LiveLines } from '../review/LiveLines'
 import { clockText, evalText } from '../review/evals'
-import { describeLine } from '../review/tree'
+import type { Eval } from '../review/evals'
+import { describeLine, pieceOn } from '../review/tree'
+import { useLiveEval } from '../review/useLiveEval'
 import { consequence, severity, whyNot } from '../review/words'
+
+const SLIDE_MS = 150
 
 const today = () => toDateInput(new Date())
 
@@ -152,9 +158,14 @@ function Solving({ puzzle, pageError, onAnswered, onNext }: SolvingProps) {
   const [tried, setTried] = useState<Tried | null>(null)
   const [answer, setAnswer] = useState<PuzzleAnswer | null>(null)
   const [comesBack, setComesBack] = useState('')
+  const [hint, setHint] = useState('') // a square
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [side, setSide] = useState<Color>(puzzle.color)
+  /** Moves played from the puzzle once it's answered, and how many are on the board. */
+  const [line, setLine] = useState<{ moves: string[]; at: number }>({ moves: [], at: 0 })
+  const [animate, setAnimate] = useState(true)
+  const lastStep = useRef(0)
   const [startedAt, setStartedAt] = useState(() => performance.now())
 
   const judgement = tried?.judgement ?? null
@@ -175,7 +186,10 @@ function Solving({ puzzle, pageError, onAnswered, onNext }: SolvingProps) {
       const result = await tryPuzzle(puzzle.id, uci, seconds, today())
       setTried({ uci, san, fen, judgement: result.judgement })
       setComesBack(result.next_due)
-      if (result.answer) finish(result.answer)
+      if (result.answer) {
+        setLine({ moves: [uci], at: 1 })
+        finish(result.answer)
+      }
     } catch (problem) {
       setTried(null)
       setError(messageOf(problem))
@@ -187,6 +201,20 @@ function Solving({ puzzle, pageError, onAnswered, onNext }: SolvingProps) {
   function retry() {
     setTried(null)
     setStartedAt(performance.now())
+  }
+
+  async function askHint() {
+    setError('')
+    setBusy(true)
+    try {
+      const result = await hintPuzzle(puzzle.id, today())
+      setHint(result.square)
+      setComesBack(result.next_due)
+    } catch (problem) {
+      setError(messageOf(problem))
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function reveal() {
@@ -204,35 +232,70 @@ function Solving({ puzzle, pageError, onAnswered, onNext }: SolvingProps) {
     }
   }
 
+  // The answer itself: the move that solved it, or the puzzle's position.
+  const solvedWith = tried && judgement?.correct ? tried.uci : null
+  const shown = answer ? line.moves.slice(0, line.at) : []
+  const away = !!answer && shown.join() !== (solvedWith ?? '')
+  const live = useLiveEval([...(answer?.moves_before ?? []), ...shown], away)
+  const position = shown.length ? describeLine(puzzle.fen_before, shown).at(-1)! : null
+
+  const goTo = useCallback((moves: string[], at: number) => {
+    const now = performance.now()
+    const calm = !matchMedia('(prefers-reduced-motion: reduce)').matches
+    setAnimate(calm && now - lastStep.current > SLIDE_MS)
+    lastStep.current = now
+    setLine({ moves, at })
+  }, [])
+
+  /** Plays on from the board. Going a different way replaces what came after. */
+  function explore(moves: string[]) {
+    const ahead = line.moves.slice(line.at, line.at + moves.length)
+    const known = ahead.join() === moves.join()
+    goTo(known ? line.moves : [...shown, ...moves], line.at + moves.length)
+  }
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey) return
       const key = event.key.toLowerCase()
       if (key === 'f') flip()
-      else if (key === 'n' && answer) onNext()
+      else if (!answer) return
+      else if (key === 'n') onNext()
+      else if (key === 'arrowleft') goTo(line.moves, Math.max(0, line.at - 1))
+      else if (key === 'arrowright') goTo(line.moves, Math.min(line.moves.length, line.at + 1))
+      else if (key === 'home') goTo(line.moves, 0)
+      else if (key === 'end') goTo(line.moves, line.moves.length)
+      else return
+      event.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [answer, onNext])
+  }, [answer, onNext, goTo, line])
 
   const best = answer?.move.top_moves?.[0]
   const arrows: BoardArrow[] = []
-  if (answer && !tried && best) arrows.push({ uci: best.move, color: 'best' })
+  if (away) {
+    if (live.result?.lines.length) arrows.push({ uci: live.result.lines[0].move, color: 'best' })
+  } else if (answer && !solvedWith && best) {
+    arrows.push({ uci: best.move, color: 'best' })
+  }
   if (judgement && !judgement.correct && judgement.reply.length) {
     arrows.push({ uci: judgement.reply[0], color: 'blunder' })
   }
 
   // No eval before the answer, since it would be a hint.
-  let win: number | null = null
-  if (answer) {
-    win = judgement?.win ?? (best ? (puzzle.color === 'white' ? best.win : 100 - best.win) : null)
+  let value: Eval | null = null
+  if (away) value = live.result
+  else if (answer && solvedWith) value = judgement
+  else if (answer && best) {
+    value = { ...best, win: puzzle.color === 'white' ? best.win : 100 - best.win }
   }
 
   const player = (color: Color) => (
     <div className="player">
       <span>{puzzle[color] ?? 'Unknown'}</span>
       <small>{puzzle[`${color}_rating`] ?? 'No rating'}</small>
-      {color === puzzle.color && (
+      {color === side && ( // always at the bottom, whichever way the board faces
         <button type="button" className="icon" onClick={flip} title="Flip board (F)" aria-label="Flip board">
           <FlipVertical2 size={18} />
         </button>
@@ -244,27 +307,67 @@ function Solving({ puzzle, pageError, onAnswered, onNext }: SolvingProps) {
     <main className="review">
       <section className="board-side">
         {player(side === 'white' ? 'black' : 'white')}
-        <div
-          className={`eval-bar ${side === 'black' ? 'flipped' : ''} ${win === null ? 'empty' : ''}`}
-          aria-hidden="true"
-        >
-          {win !== null && <i style={{ height: `${win}%` }} />}
-        </div>
+        <EvalBar value={value} orientation={side} hidden={!answer} />
         <Board
-          fen={tried?.fen ?? puzzle.fen_before}
-          lastMove={tried?.uci ?? puzzle.last_move ?? ''}
-          label={judgement?.label ?? null}
+          fen={answer ? (position?.fen ?? puzzle.fen_before) : (tried?.fen ?? puzzle.fen_before)}
+          lastMove={(answer ? position?.uci : tried?.uci) ?? puzzle.last_move ?? ''}
+          label={answer ? null : (judgement?.label ?? null)}
           orientation={side}
           arrows={arrows}
-          animate
-          locked={busy || !!tried || !!answer}
-          onMove={play}
+          animate={animate}
+          hint={answer || tried ? undefined : hint}
+          locked={busy || (!!tried && !answer)}
+          onMove={(uci) => (answer ? explore([uci]) : play(uci))}
         />
         {player(side)}
       </section>
       <aside className="panel">
         {answer ? (
-          <Answer puzzle={puzzle} answer={answer} tried={tried} />
+          <div className="answered">
+            <Answer
+              puzzle={puzzle}
+              answer={answer}
+              tried={tried}
+              onPlay={(moves) => goTo(moves, moves.length)}
+            />
+            {line.moves.length === 0 || (!away && line.moves.length === 1) ? (
+              <p className="muted explore">Play any move on the board to test it with Stockfish.</p>
+            ) : (
+              <div className="explore">
+                <div className="explore-top">
+                  <h2>Your line</h2>
+                  <button type="button" className="icon" onClick={() => goTo(line.moves, line.at - 1)} disabled={line.at === 0} title="Back (left arrow)" aria-label="Back">
+                    <ChevronLeft size={18} />
+                  </button>
+                  <button type="button" className="icon" onClick={() => goTo(line.moves, line.at + 1)} disabled={line.at === line.moves.length} title="Next (right arrow)" aria-label="Next move">
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+                <p className="your-line">
+                  {describeLine(puzzle.fen_before, line.moves).map(({ san, number }, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      className="line-move"
+                      aria-current={line.at === index + 1 ? 'step' : undefined}
+                      onClick={() => goTo(line.moves, index + 1)}
+                    >
+                      {number}
+                      {san}
+                    </button>
+                  ))}
+                </p>
+                {away ? (
+                  <LiveLines
+                    live={live}
+                    fen={position?.fen ?? puzzle.fen_before}
+                    orientation={side}
+                    onPlay={explore}
+                  />
+                ) : null}
+              </div>
+            )}
+          </div>
         ) : tried ? (
           <div className="verdict" role="status">
             {judgement ? (
@@ -281,7 +384,7 @@ function Solving({ puzzle, pageError, onAnswered, onNext }: SolvingProps) {
             )}
           </div>
         ) : (
-          <Question puzzle={puzzle} />
+          <Question puzzle={puzzle} hint={hint} />
         )}
         {(error || pageError) && (
           <p className="error" role="alert">{error || pageError}</p>
@@ -299,6 +402,17 @@ function Solving({ puzzle, pageError, onAnswered, onNext }: SolvingProps) {
             </>
           ) : (
             <>
+              {!tried && (
+                <button
+                  type="button"
+                  className="wide"
+                  onClick={askHint}
+                  disabled={busy || !!hint}
+                  title="Shows which piece to move. Counts as a miss."
+                >
+                  Hint
+                </button>
+              )}
               <button type="button" className="wide" onClick={reveal} disabled={busy}>
                 Show answer
               </button>
@@ -322,12 +436,17 @@ function spent(seconds: number): string {
   return `${Math.floor(whole / 60)}m ${whole % 60}s`
 }
 
-function Question({ puzzle }: { puzzle: Puzzle }) {
+function Question({ puzzle, hint }: { puzzle: Puzzle; hint: string }) {
   const date = shortDate(puzzle.date_played)
   return (
     <div className="verdict">
       <h1>{puzzle.color === 'white' ? 'White' : 'Black'} to move</h1>
       <p className="muted">Find something better than what you played.</p>
+      {hint && (
+        <p className="text-best" role="status">
+          Hint: move your {pieceOn(puzzle.fen_before, hint)}.
+        </p>
+      )}
       <dl className="facts">
         <dt>Game</dt>
         <dd>
@@ -343,7 +462,14 @@ function Question({ puzzle }: { puzzle: Puzzle }) {
 }
 
 /** The result, the best moves, and what went wrong in the game. */
-function Answer({ puzzle, answer, tried }: { puzzle: Puzzle; answer: PuzzleAnswer; tried: Tried | null }) {
+function Answer({
+  puzzle, answer, tried, onPlay,
+}: {
+  puzzle: Puzzle
+  answer: PuzzleAnswer
+  tried: Tried | null
+  onPlay: (moves: string[]) => void
+}) {
   const { move } = answer
   const fen = puzzle.fen_before
   const top = move.top_moves ?? []
@@ -378,6 +504,7 @@ function Answer({ puzzle, answer, tried }: { puzzle: Puzzle; answer: PuzzleAnswe
             score={evalText(line)}
             best
             orientation={puzzle.color}
+            onPlay={onPlay}
           />
         ))}
       <h2>What you played in the game</h2>
@@ -387,6 +514,7 @@ function Answer({ puzzle, answer, tried }: { puzzle: Puzzle; answer: PuzzleAnswe
         score={evalText({ cp: move.cp_after, mate: move.mate_after })}
         label={move.label}
         orientation={puzzle.color}
+        onPlay={onPlay}
       />
       {move.label && move.label !== 'good' && (
         <p className="muted afterword">

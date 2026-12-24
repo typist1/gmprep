@@ -2,6 +2,7 @@ import type { Color, Judgement, LiveEval, ReviewGame, ReviewMove } from '../api'
 import { outcome } from '../format'
 import { evalText } from './evals'
 import { Line } from './Line'
+import { LiveLines } from './LiveLines'
 import { describeLine } from './tree'
 import type { Tree } from './tree'
 import { consequence, praise, severity, whyNot } from './words'
@@ -49,24 +50,12 @@ export function MovePanel(props: Props) {
         </h1>
       )}
       {live && (
-        <>
-          <h2>Stockfish{live.result?.depth ? `, depth ${live.result.depth}` : ''}</h2>
-          {live.error && <p className="error">{live.error}</p>}
-          {!live.error && !live.result && <p className="muted">Thinking</p>}
-          {live.result?.lines.length === 0 && (
-            <p className="muted">{live.result.mate === 0 ? 'Checkmate.' : 'Stalemate.'}</p>
-          )}
-          {live.result?.lines.map((line) => (
-            <Line
-              key={line.move}
-              fen={node.fen}
-              moves={line.line}
-              score={evalText(line)}
-              orientation={orientation}
-              onPlay={(moves) => onPlay(at, moves)}
-            />
-          ))}
-        </>
+        <LiveLines
+          live={live}
+          fen={node.fen}
+          orientation={orientation}
+          onPlay={(moves) => onPlay(at, moves)}
+        />
       )}
     </div>
   )

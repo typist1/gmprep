@@ -69,19 +69,20 @@ def question(puzzle: dict) -> dict:
     return {name: puzzle[name] for name in QUESTION}
 
 
-def answer(puzzle: dict) -> dict:
-    return {
-        "game_id": puzzle["game_id"],
-        "move": {name: puzzle[name] for name in ANSWER},
-    }
-
-
 def moves_before(conn: Connection, puzzle: dict) -> list[str]:
     rows = conn.execute(
         "select uci from public.moves where game_id = %s and ply < %s order by ply",
         (puzzle["game_id"], puzzle["ply"]),
     )
     return [row["uci"] for row in rows]
+
+
+def answer(conn: Connection, puzzle: dict) -> dict:
+    return {
+        "game_id": puzzle["game_id"],
+        "moves_before": moves_before(conn, puzzle),
+        "move": {name: puzzle[name] for name in ANSWER},
+    }
 
 
 def record(

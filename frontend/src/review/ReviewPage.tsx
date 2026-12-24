@@ -7,8 +7,9 @@ import type { Color, ReviewGame } from '../api'
 import { messageOf } from '../format'
 import { Board } from './Board'
 import type { BoardArrow } from './Board'
+import { EvalBar } from './EvalBar'
 import { EvalGraph } from './EvalGraph'
-import { clockAt, clockText, evalText, mistakePlies, savedEval } from './evals'
+import { clockAt, clockText, mistakePlies, savedEval } from './evals'
 import { MoveList } from './MoveList'
 import { MovePanel } from './MovePanel'
 import type { Challenge } from './MovePanel'
@@ -209,7 +210,6 @@ function Review({ game }: { game: ReviewGame }) {
   // Live results win. Otherwise use what the worker saved for this game position.
   const judged = challenge?.tried?.judgement
   const value = judged ?? live.result ?? (node.inGame ? savedEval(moves, at) : null)
-  const score = value ? evalText(value) : ''
 
   const showAnswer = !!move && revealed.has(move.ply)
   const myMistake = !!move && move.color === game.color && !!move.label && move.label !== 'good'
@@ -249,7 +249,7 @@ function Review({ game }: { game: ReviewGame }) {
       <div className="player">
         <span>{game[color] ?? 'Unknown'}</span>
         <small>{rating ?? 'No rating'}</small>
-        {color === game.color && (
+        {color === side && ( // always at the bottom, whichever way the board faces
           <>
             <button type="button" className="icon" onClick={flip} title="Flip board (F)" aria-label="Flip board">
               <FlipVertical2 size={18} />
@@ -280,14 +280,7 @@ function Review({ game }: { game: ReviewGame }) {
     <main className="review">
       <section className="board-side">
         {player(other)}
-        <div
-          className={side === 'white' ? 'eval-bar' : 'eval-bar flipped'}
-          role="img"
-          aria-label={score ? `Eval ${score}` : 'No eval yet'}
-          title={score || 'No eval yet'}
-        >
-          <i style={{ height: `${value?.win ?? 50}%` }} />
-        </div>
+        <EvalBar value={value} orientation={side} />
         <Board
           fen={shown.fen}
           lastMove={shown.uci}
