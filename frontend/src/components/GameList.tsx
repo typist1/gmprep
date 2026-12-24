@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { getGames } from '../api'
-import type { Game, GameFilters, GamePage, TimeClass } from '../api'
+import type { Game, GameFilters, GamePage } from '../api'
 import { messageOf, outcome, shortDate } from '../format'
+import { isFiltered, NO_FILTERS, TYPES } from './filters'
+import { SearchBox } from './SearchBox'
 
-const TYPE_ORDER: TimeClass[] = ['bullet', 'blitz', 'rapid', 'classical', 'daily']
 const RESULTS = [
-  { value: null, name: 'Any result' },
+  { value: '', name: 'Any result' },
   { value: 'won', name: 'Won' },
   { value: 'lost', name: 'Lost' },
+  { value: 'lost-on-time', name: 'Lost on time' },
   { value: 'draw', name: 'Draw' },
 ] as const
-const NO_FILTERS: GameFilters = { timeClass: null, result: null }
+const MOST = 200 // rows the server sends at a time
 
 function timeControl(game: Game): string | undefined {
   if (game.base_time === null) return undefined
@@ -81,6 +83,17 @@ interface Props {
   onImport: () => void
 }
 
+/** The first `count` games. A list this long can need more than one request. */
+async function firstGames(filters: GameFilters, count: number): Promise<GamePage> {
+  const starts = Array.from({ length: Math.ceil(count / MOST) }, (_, index) => index * MOST)
+  const pages = await Promise.all(
+    starts.map((start) => getGames(filters, start, Math.min(MOST, count - start))),
+  )
+  // A game can be in two pages if new ones came in between.
+  const games = new Map(pages.flatMap((page) => page.games).map((game) => [game.id, game]))
+  return { ...pages[0], games: [...games.values()] }
+}
+
 /** Give this a new `key` to reload it from the start. */
 export function GameList({ progress, filters, onFilter, onImport }: Props) {
   // Remembers which filters it was loaded with, so lists never get mixed.
@@ -97,21 +110,12 @@ export function GameList({ progress, filters, onFilter, onImport }: Props) {
     let current = true
     const shown = latest.current.page
     const refreshing = shown?.filters === filters
-    // The server sends at most 200 rows at a time.
-    const size = refreshing ? Math.min(200, Math.max(50, shown.games.length)) : 50
-    getGames(filters, 0, size).then(
+    // Asks for all of them again: new games push the others down, and one I just reviewed
+    // can drop out.
+    firstGames(filters, refreshing ? Math.max(50, shown.games.length) : 50).then(
       (fresh) => {
         if (!current) return
-        // New games push the others down, so go by id instead of by place.
-        const ids = new Set(fresh.games.map((game) => game.id))
-        setPage((old) => ({
-          ...fresh,
-          filters,
-          games:
-            old?.filters === filters
-              ? [...fresh.games, ...old.games.filter((game) => !ids.has(game.id))]
-              : fresh.games,
-        }))
+        setPage({ ...fresh, filters })
         setError('')
       },
       (problem) => current && setError(messageOf(problem)),
@@ -158,11 +162,15 @@ export function GameList({ progress, filters, onFilter, onImport }: Props) {
     )
   }
 
-  const types = [null, ...TYPE_ORDER.filter((name) => page.time_classes.includes(name))]
+  const types = [null, ...TYPES.filter((name) => page.time_classes.includes(name))]
   return (
     <>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="filters">
+        <SearchBox
+          value={filters.search}
+          onSearch={(search) => onFilter({ ...filters, search })}
+        />
         <div className="switch" role="group" aria-label="Game type">
           {types.map((name) => (
             <button
@@ -175,19 +183,31 @@ export function GameList({ progress, filters, onFilter, onImport }: Props) {
             </button>
           ))}
         </div>
-        <div className="switch" role="group" aria-label="Result">
+        <select
+          aria-label="Result"
+          value={filters.result ?? ''}
+          onChange={(event) => {
+            const result = RESULTS.find(({ value }) => value === event.target.value)?.value
+            onFilter({ ...filters, result: result || null })
+          }}
+        >
           {RESULTS.map(({ value, name }) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={filters.result === value}
-              onClick={() => onFilter({ ...filters, result: value })}
-            >
-              {name}
-            </button>
+            <option key={value} value={value}>{name}</option>
           ))}
+        </select>
+        <div className="switch">
+          <button
+            type="button"
+            aria-pressed={filters.unreviewed}
+            onClick={() => onFilter({ ...filters, unreviewed: !filters.unreviewed })}
+          >
+            Not reviewed
+          </button>
         </div>
       </div>
+      <p className="found" role="status">
+        {isFiltered(page.filters) && page.total > 0 && `${page.total} of ${page.all_games} games`}
+      </p>
       {page.games.length === 0 ? (
         <div className="empty">
           <p>No games match these filters.</p>

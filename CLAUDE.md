@@ -157,6 +157,11 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Describe moves in plain words ("a big blunder", "You went from winning to about even"), never with win percentages. The wording is in `review/words.ts`.
 - Its tokens are in `src/index.css` and used from plain CSS in `src/App.css`. Tailwind and shadcn aren't installed.
 
+## Game list
+- The address holds the filters (`components/filters.ts`): `#/?search=caro&result=lost-on-time`. `App.tsx` keeps the last one while another page is open, so Back and the menu both return to it. Reasons: `docs/features/search.md`.
+- The search only looks at what a row shows: the opponent and the opening. Every word has to match, in any order. `store.PLAIN` evens out hyphens, apostrophes and accents, because Chess.com and Lichess write names differently.
+- `MATCHES` in `store.py` is used for both the rows and the count. Put new filters there.
+
 ## Review page
 - A game counts as reviewed (`user_games.reviewed_at`) once I reach its last move or have seen the answer to all my mistakes. The check button by the board changes it by hand.
 - Live Stockfish runs in the backend (`app/live.py`), one position at a time. A newer request stops the older one.

@@ -91,6 +91,45 @@ def test_game_filters(conn, monkeypatch):
     assert client.get("/api/games", params={"time_class": "nope"}).status_code == 422
 
 
+def test_finding_a_game(conn):
+    def add(number, opponent, opening, color="white", ended="resigned", code="B12"):
+        url = f"https://www.chess.com/game/live/{number}"
+        game = chesscom.to_game(samples.chesscom(url=url, end_time=1_700_000_000 + number), "me")
+        game.white, game.black = ("me", opponent) if color == "white" else (opponent, "me")
+        game.opening_name, game.opening_code, game.ended = opening, code, ended
+        game.result = "black" if color == "white" else "white"  # all lost
+        store.save_game(conn, USER_A, game, color)
+
+    add(1, "tal_1960", "Caro Kann Defense Fantasy Variation", ended="timeout")
+    add(2, "Botvinnik", "Caro-Kann Defense: Fantasy Variation", "black")
+    add(3, "rock-tal", "Queen's Gambit Declined", ended="timeout")
+    add(4, "talx1960", "Grünfeld Defense")
+    add(5, None, None)
+    conn.execute(
+        "update public.user_games set reviewed_at = now() where game_id ="
+        " (select id from public.games where url like '%/1')"
+    )
+    client = TestClient(main.app)
+
+    def found(search="", **filters):
+        page = client.get("/api/games", params={"search": search} | filters).json()
+        assert page["total"] == len(page["games"]) and page["all_games"] == 5
+        return [int(game["url"].rsplit("/", 1)[1]) for game in page["games"]]
+
+    assert found("caro-kann") == found("Caro Kann") == found("fantasy  CARO") == [2, 1]
+    assert found("queens gambit") == found("queen’s") == [3]
+    assert found("grunfeld") == found("GRÜNFELD") == [4]
+    assert found("tal caro") == [1]  # one word from each
+    assert found("tal_") == [1] and found("%") == found("_9") == found("\\") == []
+    assert found("me") == []  # my own name is in every game
+    assert found("b12") == [5]  # the code only where the row shows it
+    assert found("  ") == [5, 4, 3, 2, 1]
+    assert found(result="lost-on-time") == [3, 1]
+    assert found(unreviewed=True) == [5, 4, 3, 2]
+    assert found("caro", result="lost-on-time", unreviewed=True) == []
+    assert client.get("/api/games", params={"search": "x" * 101}).status_code == 422
+
+
 def run(client, **changes):
     body = {"site": "chess.com", "username": "Me", "mode": "count", "count": 5,
             "time_classes": ["bullet"]} | changes

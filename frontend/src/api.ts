@@ -204,8 +204,12 @@ export async function getAccounts(): Promise<Account[]> {
 }
 
 export interface GameFilters {
+  /** Words from the opponent's name or the opening. */
+  search: string
   timeClass: TimeClass | null
-  result: 'won' | 'lost' | 'draw' | null
+  result: 'won' | 'lost' | 'lost-on-time' | 'draw' | null
+  /** Only games that aren't reviewed yet. */
+  unreviewed: boolean
 }
 
 export interface GamePage {
@@ -225,6 +229,8 @@ export async function getGames(
   const query = new URLSearchParams({ limit: String(limit), offset: String(offset) })
   if (filters.timeClass) query.set('time_class', filters.timeClass)
   if (filters.result) query.set('result', filters.result)
+  if (filters.unreviewed) query.set('unreviewed', 'true')
+  if (filters.search) query.set('search', filters.search)
   return (await request(`/api/games?${query}`)).json()
 }
 

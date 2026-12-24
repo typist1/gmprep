@@ -178,6 +178,22 @@ def analysis_progress(conn: Connection, user_id: UUID) -> dict:
 OUTCOME = """case when g.result = 'draw' then 'draw'
   when g.result = ug.color then 'won' else 'lost' end"""
 
+# Chess.com writes "Caro Kann" and "Queens Gambit", Lichess "Caro-Kann" and "Queen's Gambit",
+# and "Grünfeld" is rarely typed with its dots. All of them should be found either way.
+PLAIN = """translate(lower({}),
+  'áàâäãåçćčéèêëíìîïñóòôöõøúùûüý-''’', 'aaaaaaccceeeeiiiinoooooouuuuy ')"""
+SHOWN = """concat_ws(' ', case ug.color when 'white' then g.black else g.white end,
+  coalesce(g.opening_name, g.opening_code))"""
+
+# Every word has to be in the opponent's name or the opening, in any order. strpos takes
+# % and _ as they are, unlike `like`.
+MATCHES = f"""(%(time_class)s::text is null or g.time_class = %(time_class)s)
+  and (%(outcome)s::text is null or {OUTCOME} = %(outcome)s)
+  and (not %(on_time)s or g.ended = 'timeout')
+  and (not %(unreviewed)s or ug.reviewed_at is null)
+  and not exists (select 1 from unnest(string_to_array({PLAIN.format("%(search)s::text")}, ' ')) word
+    where strpos({PLAIN.format(SHOWN)}, word) = 0)"""
+
 GAMES_PAGE = f"""
 select g.id, g.source, g.url, g.white, g.black, g.white_rating, g.black_rating, g.result,
   g.ended, g.date_played, g.base_time, g.increment, g.time_class, g.rated, g.opening_code,
@@ -192,18 +208,14 @@ cross join lateral (
     count(*) filter (where m.label = 'inaccuracy') as inaccuracies
   from public.moves m where m.game_id = g.id and m.color = ug.color
 ) mine
-where ug.user_id = %(user_id)s
-  and (%(time_class)s::text is null or g.time_class = %(time_class)s)
-  and (%(outcome)s::text is null or {OUTCOME} = %(outcome)s)
+where ug.user_id = %(user_id)s and {MATCHES}
 order by ug.imported_at desc, g.date_played desc nulls last, g.id desc
 limit %(limit)s offset %(offset)s
 """
 
 GAMES_TOTALS = f"""
 select count(*) as all_games,
-  count(*) filter (
-    where (%(time_class)s::text is null or g.time_class = %(time_class)s)
-      and (%(outcome)s::text is null or {OUTCOME} = %(outcome)s)) as total,
+  count(*) filter (where {MATCHES}) as total,
   coalesce(array_agg(distinct g.time_class) filter (where g.time_class is not null), '{{}}')
     as time_classes
 from public.user_games ug join public.games g on g.id = ug.game_id
@@ -218,6 +230,9 @@ def list_games(
     offset: int,
     time_class: str | None = None,
     outcome: str | None = None,
+    on_time: bool = False,
+    unreviewed: bool = False,
+    search: str = "",
 ) -> dict:
     """One page of games. `total` counts the ones that match the filters, while
     `all_games` and `time_classes` cover everything the user has."""
@@ -227,6 +242,9 @@ def list_games(
         "offset": offset,
         "time_class": time_class,
         "outcome": outcome,
+        "on_time": on_time,
+        "unreviewed": unreviewed,
+        "search": search,
     }
     totals = conn.execute(GAMES_TOTALS, values).fetchone()
     return {**totals, "games": conn.execute(GAMES_PAGE, values).fetchall()}
