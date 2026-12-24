@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import type { Color } from '../api'
 import { shortDate } from '../format'
 import { evalText } from '../review/evals'
@@ -204,12 +205,15 @@ interface MovesProps {
   /** Whether the user is the one to move. */
   mine: boolean
   onPlay: (uci: string) => void
+  /** Goes under the heading. */
+  children?: ReactNode
 }
 
-export function Moves({ moves, ply, mine, onPlay }: MovesProps) {
+export function Moves({ moves, ply, mine, onPlay, children }: MovesProps) {
   return (
     <section>
       <h2>{mine ? 'What you played' : 'What they played'}</h2>
+      {children}
       <div className={mine ? 'played with-cost' : 'played'}>
         <div className="played-row headings">
           <span>Move</span>

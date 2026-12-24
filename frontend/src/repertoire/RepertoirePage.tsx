@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
+import { MovesHere } from '../explorer/parts'
+import { UnmetList } from '../explorer/UnmetList'
+import { useOthers } from '../explorer/useOthers'
 import { messageOf } from '../format'
 import { openingsPath } from '../openings/api'
-import { Moves, Path } from '../openings/parts'
+import { Path } from '../openings/parts'
 import { useOpenings } from '../openings/useOpenings'
 import { filterOf } from '../drills/rounds'
 import { useWalk, useWalkEval } from '../openings/useWalk'
@@ -62,6 +65,7 @@ export function RepertoirePage() {
     saved.version,
   )
   const look = useWalkEval(walk, data)
+  const others = useOthers(fen, type)
   const { position, showLines, live } = look
 
   const key = positionOf(fen)
@@ -102,6 +106,7 @@ export function RepertoirePage() {
         position={position}
         covered={covered}
         moves={saved.moves}
+        others={others}
         onPlay={(uci) => play([uci])}
       />
     )
@@ -151,6 +156,7 @@ export function RepertoirePage() {
           {empty && suggestions}
           {!empty && replies}
           <GapList gaps={overview.gaps} onOpen={open} />
+          {!empty && <UnmetList color={color} others={others} version={saved.version} onOpen={open} />}
           <SlipList slips={overview.slips} onOpen={open} />
           <YourOpenings openings={overview.openings} onOpen={open} />
           {!empty && suggestions}
@@ -174,8 +180,15 @@ export function RepertoirePage() {
         {drill}
         {stockfish}
         {replies}
-        {myTurn && position && (
-          <Moves moves={position.moves} ply={at + 1} mine onPlay={(uci) => play([uci])} />
+        {myTurn && (
+          <MovesHere
+            moves={position?.moves ?? []}
+            ply={at + 1}
+            mine
+            color={color}
+            others={others}
+            onPlay={(uci) => play([uci])}
+          />
         )}
         {visits && <GamesLeft data={data} visits={visits} />}
       </>

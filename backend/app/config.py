@@ -64,6 +64,11 @@ def worker_count() -> int:
     return int(value)
 
 
+def lichess_token() -> str | None:
+    """Only needed to see what players like the user play. Never goes to the page or a log."""
+    return os.environ.get("LICHESS_TOKEN", "").strip() or None
+
+
 def current_user_id() -> UUID:
     """The one place that decides who the user is. Replace when login is added."""
     try:
