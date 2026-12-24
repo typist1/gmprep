@@ -12,6 +12,7 @@ from . import (
     clock,
     explorer,
     insights,
+    notes,
     openings,
     opponents,
     repertoire,
@@ -41,6 +42,7 @@ ROUTERS = [
     clock.router,
     opponents.router,
     explorer.router,
+    notes.router,
 ]
 
 

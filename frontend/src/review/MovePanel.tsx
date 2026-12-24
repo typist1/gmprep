@@ -1,6 +1,9 @@
 import type { Color, Judgement, LiveEval, ReviewGame, ReviewMove } from '../api'
 import { outcome } from '../format'
 import { ClockNotes } from '../clock/ClockNotes'
+import { KeepLine } from '../notes/KeepLine'
+import { MoveNote } from '../notes/MoveNote'
+import type { GameNotes } from '../notes/useNotes'
 import { GameNote } from '../repertoire/GameNote'
 import { evalText } from './evals'
 import { Line } from './Line'
@@ -27,15 +30,18 @@ interface Props {
   live: { result: LiveEval | null; error: string } | null
   challenge: Challenge | null
   revealed: boolean
+  notes: GameNotes
   onReveal: (ply: number) => void
   onChallenge: (ply: number) => void
   onRetry: () => void
   onPlay: (from: number, moves: string[]) => void
+  onGo: (ply: number) => void
 }
 
 export function MovePanel(props: Props) {
-  const { game, tree, at, orientation, live, challenge, onPlay } = props
+  const { game, tree, at, orientation, live, challenge, notes, onPlay } = props
   const node = tree[at]
+  const noted = notePly(props)
   return (
     <div className="verdict">
       {challenge ? (
@@ -51,6 +57,21 @@ export function MovePanel(props: Props) {
           {node.san}
         </h1>
       )}
+      {noted !== null && (
+        <MoveNote
+          key={noted}
+          book={notes}
+          ply={noted}
+          ask={askAbout(game, noted)}
+          fen={tree[Math.max(0, noted - 1)].fen}
+          orientation={orientation}
+          secret={!challenge && isUnsolved(props)}
+          onPlay={(moves) => onPlay(noted - 1, moves)}
+        />
+      )}
+      {!challenge && !node.inGame && (
+        <KeepLine book={notes} tree={tree} at={at} color={game.color} onGo={props.onGo} />
+      )}
       {live && (
         <LiveLines
           live={live}
@@ -61,6 +82,24 @@ export function MovePanel(props: Props) {
       )}
     </div>
   )
+}
+
+/** The move the note under the panel is about, 0 for the whole game, or null for none. */
+function notePly({ tree, at, challenge }: Props): number | null {
+  if (challenge) return challenge.solved ? challenge.ply : null
+  return tree[at].inGame ? at : null
+}
+
+/** One of the user's checked mistakes whose answer they haven't seen. */
+function isUnsolved({ game, at, revealed }: Props): boolean {
+  const move = game.moves[at - 1]
+  return !revealed && !!move?.top_moves && move.color === game.color && move.label !== 'good'
+}
+
+function askAbout(game: ReviewGame, ply: number): string {
+  if (ply === 0) return 'What do you want to remember from this game?'
+  const { color, label } = game.moves[ply - 1]
+  return color === game.color && label && label !== 'good' ? 'Why did you play it?' : 'Your note'
 }
 
 function Summary({ game, onOpen }: { game: ReviewGame; onOpen: (ply: number) => void }) {

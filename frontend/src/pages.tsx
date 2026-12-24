@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { DrillsPage } from './drills/DrillsPage'
 import { ClockPage } from './clock/ClockPage'
 import { InsightsPage } from './insights/InsightsPage'
+import { NotesPage } from './notes/NotesPage'
 import { OpponentsPage } from './opponents/OpponentsPage'
 import { OpeningsPage } from './openings/OpeningsPage'
 import { PlayoutPage } from './playout/PlayoutPage'
@@ -28,6 +29,7 @@ interface Page {
 /** Every page besides the game list and reviews, by the first part of its address:
  * #/insights shows `insights`. A page reads the rest of the address itself. */
 export const PAGES: Record<string, Page> = {
+  notes: { component: NotesPage, menu: 'Games' },
   train: { component: TrainPage, menu: 'Train' },
   puzzles: { component: PuzzlePage, menu: 'Train' },
   playout: { component: PlayoutPage, menu: 'Train' },

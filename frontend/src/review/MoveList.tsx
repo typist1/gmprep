@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { StickyNote } from 'lucide-react'
 import type { ReviewMove } from '../api'
 import { spentText } from './evals'
 import { SYMBOLS } from './labels'
@@ -10,10 +11,12 @@ interface Props {
   tree: Tree
   moves: ReviewMove[]
   at: number
+  /** Whether the user wrote something about this move. */
+  noted: (ply: number) => boolean
   onGo: (id: number) => void
 }
 
-export function MoveList({ tree, moves, at, onGo }: Props) {
+export function MoveList({ tree, moves, at, noted, onGo }: Props) {
   const list = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -51,6 +54,7 @@ export function MoveList({ tree, moves, at, onGo }: Props) {
         <span>
           {move.san}
           {symbol && <b className={`text-${move.label}`}>{symbol}</b>}
+          {noted(move.ply) && <StickyNote className="noted" size={12} aria-label="Has a note" />}
         </span>
         {move.time_spent !== null && (
           <i style={{ width: Math.max(2, Math.sqrt(move.time_spent / longest) * LONGEST_BAR) }} />

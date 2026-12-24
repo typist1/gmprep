@@ -5,6 +5,8 @@ import {
 import { getGame, markReviewed, prioritizeGame, tryMove } from '../api'
 import type { Color, ReviewGame } from '../api'
 import { messageOf } from '../format'
+import { isEmpty } from '../notes/notebook'
+import { useNotes } from '../notes/useNotes'
 import { IN_SESSION, inSession } from '../train/session'
 import { SessionBar } from '../train/SessionBar'
 import { Board } from './Board'
@@ -97,6 +99,7 @@ function Review({ game, onReviewed }: { game: ReviewGame; onReviewed: () => void
   const [animate, setAnimate] = useState(true)
   const [challenge, setChallenge] = useState<Challenge | null>(null)
   const [reviewed, setReviewed] = useState(game.reviewed)
+  const notes = useNotes(game.id)
   const [training] = useState(() => inSession(location.hash))
   const autoMark = useRef(!game.reviewed) // once per visit, so unmarking it sticks
   const lastStep = useRef(0)
@@ -339,15 +342,18 @@ function Review({ game, onReviewed }: { game: ReviewGame; onReviewed: () => void
           live={useLive ? live : null}
           challenge={challenge}
           revealed={showAnswer}
+          notes={notes}
           onReveal={reveal}
           onChallenge={open}
           onRetry={() => challenge && open(challenge.ply)}
           onPlay={play}
+          onGo={go}
         />
         <MoveList
           tree={tree}
           moves={moves}
           at={challenge && !challenge.solved ? challenge.ply : at}
+          noted={(ply) => !isEmpty(notes.notes[ply])}
           onGo={(id) => (tree[id].inGame ? open(id) : go(id))}
         />
         <EvalGraph game={game} ply={here} onJump={open} />

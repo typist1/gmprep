@@ -90,6 +90,9 @@ function App() {
       <main className="page" hidden={!onList}>
         <div className="page-top">
           <h1>Games</h1>
+          <a className="notes-link" href="#/notes">
+            Your notes
+          </a>
           <button type="button" className="go" onClick={openImport}>
             Import games
           </button>

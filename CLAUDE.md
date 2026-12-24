@@ -120,6 +120,15 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - How often I found one is only counted for free pieces and mates in 3, since good moves have no saved line.
 - The definitions are our own. Lichess's tagger is AGPL, so don't copy code from it.
 
+## Notes
+- One note per user, game and ply (0 = the whole game), with text and at most one kept line. Reasons: `docs/features/notes.md`.
+- They point to `user_games`, never to `mistakes`, which analyzing again can change.
+- A note can give the answer away. Never send one with a puzzle's question, or say there is one. In a review, a note on an unsolved mistake stays hidden unless it was written during this visit.
+- `notes.line` starts from the position **before** the note's move, which is also the puzzle's position.
+- Notes save by themselves through `notes/notebook.ts`. Don't let anyone write before the notes have loaded: that would replace one they can't see.
+- Plain text only. Never render it as HTML.
+- A page with keyboard shortcuts has to ignore keys typed in a `textarea`.
+
 ## Training
 - `#/train` has today's session and the practice modes. To add either, read "Adding to Train" in `docs/features/README.md`. Practice pages don't get their own menu entry.
 - The session stores nothing. A puzzle was done today if `next_due - interval_days` is today, so always set those two together. Don't count `attempts` for this: Hint and Show answer save none.
@@ -152,7 +161,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - A game counts as reviewed (`user_games.reviewed_at`) once I reach its last move or have seen the answer to all my mistakes. The check button by the board changes it by hand.
 - Live Stockfish runs in the backend (`app/live.py`), one position at a time. A newer request stops the older one.
 - `cp`, `mate` and `win` from `/api/evaluate` are all from White's side.
-- Tried moves live in a tree in the browser (`review/tree.ts`) and are never saved.
+- Tried moves live in a tree in the browser (`review/tree.ts`). They're only saved when I press "Keep this line", as part of a note.
 
 ## Openings page
 - `openings.py` groups games by position (the first four FEN fields), not by move order, and covers the first 15 moves (`MAX_PLY` = 30). The page loads everything for one color and filter at once, so stepping never waits.

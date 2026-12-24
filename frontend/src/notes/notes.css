@@ -1,0 +1,141 @@
+.my-note {
+  margin-top: 16px;
+}
+
+.add-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  margin-left: -8px;
+  padding: 0 8px;
+  background: none;
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.add-note:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+/* Grows with the text. With two lines nothing below it moves. */
+.my-note textarea {
+  display: block;
+  field-sizing: content;
+  min-height: 62px;
+  max-height: 150px;
+}
+
+.my-note .hint {
+  margin-top: 4px;
+}
+
+/* As tall as the button it replaces */
+.my-note .kept {
+  margin: 0;
+  line-height: 28px;
+}
+
+.my-note .hint .line-move {
+  color: var(--foreground);
+}
+
+.note-top {
+  display: flex;
+  align-items: center;
+}
+
+/* Puzzles show it outside .verdict, which has the same style */
+.my-note .note-top h2 {
+  margin: 0 auto 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.my-note .icon {
+  width: 28px;
+  height: 28px;
+}
+
+/* Long notes scroll, so the move list keeps its place */
+.my-note .note-text {
+  max-height: 132px;
+  overflow-y: auto;
+}
+
+.note-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.kept-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: center;
+}
+
+.move .noted {
+  margin-left: 6px;
+  vertical-align: -1px;
+  color: var(--muted-foreground);
+}
+
+.moves [aria-current] .noted {
+  color: inherit;
+}
+
+/* The list of notes */
+
+.notes h1 {
+  margin-bottom: 24px;
+}
+
+.note-row {
+  display: grid;
+  gap: 4px;
+  max-width: 688px;
+  margin: 0 -12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.note-row + .note-row:not(:hover) {
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.note-row:hover {
+  background: var(--card);
+}
+
+.note-row:hover + .note-row {
+  border-top-color: transparent;
+}
+
+.note-row:active {
+  background: var(--accent);
+}
+
+.page-top .notes-link {
+  margin: 0 24px 0 auto;
+}
+
+@media (max-width: 767px) {
+  .my-note .icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .my-note .kept {
+    line-height: 44px;
+  }
+
+  .kept-line {
+    grid-template-columns: minmax(0, 1fr) 44px;
+  }
+}
