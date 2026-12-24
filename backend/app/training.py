@@ -11,7 +11,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from psycopg import Connection
 
-from . import playout, puzzles
+from . import (
+    drills,
+    playout,
+    puzzles,
+)
 from .config import current_user_id
 from .db import connect
 from .shared import Day, Step, user_day
@@ -60,6 +64,7 @@ PRACTICED = [
     "select attempted_at as at from public.attempts where user_id = %(user_id)s",
     "select reviewed_at from public.user_games where user_id = %(user_id)s",
     "select played_at from public.playouts where user_id = %(user_id)s",
+    "select tried_at from public.drill_tries where user_id = %(user_id)s",
 ]
 PRACTICED_DAYS = f"""
 select distinct (at at time zone %(zone)s)::date as day
@@ -101,6 +106,7 @@ def review_step(conn: Connection, user_id: UUID, day: Day) -> Step:
 # Today's session, in order. Features add their own here.
 STEPS: list[Callable[[Connection, UUID, Day], Step]] = [
     puzzle_step,
+    drills.step,
     playout.step,
     review_step,
 ]

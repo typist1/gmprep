@@ -1,0 +1,73 @@
+.drills select {
+  flex: none;
+  width: 100%;
+  height: 36px;
+  margin-bottom: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font: inherit;
+  font-weight: 500;
+}
+
+.drills select:hover {
+  background: color-mix(in srgb, var(--secondary), var(--foreground) 10%);
+}
+
+.drills .verdict p {
+  margin-top: 4px;
+}
+
+.drills .verdict + section {
+  margin-top: 16px;
+}
+
+.drills .verdict .slip {
+  margin-top: 16px;
+}
+
+.empty.drills select {
+  width: min(352px, 100%);
+}
+
+.empty.drills ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.drills [role='alert'] {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 16px;
+}
+
+.empty a.go {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+@media (max-width: 767px) {
+  .drills select,
+  .empty a.go {
+    height: 44px;
+  }
+
+  .drills select {
+    margin-bottom: 16px;
+  }
+
+  .drills .verdict {
+    min-height: 0;
+    margin-bottom: 16px;
+  }
+}

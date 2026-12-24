@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from . import (
+    drills,
     insights,
     openings,
     repertoire,
@@ -31,6 +32,7 @@ ROUTERS = [
     training.router,
     repertoire.router,
     playout.router,
+    drills.router,
 ]
 
 

@@ -19,6 +19,8 @@ Yes. The data from 300 games:
 Every third day the lost game makes room for a position to play out (`playout.md`), since the two
 take about the same time. `fit()` in `training.py` does that.
 
+Between them, on days when something is due or new: **up to 10 opening moves**, about 2 minutes (`drills.md`).
+
 ## What counts as done today
 Nothing new is stored.
 - **Puzzles:** the ones whose schedule moved today. `record()` always sets `next_due` to that day

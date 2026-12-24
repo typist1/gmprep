@@ -3,6 +3,7 @@ import { messageOf } from '../format'
 import { openingsPath } from '../openings/api'
 import { Moves, Path } from '../openings/parts'
 import { useOpenings } from '../openings/useOpenings'
+import { filterOf } from '../drills/rounds'
 import { useWalk, useWalkEval } from '../openings/useWalk'
 import { START, positionOf } from '../openings/walk'
 import { WalkLayout } from '../openings/WalkLayout'
@@ -114,6 +115,13 @@ export function RepertoirePage() {
         {error && <p className="error" role="alert">{error}</p>}
       </>
     )
+    // There is something to drill with a saved move here, just before, or after a reply.
+    const last = at > 0 ? saved.moves?.[positionOf(steps[at - 2]?.fen ?? START)] : undefined
+    const drill = (myMove || covered.length > 0 || (last && last === step?.uci)) && (
+      <a className="drill-link" href={`#/drills${filterOf(color, walk.moves)}`}>
+        {at ? 'Drill this line' : 'Drill these moves'}
+      </a>
+    )
     if (at === 0) {
       const empty = overview.moves === 0
       const suggestions = (
@@ -136,6 +144,7 @@ export function RepertoirePage() {
           ) : (
             <Standing overview={overview} />
           )}
+          {drill}
           {notices}
           {empty ? <SavedNote saved={saved} /> : <MyMove walk={walk} saved={saved} main />}
           {stockfish}
@@ -162,6 +171,7 @@ export function RepertoirePage() {
         <Path steps={steps} at={at} onGo={(to) => go(line, to)} />
         {notices}
         <MyMove walk={walk} saved={saved} main />
+        {drill}
         {stockfish}
         {replies}
         {myTurn && position && (
