@@ -17,8 +17,8 @@ Yes. The data from 300 games:
 2. **The newest lost game not reviewed yet.** Only games that are fully checked, since the others
    have no answers to show.
 
-The lost game takes turns with a position to play out (`playout.md`) and a round against the clock
-(`clock.md`), since the three take about the same time. `fit()` in `training.py` does that.
+The lost game takes turns with a position to play out (`playout.md`), a round against the clock
+(`clock.md`) and three endgames (`endgames.md`), since they take about the same time. `fit()` in `training.py` does that.
 
 Between them, on days when something is due or new: **up to 10 opening moves**, about 2 minutes (`drills.md`).
 

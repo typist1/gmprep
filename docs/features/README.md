@@ -66,6 +66,9 @@ days, or take time from another step.
 | 10 | Tactic tags | `motifs.py` | puzzles, review, insights | none |
 | 11 | Progress over time | `trends.py` | `#/progress`, under Insights | none |
 | 12 | Endgame trainer | `endgames.py` | `#/endgames` | `20261225120000` |
+| 10 | Tactic tags | `motifs.py` | puzzles, insights | `20261225100000` |
+| 11 | Progress over time | `trends.py` | Insights | `20261225110000` |
+| 12 | Endgame trainer | `endgames/` | `#/endgames` | `20261225120000` |
 | 13 | Is there a tactic? | `spotting.py` | `#/spot` | `20261225130000` |
 | 14 | Notes and saved lines | `notes.py` | review | `20261225140000` |
 

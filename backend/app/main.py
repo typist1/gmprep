@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from . import (
     drills,
     clock,
+    endgames,
     explorer,
     insights,
     openings,
@@ -41,6 +42,7 @@ ROUTERS = [
     clock.router,
     opponents.router,
     explorer.router,
+    endgames.router,
 ]
 
 

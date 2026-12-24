@@ -1,0 +1,11 @@
+.endgames.page section + section {
+  margin-top: 24px;
+}
+
+.endgames.page .page-top + p {
+  margin-bottom: 32px;
+}
+
+.endgame .idea {
+  margin-top: 16px;
+}

@@ -201,6 +201,14 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `explorer_positions` is shared by all users, so nothing about a user may go in it.
 - Its shares are how often others play a move, not how good it is. Never use them to label a move.
 
+## Endgames
+- `endgames/` asks Lichess's tablebase, only through `look_up`, one request at a time. Only positions are sent. `tablebase_positions` is shared by all users.
+- The tablebase alone decides if a move is right. Never let Stockfish or a label stand in for it: Stockfish only picks the other side's move among drawing ones.
+- Never add a position to `theory.py` without its tablebase answer in `tests/endgame_facts.json`.
+- `endgame_tries` only has the first try of each day, never edited. When an endgame comes back is worked out by `remember()`, never stored.
+- Before an answer, the page never gets `Exercise.played` or `idea`.
+- `playout/Moves.tsx` and `useSteps.ts` are the move list and arrow keys of both this and "Play it out".
+
 ## Data rules
 - `cp` and `mate` are from White's side. Only one is ever set.
 - A move is unanalyzed only when `cp_after` AND `mate_after` are both null. Checkmate is `mate_after = 0`, and stalemate is `cp_after = 0`.

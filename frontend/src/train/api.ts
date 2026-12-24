@@ -47,12 +47,15 @@ export type DrillsStep = StepOf<
 
 export type ClockStep = StepOf<'clock', object>
 
+export type EndgamesStep = StepOf<'endgames', object>
+
 /** One part of today's session. Each kind has its words in steps.ts. */
 export type Step =
   | PuzzleStep
   | DrillsStep
   | PlayoutStep
   | ClockStep
+  | EndgamesStep
   | ReviewStep
 
 export interface Training {
