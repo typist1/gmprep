@@ -3,7 +3,7 @@ import type { EngineLine, Puzzle, PuzzleAnswer } from '../api'
 import { Line } from '../review/Line'
 import { evalText } from '../review/evals'
 import { describeLine } from '../review/tree'
-import { clarityNote, consequence, severity } from '../review/words'
+import { clarityNote, consequence, severity, tacticNote } from '../review/words'
 import type { Tried } from './Solving'
 
 /** The result, the best moves, and what went wrong in the game. */
@@ -27,6 +27,7 @@ export function Answer({
   const mine = before.filter((_, index) => index % 2 === 0).map(({ san }) => san)
   const reached = before.at(-1)?.fen ?? fen
   const missedSan = missed && describeLine(reached, [missed.move])[0].san
+  const [missedTactic, allowed] = [tacticNote(move, 'missed'), tacticNote(move, 'allowed')]
   return (
     <div className="verdict" role="status">
       {found && path.length > 0 ? (
@@ -84,6 +85,7 @@ export function Answer({
             onPlay={onPlay}
           />
         ))}
+      {missedTactic && <p className="muted afterword">{missedTactic}</p>}
       <h2>What you played in the game</h2>
       <Line
         fen={fen}
@@ -93,6 +95,7 @@ export function Answer({
         orientation={puzzle.color}
         onPlay={onPlay}
       />
+      {allowed && <p className="muted afterword">{allowed}</p>}
       {move.label && move.label !== 'good' && (
         <p className="muted afterword">
           That was {severity(move.label, move.win_lost ?? 0)}. {consequence(move, true)} {clarityNote(move)}

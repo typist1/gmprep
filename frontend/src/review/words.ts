@@ -1,4 +1,4 @@
-import type { Judgement, Label, ReviewMove } from '../api'
+import type { Judgement, Label, ReviewMove, Tactic } from '../api'
 
 /** Describes moves the way a person would, without percentages. */
 
@@ -60,6 +60,62 @@ export function clarityNote(move: ReviewMove): string {
   if (move.clarity === 'obvious') return 'A quick look a move or two ahead is enough to see it.'
   if (move.clarity === 'subtle') return 'This one is hard to see. It only shows up several moves deep.'
   return ''
+}
+
+/** "the king and the rook", "both rooks". */
+function named(pieces: string[]): string {
+  if (pieces.length === 2 && pieces[0] === pieces[1]) return `both ${pieces[0]}s`
+  const all = pieces.map((piece) => `the ${piece}`)
+  return all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`
+}
+
+const LATER = ['', ' one move later', ' two moves later']
+
+/** Names the tactic and says how it works. Give it the move's `missed` or `allowed` one. */
+export function tacticNote(move: ReviewMove, which: 'missed' | 'allowed'): string {
+  const tactic = move.tactics[which]
+  if (!tactic) return ''
+  const [name, how] = explain(tactic)
+  const start = which === 'missed' ? 'In the game you missed' : 'You allowed'
+  return `${start} ${name}${LATER[tactic.later]}: ${tactic.san} ${how}.`
+}
+
+function explain(tactic: Tactic): [name: string, how: string] {
+  const { pieces } = tactic
+  const [first, second] = pieces
+  switch (tactic.kind) {
+    case 'hanging':
+      if (tactic.how === 'loose') return [`a free ${first}`, 'takes it, and nothing protects it']
+      if (tactic.how === 'cheap') return [`a way to win a ${first}`, `takes it with a ${tactic.by}`]
+      return [`a way to win a ${first}`, "takes it, and it isn't protected enough"]
+    case 'fork':
+      return ['a fork', `attacks ${named(pieces)}`]
+    case 'pin':
+      if (tactic.how === 'new') return ['a pin', `pins the ${first} to the ${second}`]
+      if (tactic.how === 'attack') {
+        return ['a pin', `attacks the ${first}, which is pinned to the ${second}`]
+      }
+      return ['a pin', `takes the ${first}, and the ${second} protecting it is pinned`]
+    case 'skewer':
+      return ['a skewer', `attacks the ${first}, with the ${second} behind it`]
+    case 'discovered':
+      return second === 'king'
+        ? ['a discovered check', `opens a check from the ${first}`]
+        : ['a discovered attack', `opens the ${first}'s attack on the ${second}`]
+    case 'defender':
+      return ['a removed defender', `takes the ${first}, the only piece protecting the ${second}`]
+    case 'deflection':
+      return ['a deflection', `pulls the ${first} away from protecting the ${second}`]
+    case 'trapped':
+      return [`a trapped ${first}`, 'attacks it, and it has nowhere safe to go']
+    case 'promotion':
+      return ['a promotion', 'gets the pawn through']
+    case 'mate':
+    case 'back-rank': {
+      const name = tactic.kind === 'mate' ? 'mate' : 'a back rank mate'
+      return [`${name} in ${tactic.moves}`, tactic.moves === 1 ? 'ends the game' : 'starts it']
+    }
+  }
 }
 
 /** For a move that wasn't bad. */

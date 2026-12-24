@@ -23,6 +23,14 @@ const PRACTICE: Record<string, { name: string; hint?: boolean }> = {
   ahead: { name: 'winning positions', hint: true },
   obvious: { name: 'obvious mistakes', hint: true },
   subtle: { name: 'subtle mistakes', hint: true },
+  hanging: { name: 'free pieces', hint: true },
+  fork: { name: 'forks', hint: true },
+  pin: { name: 'pins and skewers', hint: true },
+  discovered: { name: 'discovered attacks', hint: true },
+  defender: { name: 'removing the defender', hint: true },
+  trapped: { name: 'trapped pieces', hint: true },
+  mate: { name: 'mates in 3 or less', hint: true },
+  promotion: { name: 'promotions', hint: true },
 }
 
 /** "?practice=low-time&color=white", or nothing without a filter. */

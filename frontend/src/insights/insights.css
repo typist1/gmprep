@@ -339,6 +339,32 @@
   min-height: 36px;
 }
 
+.insight-tactics {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-tactics th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.insight-tactics thead th {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted-foreground);
+}
+
+.insight-tactics :is(th, td):not(:first-child) {
+  padding-left: 12px;
+  text-align: right;
+}
+
+.insight-tactics tbody tr {
+  height: 36px;
+}
+
 .how-counted {
   padding-top: 24px;
 }
@@ -365,6 +391,14 @@
   }
 
   .insights summary {
+    padding: 12px 0;
+  }
+
+  .insight-tactics tbody tr {
+    height: 44px;
+  }
+
+  .insight-tactics a {
     padding: 12px 0;
   }
 

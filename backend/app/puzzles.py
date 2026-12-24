@@ -3,11 +3,12 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
+from functools import partial
 from uuid import UUID
 
 from psycopg import Connection
 
-from . import clarity
+from . import clarity, motifs
 
 # Every mistake of this user that is a puzzle, from the side they played.
 MINE = """
@@ -43,7 +44,7 @@ PRACTICE = {
 PRACTICE_IDS: dict[str, Callable[[Connection, UUID], list[int]]] = {
     "obvious": lambda conn, user_id: clarity.ids_of(conn, user_id, "obvious"),
     "subtle": lambda conn, user_id: clarity.ids_of(conn, user_id, "subtle"),
-}
+} | {family: partial(motifs.ids_of, family=family) for family in motifs.FAMILIES}
 
 
 @dataclass(frozen=True)
@@ -100,6 +101,8 @@ select mi.id, g.id as game_id, g.white, g.black, g.white_rating, g.black_rating,
   m.mate_before, m.cp_after, m.mate_after, m.best_move, m.win_before, m.win_after, m.win_lost,
   m.label, m.phase, m.clock_seconds, mi.top_moves, mi.punishing_line, mi.eval_by_depth,
   (select uci from public.moves p where p.game_id = g.id and p.ply = m.ply - 1) as last_move,
+  (select fen_before from public.moves p where p.game_id = g.id and p.ply = m.ply - 1)
+    as fen_earlier,
   {TIME_LEFT} as time_left
 {MINE} and mi.id = %(id)s
 """
@@ -152,7 +155,10 @@ def answer(conn: Connection, puzzle: dict) -> dict:
         "game_id": puzzle["game_id"],
         "moves_before": moves_before(conn, puzzle),
         "move": {name: puzzle[name] for name in ANSWER}
-        | {"clarity": clarity.classify(*(puzzle[name] for name in clarity.INPUTS))},
+        | {
+            "clarity": clarity.classify(*(puzzle[name] for name in clarity.INPUTS)),
+            "tactics": motifs.tactics(*(puzzle[name] for name in motifs.INPUTS)),
+        },
     }
 
 

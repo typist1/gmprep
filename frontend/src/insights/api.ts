@@ -51,6 +51,14 @@ export interface OpeningCount {
   line: string[]
 }
 
+/** How many puzzles are about one kind of tactic. */
+export interface TacticCount {
+  name: string
+  missed: number
+  allowed: number
+  practice: PracticeSet
+}
+
 export interface Section {
   key: string
   title: string
@@ -64,6 +72,7 @@ export interface Section {
   pace: PacePoint[]
   split: Part[]
   openings: OpeningCount[]
+  tactics: TacticCount[]
   practice: PracticeSet[]
 }
 

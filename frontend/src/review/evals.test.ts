@@ -23,6 +23,7 @@ function move(ply: number, changes: Partial<ReviewMove>): ReviewMove {
     top_moves: null,
     punishing_line: null,
     clarity: null,
+    tactics: { missed: null, allowed: null },
     ...changes,
   }
 }

@@ -4,7 +4,7 @@ import { filterFrom, filterQuery, practiceLink } from '../puzzles/filter'
 import type { PuzzleFilter } from '../puzzles/filter'
 import { clockText } from '../review/evals'
 import { getInsights } from './api'
-import type { Insights, OpeningCount, PracticeSet, Section } from './api'
+import type { Insights, OpeningCount, PracticeSet, Section, TacticCount } from './api'
 import { Bars } from './Bars'
 import { count, daysBefore, rateText } from './numbers'
 import { PaceChart } from './PaceChart'
@@ -219,7 +219,8 @@ function Filters({ data, filter, onChange }: Omit<LoadedProps, 'stale'>) {
 }
 
 function Insight({ section, filter }: { section: Section; filter: PuzzleFilter }) {
-  const { title, headline, about, note, lead, groups, pace, split, openings, practice } = section
+  const { title, headline, about, note, lead, groups, pace, split, openings, tactics, practice } =
+    section
   const id = `insight-${section.key}`
   return (
     <section className={lead ? 'insight lead' : 'insight'} aria-labelledby={id}>
@@ -235,6 +236,7 @@ function Insight({ section, filter }: { section: Section; filter: PuzzleFilter }
         {split.length > 0 && <Split parts={split} />}
         {groups.some(({ bars }) => bars.some((bar) => bar.enough)) && <Bars groups={groups} />}
         {openings.length > 0 && <Openings rows={openings} />}
+        {tactics.length > 0 && <Tactics rows={tactics} filter={filter} />}
         {(groups.length > 0 || pace.length > 1) && <Numbers section={section} />}
       </div>
     </section>
@@ -290,6 +292,38 @@ function Openings({ rows }: { rows: OpeningCount[] }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Each kind with its own puzzles. One puzzle can count as both missed and allowed. */
+function Tactics({ rows, filter }: { rows: TacticCount[]; filter: PuzzleFilter }) {
+  return (
+    <table className="insight-tactics">
+      <thead>
+        <tr><th>Tactic</th><th>Missed</th><th>Allowed</th><th aria-label="Practice" /></tr>
+      </thead>
+      <tbody>
+        {rows.map(({ name, missed, allowed, practice }) => (
+          <tr key={name}>
+            <th scope="row">{name}</th>
+            <td>{missed}</td>
+            <td>{allowed}</td>
+            <td>
+              {practice.ready > 0 ? (
+                <a
+                  href={practiceLink({ ...filter, practice: practice.practice })}
+                  aria-label={`Practice ${name.toLowerCase()}, ${count(practice.ready, 'puzzle')}`}
+                >
+                  Practice {practice.ready}
+                </a>
+              ) : (
+                <span className="muted">Caught up</span>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 

@@ -7,7 +7,7 @@ from uuid import UUID
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
-from . import clarity
+from . import clarity, motifs
 from .parse import ParsedGame
 
 GAME_COLUMNS = (
@@ -255,9 +255,13 @@ def get_game(conn: Connection, user_id: UUID, game_id: int) -> dict | None:
         " where m.game_id = %s order by m.ply",
         (game["color"], game_id),
     ).fetchall()
+    earlier = None
     for move in game["moves"]:
         move["clarity"] = clarity.classify(*(move[name] for name in clarity.INPUTS))
-        del move["fen_before"], move["eval_by_depth"]  # only needed for that
+        move["fen_earlier"], earlier = earlier, move["fen_before"]
+        move["tactics"] = motifs.tactics(*(move[name] for name in motifs.INPUTS))
+        for name in ("fen_before", "fen_earlier", "eval_by_depth"):
+            del move[name]  # only needed for those
     return game
 
 

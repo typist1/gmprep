@@ -242,7 +242,7 @@ def test_practice_counts_match_the_puzzle_page(conn, client, monkeypatch):
             time_class=only.get("time_class"), color=only.get("color"),
             since=date.fromisoformat(only["since"]) if "since" in only else None)
         counts = insights.practice_counts(conn, USER_A, chosen, TODAY)
-        assert set(counts) == set(puzzles.PRACTICE) | {"obvious", "subtle"}
+        assert set(counts) == set(puzzles.PRACTICE) | set(puzzles.PRACTICE_IDS)
         for name, found in counts.items():
             page = client.get("/api/puzzles/next", params={
                 "today": str(TODAY), "practice": name} | only).json()
@@ -262,6 +262,30 @@ def test_obvious_or_subtle(conn, client, monkeypatch):
     assert found["headline"] == "Your 6 puzzles: 2 obvious, 1 subtle, 3 neither"
     assert [part["count"] for part in found["split"]] == [2, 3, 1]
     assert [item["ready"] for item in found["practice"]] == [2, 1]
+
+
+def test_tactics(conn, client, monkeypatch):
+    add_games(conn, 1, lambda game, move: move <= 5)
+    ids = [row["id"] for row in conn.execute("select id from public.mistakes order by id")]
+    fork, pin, skewer = ({"kind": kind} for kind in ("fork", "pin", "skewer"))
+    tactics = {
+        ids[0]: {"missed": fork, "allowed": None},
+        ids[1]: {"missed": None, "allowed": pin},
+        ids[2]: {"missed": skewer, "allowed": pin},  # one puzzle, both ways
+        ids[3]: {"missed": None, "allowed": None},
+        ids[4] + 1: {"missed": fork, "allowed": None},  # not one of these puzzles
+    }
+    monkeypatch.setattr(insights.motifs, "for_user", lambda _conn, _user: tactics)
+    many = {"chances": 20, "found": 15}
+    monkeypatch.setattr(insights.motifs, "chances", lambda *_: {
+        "free": many, "mate": {"chances": 19, "found": 2}})
+    found = section(load(client), "tactics")
+    assert found["headline"] == "3 of your 5 puzzles are about a tactic you missed or allowed"
+    rows = [(row["name"], row["missed"], row["allowed"], row["practice"]["ready"])
+            for row in found["tactics"]]
+    assert rows == [("Pins and skewers", 1, 2, 2), ("Forks", 1, 0, 1)]
+    assert "15 of 20" in found["note"] and "mate" not in found["note"]  # too few of those
+    assert not found["lead"] and set(insights.TACTICS) == set(insights.motifs.FAMILIES)
 
 
 def test_openings(conn, client, monkeypatch):

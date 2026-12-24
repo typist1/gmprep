@@ -50,6 +50,17 @@ export type Label = 'good' | 'inaccuracy' | 'mistake' | 'blunder'
 /** Whether a quick look would have caught a mistake, or only a deep one. */
 export type Clarity = 'obvious' | 'subtle'
 
+/** A named reason why a move wins something. `later` is how many of that side's moves come
+ * before it in the saved line. */
+export type Tactic = { san: string; later: number; pieces: string[] } & (
+  | { kind: 'hanging'; how: 'loose' | 'cheap' | 'short'; by: string }
+  | { kind: 'pin'; how: 'new' | 'attack' | 'guard' }
+  | { kind: 'mate' | 'back-rank'; moves: number }
+  | {
+      kind: 'fork' | 'skewer' | 'discovered' | 'defender' | 'deflection' | 'trapped' | 'promotion'
+    }
+)
+
 /** An engine line. cp and mate are from White's side, and moves are UCI. */
 export interface EngineLine {
   move: string
@@ -82,6 +93,8 @@ export interface ReviewMove {
   punishing_line: string[] | null
   /** Null when it's neither. Can hint at the answer, so show it only with the answer. */
   clarity: Clarity | null
+  /** What the move missed, and what it let the opponent do. Gives the answer away too. */
+  tactics: { missed: Tactic | null; allowed: Tactic | null }
 }
 
 export interface ReviewGame extends Omit<Game, 'blunders' | 'mistakes' | 'ply_count'> {
