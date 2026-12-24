@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import chesscom, main, store
+from app.routes import importing
 from app.sites import PlayerFound, Skipped
 
 from . import samples
@@ -104,7 +105,7 @@ def test_import_route(conn, monkeypatch):
         yield Skipped("variant")
         yield chesscom.to_game(samples.chesscom(), username)
 
-    monkeypatch.setitem(main.FETCHERS, "chess.com", fetch)
+    monkeypatch.setitem(importing.FETCHERS, "chess.com", fetch)
     client = TestClient(main.app)
     last = run(client)[-1]
     assert last == {"type": "done", "saved": 1, "already_had": 0, "skipped": {"variant": 1}}

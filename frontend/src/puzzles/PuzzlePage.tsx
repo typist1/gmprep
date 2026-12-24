@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, FlipVertical2 } from 'lucide-react'
 import { getNextPuzzle, getPuzzle, hintPuzzle, revealPuzzle, tryPuzzle } from '../api'
 import type { Color, Judgement, NextPuzzle, Puzzle, PuzzleAnswer } from '../api'
+import { HeaderNote } from '../components/HeaderNote'
 import { daysAway, messageOf, shortDate, toDateInput } from '../format'
 import { Board } from '../review/Board'
 import type { BoardArrow } from '../review/Board'
@@ -26,7 +27,7 @@ function idFromAddress(): number | null {
 }
 
 /** Shows one puzzle after another, for as long as there are any. */
-export function PuzzlePage({ onCount }: { onCount: (text: string) => void }) {
+export function PuzzlePage() {
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
   const [filter, setFilter] = useState<PuzzleFilter>(() => filterFrom(location.hash))
   const [answered, setAnswered] = useState(false)
@@ -70,10 +71,6 @@ export function PuzzlePage({ onCount }: { onCount: (text: string) => void }) {
       current = false
     }
   }, [show])
-
-  useEffect(() => {
-    onCount(left && left.total > 0 ? `${left.due} to review, ${left.fresh} new` : '')
-  }, [left, onCount])
 
   const prepareNext = useCallback(() => {
     setAnswered(true)
@@ -122,18 +119,22 @@ export function PuzzlePage({ onCount }: { onCount: (text: string) => void }) {
   }
 
   const filtered = isFiltered(filter)
+  const count = left && left.total > 0 ? `${left.due} to review, ${left.fresh} new` : ''
 
   if (puzzle) {
     return (
-      <Solving
-        key={puzzle.id}
-        puzzle={puzzle}
-        pageError={error}
-        practicing={filtered ? filterName(filter, answered) : ''}
-        onShowAll={clearFilter}
-        onAnswered={prepareNext}
-        onNext={goNext}
-      />
+      <>
+        <HeaderNote>{count}</HeaderNote>
+        <Solving
+          key={puzzle.id}
+          puzzle={puzzle}
+          pageError={error}
+          practicing={filtered ? filterName(filter, answered) : ''}
+          onShowAll={clearFilter}
+          onAnswered={prepareNext}
+          onNext={goNext}
+        />
+      </>
     )
   }
   if (loading) {

@@ -18,6 +18,9 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `frontend/`: React. Talks only to FastAPI, never directly to Supabase.
 - `backend/`: FastAPI, plus a separate worker process that runs Stockfish through python-chess.
 - `supabase/`: Postgres. The migration in `supabase/migrations/` is the source of truth for tables.
+- `backend/app/main.py` only puts the app together. Each feature is a module with its own `router`, listed in `ROUTERS`. The game, puzzle and import routes are in `app/routes/`, and `app/shared.py` has the live engine and request types.
+- `frontend/src/pages.tsx` lists the pages and the menu.
+- `docs/features/` has the plan for training and prep, and the decisions behind each feature.
 - Everything runs locally except the database. Stockfish path, database URL and my `user_id` go in `.env`.
 
 ## Running it
@@ -25,6 +28,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - **Worker** (in `backend/`): `.venv/bin/python -m app.worker`. Needs Stockfish (`brew install stockfish`). Ctrl-C is safe: it continues where it stopped. It analyzes 2 games at once (`WORKERS` in `.env` changes it).
 - **Frontend** (in `frontend/`): `npm run dev`. It proxies `/api` to port 8000.
 - **Tests**: `npm test` in `frontend/`, and `.venv/bin/python -m pytest` in `backend/`. Database tests use a throwaway local Postgres, never Supabase.
+- **Try it safely**: `backend/.venv/bin/python tools/demo.py` runs the whole app on a throwaway database. Add `-- node script.mjs` to check it in headless Chrome with `tools/browser.mjs`.
 
 ## Import rules
 - Chess.com's API returns whole months and rate-limits parallel requests. Fetch one month at a time and filter by date and type ourselves. Lichess can filter for us.

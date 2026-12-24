@@ -4,9 +4,7 @@ import { AnalysisBar } from './components/AnalysisBar'
 import type { GameFilters, ImportResult } from './api'
 import { GameList } from './components/GameList'
 import { ImportDialog } from './components/ImportDialog'
-import { InsightsPage } from './insights/InsightsPage'
-import { OpeningsPage } from './openings/OpeningsPage'
-import { PuzzlePage } from './puzzles/PuzzlePage'
+import { MENU, PAGES } from './pages'
 import { ReviewPage } from './review/ReviewPage'
 
 function subscribe(onChange: () => void) {
@@ -14,12 +12,10 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener('hashchange', onChange)
 }
 
-const PAGES = ['puzzles', 'insights', 'openings']
-
-/** 'list', one of PAGES, or the game id in an address like #/games/123. */
+/** 'list', a name in PAGES, or the game id in an address like #/games/123. */
 function currentPage(): string {
   const name = /^#\/([a-z]+)/.exec(location.hash)?.[1] ?? ''
-  if (PAGES.includes(name)) return name
+  if (Object.hasOwn(PAGES, name)) return name
   return /^#\/games\/(\d+)/.exec(location.hash)?.[1] ?? 'list'
 }
 
@@ -31,11 +27,11 @@ function App() {
   const [filters, setFilters] = useState<GameFilters>({ timeClass: null, result: null })
   const [importing, setImporting] = useState('')
   const [result, setResult] = useState<ImportResult | null>(null)
-  const [puzzlesLeft, setPuzzlesLeft] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   const listScroll = useRef(0)
   const onList = page === 'list'
-  const onPuzzles = page === 'puzzles'
+  const shown = Object.hasOwn(PAGES, page) ? PAGES[page] : null
+  const menu = shown?.menu ?? 'Games'
 
   useLayoutEffect(() => {
     if (!onList) {
@@ -70,25 +66,22 @@ function App() {
           <strong>gmPrep</strong>
         </a>
         <nav>
-          <a href="#/" aria-current={onList ? 'page' : PAGES.includes(page) ? undefined : 'true'}>
-            Games
-          </a>
-          <a
-            href="#/puzzles"
-            aria-current={onPuzzles ? 'page' : undefined}
-            // Already there: following it would swap the puzzle being solved.
-            onClick={(event) => onPuzzles && event.preventDefault()}
-          >
-            Puzzles
-          </a>
-          <a href="#/insights" aria-current={page === 'insights' ? 'page' : undefined}>
-            Insights
-          </a>
-          <a href="#/openings" aria-current={page === 'openings' ? 'page' : undefined}>
-            Openings
-          </a>
+          {MENU.map(({ name, to }) => {
+            const open = page === (to || 'list')
+            return (
+              <a
+                key={name}
+                href={`#/${to}`}
+                aria-current={open ? 'page' : menu === name ? 'true' : undefined}
+                // Already there: following it would swap the puzzle being solved.
+                onClick={(event) => open && event.preventDefault()}
+              >
+                {name}
+              </a>
+            )
+          })}
         </nav>
-        {onPuzzles && <small className="puzzles-left">{puzzlesLeft}</small>}
+        <div id="header-note" />
       </header>
       {/* The list stays mounted, so opening a game doesn't lose a running import. */}
       <main className="page" hidden={!onList}>
@@ -115,10 +108,8 @@ function App() {
           onProgress={setImporting}
         />
       </main>
-      {onPuzzles && <PuzzlePage onCount={setPuzzlesLeft} />}
-      {page === 'insights' && <InsightsPage />}
-      {page === 'openings' && <OpeningsPage />}
-      {!onList && !PAGES.includes(page) && <ReviewPage key={page} id={Number(page)} onReviewed={countReview} />}
+      {shown && <shown.component />}
+      {!onList && !shown && <ReviewPage key={page} id={Number(page)} onReviewed={countReview} />}
     </>
   )
 }
