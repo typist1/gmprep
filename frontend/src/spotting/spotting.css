@@ -1,0 +1,46 @@
+.spot-round {
+  max-width: 688px;
+}
+
+.spot-round table {
+  margin: 16px 0 8px;
+  border-spacing: 0;
+}
+
+.spot-round th,
+.spot-round td {
+  padding: 4px 24px 4px 0;
+  font-weight: 400;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.spot-round thead th {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.spot-round ol {
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spot-round li {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+/* The link stays put when the button next to it comes and goes */
+.spot-actions {
+  min-height: 36px;
+}
+
+.spot-actions,
+.spot-round .actions {
+  align-items: center;
+  gap: 16px;
+}

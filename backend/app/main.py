@@ -17,6 +17,7 @@ from . import (
     opponents,
     repertoire,
     playout,
+    spotting,
     syncing,
     trends,
     training,
@@ -43,6 +44,7 @@ ROUTERS = [
     opponents.router,
     explorer.router,
     endgames.router,
+    spotting.router,
 ]
 
 

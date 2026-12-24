@@ -201,6 +201,14 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `explorer_positions` is shared by all users, so nothing about a user may go in it.
 - Its shares are how often others play a move, not how good it is. Never use them to label a move.
 
+## Is it safe?
+- `#/spot` (`spotting.py`): a move I played, and I say whether the opponent can punish it and how. Reasons and numbers: `docs/features/spotting.md`.
+- Unsafe = `motifs.py` says it allowed a tactic. Bad moves without one are never asked, since they have no clear answer.
+- A safe move isn't just a `good` one: the eval has to agree with the material (`is_safe`), or a piece can be lost anyway.
+- Safe moves are picked to look like the unsafe ones (`looks`). After changing which moves are asked, measure again that no simple rule tells them apart.
+- Never send how many are unsafe, or anything that hints at it, like the clock.
+- Its tries go in `spot_tries`, never in `attempts` or `puzzle_progress`. The answer never shows the better move, because that's still a puzzle.
+
 ## Endgames
 - `endgames/` asks Lichess's tablebase, only through `look_up`, one request at a time. Only positions are sent. `tablebase_positions` is shared by all users.
 - The tablebase alone decides if a move is right. Never let Stockfish or a label stand in for it: Stockfish only picks the other side's move among drawing ones.

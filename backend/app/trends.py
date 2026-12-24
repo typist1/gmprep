@@ -72,6 +72,8 @@ AMOUNTS = {
     " from public.playouts where user_id = %(user_id)s group by 1",
     "Quick decisions": "select (tried_at at time zone %(zone)s)::date as day, count(*)"
     " from public.clock_tries where user_id = %(user_id)s group by 1",
+    "Safety checks": "select (tried_at at time zone %(zone)s)::date as day, count(*)"
+    " from public.spot_tries where user_id = %(user_id)s group by 1",
     "Endgames": "select day, count(*) from public.endgame_tries"
     " where user_id = %(user_id)s group by 1",
 }
