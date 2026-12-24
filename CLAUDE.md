@@ -109,7 +109,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Use `is_repetition(3)` and `is_fifty_moves()`. python-chess's `can_claim` versions also say yes when only the next move would reach it.
 - `wins` and `turns` start with the starting position, then have one per move of mine.
 - No eval while playing. A retry from the middle is `practice` and is never saved.
-- Its session step replaces the lost game on those days (`training.fit`).
+- Its session step takes turns with the clock round and the lost game (`training.fit`).
 
 ## Frontend style
 - Read `gmPrep-design/STYLES.md` before any frontend work. `gmPrep-design/design/` has a picture and the HTML of each page.
@@ -138,6 +138,15 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - A repeated mistake is a bad move played from the same position in 2 or more games. Inaccuracies count, even though they aren't puzzles.
 - The better move stays hidden until I ask, since these positions are also puzzles.
 - Its practice button uses the `position` and `max_ply` puzzle filters. Both pages count only puzzles that are due or new today, so the number is what opens.
+
+## Clock training
+- `#/clock` ("Decide now"): positions I once thought long about, with a twelfth of the starting time to choose. Reasons: `docs/features/clock.md`.
+- Never pick its positions by how the move turned out, and never leave the good ones out. The page compares my choices with the games, and that would make it unfair.
+- Its tries go in `clock_tries`, never in `attempts` or `puzzle_progress`.
+- The game's own move keeps its saved result. Others are checked as deep as that position was: pass 2 depth if it has `top_moves`, otherwise pass 1.
+- `clock/story.ts` writes the clock notes in the review. They say how a long think turned out, never that it was needless: pass 1 has no second-best move to show that.
+- Never mix time classes in anything about clocks, and never count daily games.
+- The session has room for one of `training.TAKE_TURNS` a day.
 
 ## Repertoire
 - `repertoire` holds one move per user and position, and nothing else. Lines, the opponent's replies and what is trained are always worked out by following the moves from the start (`Lines`). Never store a line.

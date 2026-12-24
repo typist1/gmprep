@@ -1,5 +1,6 @@
 import type { Color, Judgement, LiveEval, ReviewGame, ReviewMove } from '../api'
 import { outcome } from '../format'
+import { ClockNotes } from '../clock/ClockNotes'
 import { GameNote } from '../repertoire/GameNote'
 import { evalText } from './evals'
 import { Line } from './Line'
@@ -40,7 +41,7 @@ export function MovePanel(props: Props) {
       {challenge ? (
         <Solve {...props} challenge={challenge} />
       ) : node.ply === 0 ? (
-        <Summary game={game} />
+        <Summary game={game} onOpen={props.onChallenge} />
       ) : node.inGame ? (
         <GameMove {...props} move={game.moves[at - 1]} />
       ) : (
@@ -62,7 +63,7 @@ export function MovePanel(props: Props) {
   )
 }
 
-function Summary({ game }: { game: ReviewGame }) {
+function Summary({ game, onOpen }: { game: ReviewGame; onOpen: (ply: number) => void }) {
   const accuracy = game.color === 'white' ? game.white_accuracy : game.black_accuracy
   const ended = game.ended && game.ended !== 'draw' ? ` (${game.ended})` : ''
   return (
@@ -74,6 +75,7 @@ function Summary({ game }: { game: ReviewGame }) {
       <p className="muted">{game.opening_name ?? game.opening_code ?? 'Unknown opening'}</p>
       {accuracy !== null && <p className="muted">Your accuracy was {Math.round(accuracy)}%.</p>}
       <GameNote id={game.id} />
+      <ClockNotes game={game} onOpen={onOpen} />
       {game.status === 'pending' && <p className="muted">This game is still being analyzed.</p>}
       {game.status === 'failed' && (
         <p className="error">Analysis failed on this game. You can still step through it.</p>

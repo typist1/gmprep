@@ -14,7 +14,8 @@ export function severity(label: Exclude<Label, 'good'>, lost: number): string {
 
 type Standing = 'losing' | 'a bit worse' | 'about even' | 'a bit better' | 'winning'
 
-function standing(win: number): Standing {
+/** `win` is from the side of the player it's about. */
+export function standing(win: number): Standing {
   if (win <= 25) return 'losing'
   if (win <= 42) return 'a bit worse'
   if (win < 58) return 'about even'

@@ -1,0 +1,89 @@
+/* At the start of a review */
+
+.clock-notes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clock-notes li {
+  display: grid;
+  grid-template-columns: 96px 48px 1fr;
+}
+
+.clock-notes li .line-move {
+  justify-self: start;
+}
+
+.clock-notes .line-move {
+  margin-left: -2px;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.clock-notes p + p {
+  margin-top: 4px;
+}
+
+/* While deciding */
+
+.player time.running {
+  font-size: 24px;
+}
+
+/* After a round */
+
+.clock-round {
+  max-width: 688px;
+}
+
+.clock-round p {
+  margin-top: 8px;
+}
+
+.clock-round ol {
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.round-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+div.round-row {
+  margin-top: 16px;
+}
+
+li.round-row {
+  border-top: 1px solid var(--border);
+}
+
+.round-row > span > * {
+  display: block;
+  width: fit-content;
+}
+
+.clock-round .actions {
+  align-items: center;
+  gap: 16px;
+}
+
+.clock-round a.go {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+@media (max-width: 767px) {
+  .clock-round a.go {
+    height: 44px;
+  }
+}

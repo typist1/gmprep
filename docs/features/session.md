@@ -16,8 +16,8 @@ Yes. The data from 300 games:
 2. **The newest lost game not reviewed yet.** Only games that are fully checked, since the others
    have no answers to show.
 
-Every third day the lost game makes room for a position to play out (`playout.md`), since the two
-take about the same time. `fit()` in `training.py` does that.
+The lost game takes turns with a position to play out (`playout.md`) and a round against the clock
+(`clock.md`), since the three take about the same time. `fit()` in `training.py` does that.
 
 ## What counts as done today
 Nothing new is stored.
