@@ -1,0 +1,86 @@
+.train {
+  max-width: 688px;
+}
+
+.train .page-top {
+  align-items: baseline;
+}
+
+.train section + section {
+  margin-top: 48px;
+}
+
+.train :is(ol, ul) {
+  margin: 8px 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.train li + li {
+  border-top: 1px solid var(--border);
+}
+
+.train-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  margin: 0 -12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 100ms;
+}
+
+a.train-row:hover {
+  background: var(--card);
+}
+
+a.train-row:active {
+  background: var(--accent);
+}
+
+.train-row b,
+.train-row small {
+  display: block;
+}
+
+.train-row b {
+  font-weight: 500;
+}
+
+.train-row > svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.train-row .text-best {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.train a.go {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.session-shape {
+  height: 216px;
+  border-radius: var(--radius);
+}
+
+@media (max-width: 767px) {
+  .train a.go {
+    display: flex;
+    justify-content: center;
+    height: 44px;
+  }
+}

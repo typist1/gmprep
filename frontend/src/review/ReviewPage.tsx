@@ -5,6 +5,8 @@ import {
 import { getGame, markReviewed, prioritizeGame, tryMove } from '../api'
 import type { Color, ReviewGame } from '../api'
 import { messageOf } from '../format'
+import { IN_SESSION, inSession } from '../train/session'
+import { SessionBar } from '../train/SessionBar'
 import { Board } from './Board'
 import type { BoardArrow } from './Board'
 import { EvalBar } from './EvalBar'
@@ -81,7 +83,7 @@ export function ReviewPage({ id, onReviewed }: { id: number; onReviewed: () => v
 }
 
 function plyFromAddress(last: number): number {
-  const ply = Number(location.hash.split('/')[3])
+  const ply = Number(location.hash.split('?')[0].split('/')[3])
   return Number.isInteger(ply) && ply > 0 ? Math.min(ply, last) : 0
 }
 
@@ -95,6 +97,7 @@ function Review({ game, onReviewed }: { game: ReviewGame; onReviewed: () => void
   const [animate, setAnimate] = useState(true)
   const [challenge, setChallenge] = useState<Challenge | null>(null)
   const [reviewed, setReviewed] = useState(game.reviewed)
+  const [training] = useState(() => inSession(location.hash))
   const autoMark = useRef(!game.reviewed) // once per visit, so unmarking it sticks
   const lastStep = useRef(0)
   const visit = useRef(0) // changes on every step, so late answers can be dropped
@@ -177,8 +180,8 @@ function Review({ game, onReviewed }: { game: ReviewGame; onReviewed: () => void
   const previousMistake = mistakes.findLast((candidate) => candidate < here) ?? 0
 
   useEffect(() => {
-    history.replaceState(null, '', `#/games/${game.id}${ply ? `/${ply}` : ''}`)
-  }, [game.id, ply])
+    history.replaceState(null, '', `#/games/${game.id}${ply ? `/${ply}` : ''}${training ? IN_SESSION : ''}`)
+  }, [game.id, ply, training])
 
   const mark = useCallback(
     (value: boolean) => {
@@ -325,6 +328,9 @@ function Review({ game, onReviewed }: { game: ReviewGame; onReviewed: () => void
         {player(side)}
       </section>
       <aside className="panel">
+        {training && (
+          <SessionBar>{reviewed ? 'Game reviewed' : 'Look at each of your mistakes'}</SessionBar>
+        )}
         <MovePanel
           game={game}
           tree={tree}

@@ -19,6 +19,35 @@ out. A feature that isn't worth building gets a page saying why instead.
 - **Migrations:** one per feature that needs it, with the number below. RLS on, no policies.
 - Reuse `Board`, `EvalBar`, `Line`, `LiveLines`, `useLiveEval` and `tree.ts` before writing new ones.
 
+## Adding to Train
+Two lists, no framework. `docs/features/session.md` has the reasons.
+
+**A practice mode** is one entry in `MODES` in `src/train/steps.ts`: its name, one line about it and
+its address.
+
+**A step in today's session** is two entries:
+1. Backend: a function in your module, added to `STEPS` in `training.py`. The order there is the
+   order on the page.
+   ```python
+   def step(conn: Connection, user_id: UUID, day: Day) -> Step:
+       return Step("drills", done=2, total=5, about={"line": "Caro-Kann"})
+   ```
+   `day.today` is the user's date. For timestamps use `(at at time zone %(zone)s)::date`.
+   `total=0` hides the step. Work out `done` from what you already save. `Day` and `Step` are in
+   `shared.py`, so your module never imports `training`.
+2. Frontend: its type in the `Step` union in `src/train/api.ts`, and its words and address in
+   `STEPS` in `src/train/steps.ts`. TypeScript complains until both are there.
+
+If it saves tries with a timestamp, add them to `PRACTICED` in `training.py` so they count for the
+streak.
+
+A page opened from the session has `IN_SESSION` (`?session=1`) at the end of its address and keeps
+it when the address changes. Check it with `inSession(location.hash)` and show `SessionBar`, which
+says where you are and links back to `#/train`. Go there when your step is done.
+
+The whole session should stay around 15 minutes. A new step has to be short, only show up on some
+days, or take time from another step.
+
 ## Order
 | # | Feature | Module | Page | Migration |
 |---|---|---|---|---|
