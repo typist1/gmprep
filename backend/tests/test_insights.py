@@ -134,6 +134,19 @@ def test_time_trouble_leads(conn, client):
     assert (at["you"], at["them"], at["games"]) == (100, 180, 30)
 
 
+def test_games_lost_on_time(conn, client):
+    add_games(conn, 12)
+    conn.execute("update public.games set ended = 'timeout', result = 'black'")
+    conn.execute("update public.moves set win_after = 50")
+    # The last move is Black's: 90 for them is losing for the user.
+    conn.execute("update public.moves set win_after = 90 where ply = 40 and game_id in"
+                 " (select id from public.games order by id limit 5)")
+    note = section(load(client), "low-time")["note"]
+    assert note == "You lost 12 games on time. In 5 of them you were already losing."
+    conn.execute("update public.games set result = 'white' where id > 9")
+    assert section(load(client), "low-time")["note"] is None  # too few to say anything
+
+
 def test_no_claim_without_a_difference(conn, client):
     add_games(conn, 30, lambda game, move: (move + game) % 5 == 0)
     found = load(client)

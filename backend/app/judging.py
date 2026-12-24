@@ -13,8 +13,11 @@ from .live import LiveEngine
 log = logging.getLogger("uvicorn.error")
 
 
-async def judge_move(live: LiveEngine, mistake: dict, uci_move: str) -> dict:
+async def judge_move(
+    live: LiveEngine, mistake: dict, uci_move: str, depth: int | None = None
+) -> dict:
     """`mistake` has the move that was played, its `top_moves` and `moves_before`.
+    `depth` is pass 2's if it's left out.
 
     The result says nothing about the best move unless the user found it.
     """
@@ -41,7 +44,7 @@ async def judge_move(live: LiveEngine, mistake: dict, uci_move: str) -> dict:
             try:
                 result = await live.check(
                     board,
-                    second_depth(),
+                    depth or second_depth(),
                     lambda now: clearly_worse(
                         best["win"], now["win"] if white else 100 - now["win"], now["depth"]
                     ),

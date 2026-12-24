@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends
 from psycopg import Connection
 
 from . import (
+    clock,
     drills,
     playout,
     puzzles,
@@ -65,6 +66,7 @@ PRACTICED = [
     "select reviewed_at from public.user_games where user_id = %(user_id)s",
     "select played_at from public.playouts where user_id = %(user_id)s",
     "select tried_at from public.drill_tries where user_id = %(user_id)s",
+    "select tried_at from public.clock_tries where user_id = %(user_id)s",
 ]
 PRACTICED_DAYS = f"""
 select distinct (at at time zone %(zone)s)::date as day
@@ -108,16 +110,27 @@ STEPS: list[Callable[[Connection, UUID, Day], Step]] = [
     puzzle_step,
     drills.step,
     playout.step,
+    clock.step,
     review_step,
 ]
 
 
+# These take about the same time, so there's only room for one of them.
+TAKE_TURNS = ("playout", "clock", "review")
+
+
 def fit(steps: list[Step]) -> list[Step]:
-    """Keeps the session around 15 minutes: playing a position out takes the place of the
-    lost game, unless that one was already reviewed today."""
-    if not any(step.key == "playout" and step.total for step in steps):
-        return steps
-    return [step for step in steps if step.key != "review" or step.done]
+    """Keeps the session around 15 minutes: the first of TAKE_TURNS that has something
+    today takes the place of the others, unless they're already done."""
+    kept, room = [], True
+    for step in steps:
+        done = 0 < step.total <= step.done
+        if step.key in TAKE_TURNS and not room and not done:
+            continue
+        if step.key in TAKE_TURNS and step.total:
+            room = False
+        kept.append(step)
+    return kept
 
 
 def streak(days: list[date], today: date) -> int:

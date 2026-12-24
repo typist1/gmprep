@@ -5,7 +5,7 @@ import type { GameLeft } from './api'
 
 /** Where a game left the user's lines. Never says what the saved move was, since that can
  * be the answer to one of the game's mistakes. */
-export function GameNote({ id }: { id: number }) {
+export function GameNote({ id, onOpen }: { id: number; onOpen: (ply: number) => void }) {
   const [found, setFound] = useState<GameLeft | null>(null)
 
   useEffect(() => {
@@ -20,9 +20,14 @@ export function GameNote({ id }: { id: number }) {
   if (!found?.moves) return null
   const { left } = found
   if (!left) return <p className="muted">This game stayed in your repertoire.</p>
-  const move = <a href={`#/games/${id}/${left.ply}`}>{`${moveNumber(left.ply)}${left.san}`}</a>
+  // A link to a move of the game that's already open wouldn't move the board.
+  const move = (
+    <button type="button" className="line-move" onClick={() => onOpen(left.ply)}>
+      {`${moveNumber(left.ply)}${left.san}`}
+    </button>
+  )
   return (
-    <p className="muted">
+    <p className="muted game-note">
       {left.by === 'me' && <>You left your repertoire with {move}.</>}
       {left.by === 'opponent' && <>Your opponent left your repertoire with {move}.</>}
       {left.by === 'end' && <>Your repertoire ends at {move}.</>}

@@ -39,6 +39,7 @@ THINK_STEPS = {"bullet": (1, 3), "blitz": (3, 8), "rapid": (5, 20), "classical":
 
 PACE_MOVE = 20  # where the two clocks are compared
 WINNING = 80  # win % that counts as having had a won game
+LOSING = 25  # the same as "losing" in review/words.ts
 
 # Which moves each bar covers, as conditions on the `mine` rows below.
 LATER = "phase <> 'opening'"
@@ -107,6 +108,18 @@ join public.moves t on t.game_id = g.id
 where ug.user_id = %(user_id)s and g.status = 'second'
   and m.clock_seconds is not null and t.clock_seconds is not null {where}
 group by move having count(*) >= %(min_games)s order by move
+"""
+
+# How the user stood after the last move of the games they lost on time.
+LOST_ON_TIME = f"""
+select count(*)::int as games, count(*) filter (
+    where case when m.color = ug.color then m.win_after else 100 - m.win_after end <= {LOSING}
+  )::int as losing
+from public.user_games ug
+join public.games g on g.id = ug.game_id
+join public.moves m on m.game_id = g.id and m.ply = g.ply_count
+where ug.user_id = %(user_id)s and g.status = 'second' and g.ended = 'timeout'
+  and {OUTCOME} = 'lost' and m.win_after is not null {{where}}
 """
 
 
@@ -210,7 +223,9 @@ def _bars(games: list[dict]) -> Callable[..., dict]:
     return bar
 
 
-def time_section(games: list[dict], pace: list[dict], time_class: str) -> dict:
+def time_section(
+    games: list[dict], pace: list[dict], flagged: dict, time_class: str
+) -> dict:
     steps = CLOCK_STEPS[time_class]
     slips, clock = compare(games, "low", "enough"), compare_pace(pace)
     slow = slips["state"] == "more"
@@ -233,6 +248,8 @@ def time_section(games: list[dict], pace: list[dict], time_class: str) -> dict:
         "low-time", "Time trouble", headline,
         f"Low on time means under {spoken(steps[2])} in {time_class}."
         " The bars cover middlegame moves only.",
+        note=f"You lost {flagged['games']} games on time. In {flagged['losing']} of them you"
+        " were already losing." if flagged["games"] >= MIN_BAD else None,
         pace=pace,
         groups=[{
             "title": "How often you play a bad move, by time left",
@@ -478,7 +495,8 @@ def build(
     else:
         pace = conn.execute(PACE.format(where=where), values).fetchall() if clock else []
         if pace or any(game[f"{name}_moves"] for game in games for name in ("low", "enough")):
-            sections.insert(0, time_section(games, pace, chosen))
+            flagged = conn.execute(LOST_ON_TIME.format(where=where), values).fetchone()
+            sections.insert(0, time_section(games, pace, flagged, chosen))
             sections.insert(3, think_section(games, chosen))
         else:
             result["clock"] = "none"

@@ -101,3 +101,8 @@
   display: inline-block;
   margin-top: 8px;
 }
+
+.game-note .line-move {
+  color: var(--foreground);
+  font-weight: 600;
+}

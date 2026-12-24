@@ -41,6 +41,11 @@ export const STEPS: { [Key in Step['key']]: StepText<Extract<Step, { key: Key }>
     note: () => 'Play it to the end against Stockfish. Can take 5 to 10 minutes',
     to: () => `#/playout${IN_SESSION}`,
   },
+  clock: {
+    title: ({ total }) => `Decide ${total} positions in seconds`,
+    note: ({ done, total }) => (done ? `${done} of ${total} done` : 'You once thought long about each of them'),
+    to: () => `#/clock${IN_SESSION}`,
+  },
   review: {
     title: () => 'Review your newest lost game',
     note: ({ about: { game } }) => {
@@ -61,4 +66,5 @@ export const MODES = [
   { name: 'Puzzles', about: 'Every mistake from your games, one after another', to: '#/puzzles' },
   { name: 'Play it out', about: "Win the winning positions you didn't, against Stockfish", to: '#/playout' },
   { name: 'Opening drills', about: 'The moves of your repertoire, asked along your lines', to: '#/drills' },
+  { name: 'Decide now', about: 'Positions you once thought long about, with only seconds to choose', to: '#/clock' },
 ]
