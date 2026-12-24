@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReviewMove } from '../api'
-import { barText, clockAt, clockText, evalText, mistakePlies, phaseStarts, savedEval, spentText } from './evals'
+import { barText, clockAt, clockText, evalText, finishedReview, mistakePlies, phaseStarts, savedEval, spentText } from './evals'
 
 function move(ply: number, changes: Partial<ReviewMove>): ReviewMove {
   return {
@@ -27,6 +27,17 @@ function move(ply: number, changes: Partial<ReviewMove>): ReviewMove {
 }
 
 describe('evals', () => {
+  it('knows when a game has been reviewed', () => {
+    const moves = [
+      move(1, { label: 'blunder' }), move(2, { label: 'mistake' }),
+      move(3, { label: 'inaccuracy' }), move(4, { label: 'good' }),
+    ]
+    expect(finishedReview(moves, 'white', 3, new Set([1]))).toBe(false)
+    expect(finishedReview(moves, 'white', 0, new Set([1, 3]))).toBe(true)
+    expect(finishedReview(moves, 'white', 4, new Set())).toBe(true)
+    expect(finishedReview([move(1, {}), move(2, {})], 'white', 1, new Set())).toBe(false)
+  })
+
   it('writes scores', () => {
     const text = (cp: number | null, mate: number | null = null) => evalText({ cp, mate })
     expect([text(135), text(-40), text(-4), text(null, 3), text(null, -2), text(null, 0)]).toEqual([

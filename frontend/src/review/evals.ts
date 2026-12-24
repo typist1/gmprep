@@ -41,6 +41,19 @@ export function mistakePlies(moves: ReviewMove[], color: Color): number[] {
     .map((move) => move.ply)
 }
 
+/** Whether the user got through the game: to its last move, or through all their
+ * mistakes. `seen` has the mistakes whose answer they saw. */
+export function finishedReview(
+  moves: ReviewMove[],
+  color: Color,
+  ply: number,
+  seen: ReadonlySet<number>,
+): boolean {
+  if (ply === moves.length) return true
+  const mistakes = mistakePlies(moves, color)
+  return mistakes.length > 0 && mistakes.every((mistake) => seen.has(mistake))
+}
+
 /** Where each phase of the game begins, as the ply of its first position. */
 export function phaseStarts(moves: ReviewMove[]): { phase: Phase; ply: number }[] {
   const starts: { phase: Phase; ply: number }[] = []

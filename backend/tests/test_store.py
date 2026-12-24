@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime
 
 import psycopg
 import pytest
@@ -8,7 +9,7 @@ from app import chesscom, main, store
 from app.sites import PlayerFound, Skipped
 
 from . import samples
-from .conftest import USER_A, USER_B
+from .conftest import MIGRATIONS, USER_A, USER_B
 
 def count(conn, table):
     return conn.execute(f"select count(*) as n from public.{table}").fetchone()["n"]
@@ -146,3 +147,61 @@ def test_missing_database_url(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "")
     response = TestClient(main.app).get("/api/games")
     assert response.status_code == 500 and "DATABASE_URL" in response.json()["detail"]
+
+
+def test_newest_import_comes_first(conn):
+    def add(number, imported_at):
+        data = samples.chesscom(
+            url=f"https://www.chess.com/game/live/{number}", end_time=1_700_000_000 + number
+        )
+        game = chesscom.to_game(data, "me")
+        store.save_game(conn, USER_A, game, "white", imported_at=imported_at)
+
+    first, second = datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 1, 2, tzinfo=UTC)
+    add(3, first), add(4, first)
+    add(2, second), add(1, second)  # older games, imported later
+    listed = store.list_games(conn, USER_A, 50, 0)["games"]
+    assert [game["url"][-1] for game in listed] == ["2", "1", "4", "3"]
+
+
+def test_marking_a_game_reviewed(conn, monkeypatch):
+    game = chesscom.to_game(samples.chesscom(), "me")
+    store.save_game(conn, USER_A, game, "white")
+    store.save_game(conn, USER_B, game, "black")
+    client = TestClient(main.app)
+    game_id = client.get("/api/games").json()["games"][0]["id"]
+
+    def mark(value):
+        return client.post(f"/api/games/{game_id}/reviewed", json={"reviewed": value}).status_code
+
+    def shown():
+        listed = client.get("/api/games").json()["games"][0]["reviewed"]
+        assert client.get(f"/api/games/{game_id}").json()["reviewed"] == listed
+        return listed
+
+    assert not shown()
+    assert mark(True) == 204 and shown()
+    monkeypatch.setenv("user_id", USER_B)
+    assert not shown()  # each user has their own mark
+    monkeypatch.setenv("user_id", USER_A)
+    assert mark(False) == 204 and not shown()
+    assert client.post("/api/games/999/reviewed", json={"reviewed": True}).status_code == 404
+
+
+def test_migration_groups_old_imports(conn):
+    """Games saved before `imported_at` existed are grouped by when they were saved."""
+    for number in range(4):
+        url = f"https://www.chess.com/game/live/{number}"
+        store.save_game(conn, USER_A, chesscom.to_game(samples.chesscom(url=url), "me"), "white")
+    conn.execute("alter table public.user_games drop column imported_at, drop column reviewed_at")
+    conn.execute(
+        "update public.games set created_at = '2026-01-01 10:00+00'::timestamptz"
+        " + (array[0, 4, 8, 60])[right(url, 1)::int + 1] * interval '1 minute'"
+    )
+    conn.execute(next(MIGRATIONS.glob("*_add_imported_and_reviewed.sql")).read_text())
+    rows = conn.execute(
+        "select ug.imported_at from public.user_games ug join public.games g on g.id = ug.game_id"
+        " order by g.url"
+    ).fetchall()
+    minutes = [(row["imported_at"] - rows[0]["imported_at"]).seconds // 60 for row in rows]
+    assert minutes == [0, 0, 0, 60]

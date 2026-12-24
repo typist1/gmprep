@@ -1,6 +1,7 @@
 """Analyzes saved games in the background. Run with: python -m app.worker"""
 
 import logging
+import multiprocessing
 import signal
 import time
 
@@ -10,7 +11,7 @@ import psycopg
 
 from . import jobs
 from .analysis import analyze_game, examine_move, open_engine
-from .config import ConfigError, first_depth, second_depth, stockfish_path
+from .config import ConfigError, first_depth, second_depth, stockfish_path, worker_count
 from .db import connect
 
 IDLE_WAIT = 3
@@ -100,15 +101,26 @@ def work(path: str, depths: tuple[int, int], stop_when_idle: bool = False) -> No
 
 
 def _stop(*_) -> None:
+    # Ctrl-C can arrive twice, straight from the terminal and from the parent process.
+    # The second one must not interrupt the cleanup.
+    _on_stop(signal.SIG_IGN)
     raise KeyboardInterrupt
 
 
-def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
+def _on_stop(handler) -> None:
     for stop_signal in (signal.SIGINT, signal.SIGTERM):
-        signal.signal(stop_signal, _stop)
+        signal.signal(stop_signal, handler)
+
+
+def _start_logging() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
+
+
+def run(path: str, depths: tuple[int, int]) -> None:
+    """One worker process. Starts again after database and engine problems."""
+    _on_stop(_stop)
+    _start_logging()
     try:
-        path, depths = stockfish_path(), (first_depth(), second_depth())
         while True:
             try:
                 work(path, depths)
@@ -121,6 +133,30 @@ def main() -> None:
     except ConfigError as error:
         raise SystemExit(str(error)) from None
     except KeyboardInterrupt:
+        pass
+
+
+def main() -> None:
+    """Runs several workers at once. Claims keep them from sharing a game."""
+    _start_logging()
+    try:
+        path, depths, count = stockfish_path(), (first_depth(), second_depth()), worker_count()
+    except ConfigError as error:
+        raise SystemExit(str(error)) from None
+    workers = [multiprocessing.Process(target=run, args=(path, depths)) for _ in range(count)]
+    _on_stop(_stop)
+    try:
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join()
+    except KeyboardInterrupt:
+        for worker in workers:
+            if worker.pid:
+                worker.terminate()
+        for worker in workers:
+            if worker.pid:
+                worker.join()
         log.info("Stopped. Unfinished games continue next time")
 
 

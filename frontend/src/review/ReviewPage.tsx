@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Cpu, ExternalLink, FlipVertical2,
+  Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Cpu, ExternalLink, FlipVertical2,
 } from 'lucide-react'
-import { getGame, prioritizeGame, tryMove } from '../api'
+import { getGame, markReviewed, prioritizeGame, tryMove } from '../api'
 import type { Color, ReviewGame } from '../api'
 import { messageOf } from '../format'
 import { Board } from './Board'
 import type { BoardArrow } from './Board'
 import { EvalBar } from './EvalBar'
 import { EvalGraph } from './EvalGraph'
-import { clockAt, clockText, mistakePlies, savedEval } from './evals'
+import { clockAt, clockText, finishedReview, mistakePlies, savedEval } from './evals'
 import { MoveList } from './MoveList'
 import { MovePanel } from './MovePanel'
 import type { Challenge } from './MovePanel'
@@ -20,7 +20,7 @@ const POLL_MS = 3000
 const SLIDE_MS = 150
 
 /** Loads the game, and keeps loading it while the worker is still busy with it. */
-export function ReviewPage({ id }: { id: number }) {
+export function ReviewPage({ id, onReviewed }: { id: number; onReviewed: () => void }) {
   const [game, setGame] = useState<ReviewGame | null>(null)
   const [error, setError] = useState('')
 
@@ -55,7 +55,7 @@ export function ReviewPage({ id }: { id: number }) {
     }
   }, [id])
 
-  if (game) return <Review game={game} />
+  if (game) return <Review game={game} onReviewed={onReviewed} />
   if (error) {
     return (
       <main className="page">
@@ -85,7 +85,7 @@ function plyFromAddress(last: number): number {
   return Number.isInteger(ply) && ply > 0 ? Math.min(ply, last) : 0
 }
 
-function Review({ game }: { game: ReviewGame }) {
+function Review({ game, onReviewed }: { game: ReviewGame; onReviewed: () => void }) {
   const { moves } = game
   const [tree, setTree] = useState(() => buildTree(moves.map((move) => move.uci)))
   const [at, setAt] = useState(() => plyFromAddress(moves.length))
@@ -94,6 +94,8 @@ function Review({ game }: { game: ReviewGame }) {
   const [revealed, setRevealed] = useState<ReadonlySet<number>>(new Set())
   const [animate, setAnimate] = useState(true)
   const [challenge, setChallenge] = useState<Challenge | null>(null)
+  const [reviewed, setReviewed] = useState(game.reviewed)
+  const autoMark = useRef(!game.reviewed) // once per visit, so unmarking it sticks
   const lastStep = useRef(0)
   const visit = useRef(0) // changes on every step, so late answers can be dropped
 
@@ -177,6 +179,23 @@ function Review({ game }: { game: ReviewGame }) {
   useEffect(() => {
     history.replaceState(null, '', `#/games/${game.id}${ply ? `/${ply}` : ''}`)
   }, [game.id, ply])
+
+  const mark = useCallback(
+    (value: boolean) => {
+      autoMark.current = false
+      setReviewed(value)
+      markReviewed(game.id, value).then(onReviewed, () => setReviewed(!value))
+    },
+    [game.id, onReviewed],
+  )
+
+  // Only after a step, so reopening a game at its last move doesn't count.
+  const finished =
+    game.status !== 'pending' &&
+    finishedReview(moves, game.color, node.inGame && !challenge ? at : 0, revealed)
+  useEffect(() => {
+    if (finished && autoMark.current && visit.current > 0) mark(true)
+  }, [finished, mark])
 
   const back = node.parent ?? at
   const forward = node.children[0] ?? at
@@ -263,6 +282,16 @@ function Review({ game }: { game: ReviewGame }) {
               aria-label="Live Stockfish"
             >
               <Cpu size={18} />
+            </button>
+            <button
+              type="button"
+              className="icon"
+              onClick={() => mark(!reviewed)}
+              aria-pressed={reviewed}
+              title={reviewed ? 'Reviewed. Click to unmark' : 'Mark as reviewed'}
+              aria-label="Reviewed"
+            >
+              <Check size={18} />
             </button>
             {game.url && (
               <a className="icon" href={game.url} target="_blank" rel="noreferrer" title="Open the original game" aria-label="Open the original game">

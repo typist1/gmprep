@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Check } from 'lucide-react'
 import { getGames } from '../api'
 import type { Game, GameFilters, GamePage, TimeClass } from '../api'
 import { messageOf, outcome, shortDate } from '../format'
@@ -61,13 +62,20 @@ function Row({ game }: { game: Game }) {
       </span>
       <Counts game={game} />
       <span className="date">{shortDate(game.date_played)}</span>
+      <span className="reviewed">
+        {game.reviewed && (
+          <span role="img" aria-label="Reviewed" title="Reviewed">
+            <Check size={16} aria-hidden="true" />
+          </span>
+        )}
+      </span>
     </a>
   )
 }
 
 interface Props {
   /** Changing this refreshes the rows already on screen. */
-  progress: number
+  progress: string
   filters: GameFilters
   onFilter: (filters: GameFilters) => void
   onImport: () => void
@@ -194,6 +202,7 @@ export function GameList({ progress, filters, onFilter, onImport }: Props) {
             <span className="accuracy">Accuracy</span>
             <span>Your mistakes</span>
             <span className="date">Date</span>
+            <span>Reviewed</span>
           </div>
           {page.games.map((game) => (
             <Row key={game.id} game={game} />

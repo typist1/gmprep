@@ -1,3 +1,10 @@
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
 import psycopg
 import pytest
 
@@ -256,3 +263,57 @@ def test_lost_claim_in_second_pass(conn):
     conn.execute("update public.games set claimed_at = now() + interval '1 second'")
     worker.process(conn, engine, game, DEPTHS)
     assert mistakes(conn) == [] and get(conn, game_id)["status"] == "first"
+
+
+@pytest.fixture
+def real_worker(conn):
+    """Starts `python -m app.worker` with two processes and real Stockfish."""
+    if not shutil.which("stockfish"):
+        pytest.skip("Stockfish is not installed")
+    started = []
+
+    def start(depth):
+        env = {**os.environ, "WORKERS": "2", "FIRST_DEPTH": depth, "SECOND_DEPTH": depth}
+        started.append(subprocess.Popen(
+            [sys.executable, "-m", "app.worker"],
+            env=env, stderr=subprocess.PIPE, text=True, start_new_session=True,
+        ))
+        return started[0]
+
+    yield start
+    for process in started:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+
+
+def wait_until(check):
+    deadline = time.monotonic() + 30
+    while not check():
+        assert time.monotonic() < deadline, "The workers took too long"
+        time.sleep(0.1)
+
+
+def claimed(conn):
+    return conn.execute("select count(claimed_at) as n from public.games").fetchone()["n"]
+
+
+def test_real_workers_finish_the_queue(conn, real_worker):
+    for number in range(4):
+        add_game(conn, number)
+    real_worker("6")
+    wait_until(lambda: store.analysis_progress(conn, USER_A)["checked"] == 4)
+
+
+@pytest.mark.parametrize("ctrl_c", [True, False])  # Ctrl-C reaches every process at once
+def test_stopping_real_workers_midway(conn, real_worker, ctrl_c):
+    for number in range(4):
+        add_game(conn, number)
+    process = real_worker("40")  # too deep to finish
+    wait_until(lambda: claimed(conn) == 2)
+    if ctrl_c:
+        os.killpg(process.pid, signal.SIGINT)
+    else:
+        process.terminate()
+    _, output = process.communicate(timeout=20)
+    assert process.returncode == 0 and "Traceback" not in output, output
+    assert claimed(conn) == 0

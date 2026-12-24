@@ -1,5 +1,6 @@
 """Reads and writes games. Every query for user data filters by user_id."""
 
+from datetime import datetime
 from uuid import UUID
 
 from psycopg import Connection
@@ -20,8 +21,9 @@ with new_game as (
   on conflict (url) do nothing
   returning id
 ), link as (
-  insert into public.user_games (user_id, game_id, account_id, color)
-  select %(user_id)s, id, %(account_id)s, %(color)s from new_game
+  insert into public.user_games (user_id, game_id, account_id, color, imported_at)
+  select %(user_id)s, id, %(account_id)s, %(color)s, coalesce(%(imported_at)s, now())
+  from new_game
 ), new_moves as (
   insert into public.moves
     (game_id, ply, color, san, uci, fen_before, clock_seconds, time_spent)
@@ -68,9 +70,17 @@ def saved_urls(conn: Connection, user_id: UUID) -> set[str]:
 
 
 def save_game(
-    conn: Connection, user_id: UUID, game: ParsedGame, color: str, account_id: int | None = None
+    conn: Connection,
+    user_id: UUID,
+    game: ParsedGame,
+    color: str,
+    account_id: int | None = None,
+    imported_at: datetime | None = None,
 ) -> bool:
-    """Returns True if this game is new to the user."""
+    """Returns True if this game is new to the user.
+
+    Give every game of one import the same `imported_at`, so the list keeps them together.
+    """
     if game.url is None and _has_same_pgn(conn, user_id, game.pgn):
         return False
     values = {name: getattr(game, name) for name in GAME_COLUMNS}
@@ -78,11 +88,12 @@ def save_game(
         "user_id": user_id,
         "account_id": account_id,
         "color": color,
+        "imported_at": imported_at,
         "moves": Jsonb(game.moves),
     }
     if conn.execute(INSERT_GAME, values).fetchone():
         return True
-    return _link_existing(conn, user_id, game.url, color, account_id)
+    return _link_existing(conn, user_id, game.url, color, account_id, imported_at)
 
 
 def _has_same_pgn(conn: Connection, user_id: UUID, pgn: str) -> bool:
@@ -95,7 +106,12 @@ def _has_same_pgn(conn: Connection, user_id: UUID, pgn: str) -> bool:
 
 
 def _link_existing(
-    conn: Connection, user_id: UUID, url: str, color: str, account_id: int | None
+    conn: Connection,
+    user_id: UUID,
+    url: str,
+    color: str,
+    account_id: int | None,
+    imported_at: datetime | None,
 ) -> bool:
     with conn.transaction():
         # The lock stops two users joining the same game from missing each other.
@@ -107,9 +123,9 @@ def _link_existing(
             (game["id"], color),
         ).fetchone()
         added = conn.execute(
-            "insert into public.user_games (user_id, game_id, account_id, color)"
-            " values (%s, %s, %s, %s) on conflict do nothing returning game_id",
-            (user_id, game["id"], account_id, color),
+            "insert into public.user_games (user_id, game_id, account_id, color, imported_at)"
+            " values (%s, %s, %s, %s, coalesce(%s, now())) on conflict do nothing returning game_id",
+            (user_id, game["id"], account_id, color, imported_at),
         ).fetchone()
         if added and not side_covered and game["status"] == "second":
             # Pass 2 hasn't covered this side yet, so let it run again.
@@ -153,6 +169,7 @@ GAMES_PAGE = f"""
 select g.id, g.source, g.url, g.white, g.black, g.white_rating, g.black_rating, g.result,
   g.ended, g.date_played, g.base_time, g.increment, g.time_class, g.rated, g.opening_code,
   g.opening_name, g.ply_count, g.status, g.white_accuracy, g.black_accuracy, ug.color,
+  ug.reviewed_at is not null as reviewed,
   mine.blunders, mine.mistakes, mine.inaccuracies
 from public.user_games ug
 join public.games g on g.id = ug.game_id
@@ -165,7 +182,7 @@ cross join lateral (
 where ug.user_id = %(user_id)s
   and (%(time_class)s::text is null or g.time_class = %(time_class)s)
   and (%(outcome)s::text is null or {OUTCOME} = %(outcome)s)
-order by g.date_played desc nulls last, g.id desc
+order by ug.imported_at desc, g.date_played desc nulls last, g.id desc
 limit %(limit)s offset %(offset)s
 """
 
@@ -208,7 +225,7 @@ def get_game(conn: Connection, user_id: UUID, game_id: int) -> dict | None:
         "select g.id, g.source, g.url, g.white, g.black, g.white_rating, g.black_rating,"
         " g.result, g.ended, g.date_played, g.base_time, g.increment, g.time_class, g.rated,"
         " g.opening_code, g.opening_name, g.status, g.error, g.white_accuracy,"
-        " g.black_accuracy, ug.color"
+        " g.black_accuracy, ug.color, ug.reviewed_at is not null as reviewed"
         " from public.user_games ug join public.games g on g.id = ug.game_id"
         " where ug.user_id = %s and g.id = %s",
         (user_id, game_id),
@@ -236,6 +253,16 @@ def raise_priority(conn: Connection, user_id: UUID, game_id: int) -> None:
         "   select 1 from public.user_games ug where ug.game_id = g.id and ug.user_id = %s)",
         (game_id, user_id),
     )
+
+
+def set_reviewed(conn: Connection, user_id: UUID, game_id: int, reviewed: bool) -> bool:
+    """Returns False if the user doesn't have this game."""
+    row = conn.execute(
+        "update public.user_games set reviewed_at = case when %s then now() end"
+        " where user_id = %s and game_id = %s returning game_id",
+        (reviewed, user_id, game_id),
+    ).fetchone()
+    return row is not None
 
 
 def get_mistake(conn: Connection, user_id: UUID, game_id: int, ply: int) -> dict | None:

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import './App.css'
 import { AnalysisBar } from './components/AnalysisBar'
 import type { GameFilters } from './api'
@@ -22,6 +22,7 @@ function App() {
   const page = useSyncExternalStore(subscribe, currentPage)
   const [imports, setImports] = useState(0)
   const [progress, setProgress] = useState(0)
+  const [reviews, setReviews] = useState(0)
   const [filters, setFilters] = useState<GameFilters>({ timeClass: null, result: null })
   const [importing, setImporting] = useState('')
   const [puzzlesLeft, setPuzzlesLeft] = useState('')
@@ -44,6 +45,7 @@ function App() {
   }, [onList])
 
   const refresh = () => setImports((count) => count + 1)
+  const countReview = useCallback(() => setReviews((count) => count + 1), [])
   const openImport = () => dialog.current?.showModal()
 
   return (
@@ -78,7 +80,7 @@ function App() {
         <AnalysisBar key={`analysis-${imports}`} importing={importing} onProgress={setProgress} />
         <GameList
           key={`games-${imports}`}
-          progress={progress}
+          progress={`${progress} ${reviews}`}
           filters={filters}
           onFilter={setFilters}
           onImport={openImport}
@@ -86,7 +88,7 @@ function App() {
         <ImportDialog ref={dialog} onImported={refresh} onProgress={setImporting} />
       </main>
       {onPuzzles && <PuzzlePage onCount={setPuzzlesLeft} />}
-      {!onList && !onPuzzles && <ReviewPage key={page} id={Number(page)} />}
+      {!onList && !onPuzzles && <ReviewPage key={page} id={Number(page)} onReviewed={countReview} />}
     </>
   )
 }

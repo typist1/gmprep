@@ -80,6 +80,7 @@ class ImportRequest(BaseModel):
 
 
 def run_import(body: ImportRequest, user_id: UUID) -> Iterator[dict]:
+    started = datetime.now(timezone.utc)
     saved = already_had = 0
     skipped: Counter[str] = Counter()
 
@@ -105,7 +106,7 @@ def run_import(body: ImportRequest, user_id: UUID) -> Iterator[dict]:
                         skipped[reason] += 1
                     case ParsedGame():
                         if item.url not in known and store.save_game(
-                            conn, user_id, item, item.color, account_id
+                            conn, user_id, item, item.color, account_id, started
                         ):
                             saved += 1
                         else:
@@ -183,6 +184,7 @@ def import_pgn(body: PgnImport):
     saved = already_had = 0
     skipped: Counter[str] = Counter()
     lookups: dict = {}
+    started = datetime.now(timezone.utc)
     with connect() as conn:
         for choice in body.games:
             try:
@@ -192,7 +194,7 @@ def import_pgn(body: PgnImport):
                 continue
             if game.source == "chess.com":
                 game.url = chesscom.resolve_uuid_link(game, lookups)
-            if store.save_game(conn, user_id, game, choice.color):
+            if store.save_game(conn, user_id, game, choice.color, imported_at=started):
                 saved += 1
             else:
                 already_had += 1
@@ -235,6 +237,17 @@ def game(game_id: int):
 def prioritize(game_id: int):
     with connect() as conn:
         store.raise_priority(conn, current_user_id(), game_id)
+
+
+class Reviewed(BaseModel):
+    reviewed: bool
+
+
+@app.post("/api/games/{game_id}/reviewed", status_code=204)
+def mark_reviewed(game_id: int, body: Reviewed):
+    with connect() as conn:
+        if not store.set_reviewed(conn, current_user_id(), game_id, body.reviewed):
+            raise HTTPException(404, "Game not found.")
 
 
 UciMove = Annotated[str, Field(pattern="^[a-h][1-8][a-h][1-8][qrbn]?$")]

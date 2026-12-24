@@ -19,8 +19,8 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Everything runs locally except the database. Stockfish path, database URL and my `user_id` go in `.env`.
 
 ## Running it
-- **Backend** (in `backend/`): `.venv/bin/uvicorn app.main:app --reload`. New setup: copy `.env.example` to `.env` and `pip install -r requirements.txt`.
-- **Worker** (in `backend/`): `.venv/bin/python -m app.worker`. Needs Stockfish (`brew install stockfish`). Ctrl-C is safe: it continues where it stopped.
+- **Backend** (in `backend/`): `.venv/bin/uvicorn app.main:app --reload --reload-dir app`. Without `--reload-dir` it keeps rescanning `.venv` and wastes 40% of a CPU core. New setup: copy `.env.example` to `.env` and `pip install -r requirements.txt`.
+- **Worker** (in `backend/`): `.venv/bin/python -m app.worker`. Needs Stockfish (`brew install stockfish`). Ctrl-C is safe: it continues where it stopped. It analyzes 2 games at once (`WORKERS` in `.env` changes it).
 - **Frontend** (in `frontend/`): `npm run dev`. It proxies `/api` to port 8000.
 - **Tests**: `npm test` in `frontend/`, and `.venv/bin/python -m pytest` in `backend/`. Database tests use a throwaway local Postgres, never Supabase.
 
@@ -33,6 +33,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `user_games` links a user to a game and says which color they played. Two users can share one game.
 - Save the game, its `user_games` row and all its moves in one transaction. If the `url` already exists, the game is already saved, so only add the `user_games` row.
 - Pass 2 only covers sides played by our users. If the opponent joins later and imports a game whose status is `second` (pass 2 done), set it back to `first` so pass 2 runs on their side too.
+- `user_games.imported_at` is the same for every game of one import. The game list shows the newest import first, then the newest games.
 - `time_spent = previous clock - current clock + increment`, using that player's own last clock (`base_time` on their first move). Never below 0. Null if there are no clocks.
 
 ## Analysis (worker)
@@ -81,6 +82,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Its tokens are in `src/index.css` and used from plain CSS in `src/App.css`. Tailwind and shadcn aren't installed.
 
 ## Review page
+- A game counts as reviewed (`user_games.reviewed_at`) once I reach its last move or have seen the answer to all my mistakes. The check button by the board changes it by hand.
 - Live Stockfish runs in the backend (`app/live.py`), one position at a time. A newer request stops the older one.
 - `cp`, `mate` and `win` from `/api/evaluate` are all from White's side.
 - Tried moves live in a tree in the browser (`review/tree.ts`) and are never saved.

@@ -35,6 +35,7 @@ export interface Game {
   mistakes: number
   inaccuracies: number
   color: Color
+  reviewed: boolean
 }
 
 export type Phase = 'opening' | 'middlegame' | 'endgame'
@@ -242,6 +243,10 @@ export async function getGame(id: number): Promise<ReviewGame> {
 
 export async function prioritizeGame(id: number): Promise<void> {
   await request(`/api/games/${id}/prioritize`, {})
+}
+
+export async function markReviewed(id: number, reviewed: boolean): Promise<void> {
+  await request(`/api/games/${id}/reviewed`, { reviewed })
 }
 
 /** How a move tried instead of a mistake compares. cp, mate and win are from White's side. */

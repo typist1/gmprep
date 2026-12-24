@@ -56,6 +56,14 @@ def second_depth() -> int:
     return _depth("SECOND_DEPTH", 18)
 
 
+def worker_count() -> int:
+    """How many games are analyzed at once. Each one keeps a CPU core busy."""
+    value = os.environ.get("WORKERS", "").strip() or "2"
+    if not value.isdecimal() or not 1 <= int(value) <= 16:
+        raise ConfigError("WORKERS in backend/.env must be a number from 1 to 16")
+    return int(value)
+
+
 def current_user_id() -> UUID:
     """The one place that decides who the user is. Replace when login is added."""
     try:
