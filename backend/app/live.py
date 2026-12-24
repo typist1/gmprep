@@ -67,6 +67,7 @@ class LiveEngine:
         depth: int,
         settled: Callable[[dict], bool] = lambda _: False,
         seconds: float = CHECK_SECONDS,
+        count: int = 1,
     ) -> dict | None:
         """The final result at this depth, or None if a newer call took over.
 
@@ -74,7 +75,7 @@ class LiveEngine:
         """
         limit = chess.engine.Limit(depth=depth, time=seconds)
         result, ticket = None, None
-        async for result in self.evaluate(board, limit, count=1):
+        async for result in self.evaluate(board, limit, count):
             if ticket is None:
                 ticket = self._latest
             elif ticket != self._latest:

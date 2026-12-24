@@ -69,10 +69,10 @@ export function praise(move: ReviewMove): string {
   return (move.win_lost ?? 0) < 2 ? 'A good move.' : 'Fine, but there was something a little better.'
 }
 
-/** What to say about a tried move that isn't good enough. */
-export function whyNot(judgement: Judgement): string {
+/** What to say about a tried move that isn't good enough. `instead` = of a game's mistake. */
+export function whyNot(judgement: Judgement, instead = true): string {
   if (judgement.is_original) return "That's what you played in the game."
   if (judgement.label === 'inaccuracy') return "Close, but there's something better."
   if (judgement.label === 'mistake') return 'That gives away too much.'
-  return "That's a blunder too."
+  return instead ? "That's a blunder too." : "That's a blunder."
 }

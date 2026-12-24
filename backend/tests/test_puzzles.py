@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, puzzles, store
+from app import lines, main, puzzles, store
 
 from .conftest import USER_A, USER_B
 from .test_evaluation import FakeEngine
@@ -14,7 +14,16 @@ TODAY = datetime.now(timezone.utc).date()
 
 
 @pytest.fixture
-def client(conn):
+def one_move(monkeypatch):
+    """No puzzle goes on after its first move. test_lines.py has the ones that do."""
+    async def never(*_):
+        return False
+
+    monkeypatch.setattr(lines, "goes_on", never)
+
+
+@pytest.fixture
+def client(conn, one_move):
     """One analyzed game with two puzzles, where White should have played otherwise."""
     add_game(conn)
     engine = FakeEngine(cp=0, scores=BAD_MOVES)

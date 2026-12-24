@@ -6,7 +6,7 @@ from app import clarity, puzzles
 from app.clarity import classify
 
 from .conftest import USER_A, USER_B
-from .test_puzzles import TODAY, attempt, best_move, client, ids  # noqa: F401
+from .test_puzzles import TODAY, attempt, best_move, client, ids, one_move  # noqa: F401
 
 START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 # A rook each, facing each other on the d-file.
