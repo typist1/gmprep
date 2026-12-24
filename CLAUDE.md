@@ -1,0 +1,69 @@
+# gmPrep
+
+A chess improvement app. It pulls a user's own games from Chess.com and Lichess, analyzes them with Stockfish, lets them review each game, and turns their mistakes into puzzles. The goal is to show players where they keep going wrong and drill those exact positions.
+
+Starting with one user (me), but others may join later, so keep everything tied to `user_id`.
+
+## v1 features
+1. **Import:** by username, date range or number of games, and time class (bullet/blitz/rapid). Also paste a PGN.
+2. **Batch analysis:** runs in the background with a progress bar. Never analyzes the same game twice.
+3. **Game review (like Lichess):** step through moves with an eval bar, eval graph, labels, best moves and clocks. Each of my mistakes shows the punishing line and the top 2 moves with their lines. Users can try their own moves with live Stockfish.
+4. **Puzzles:** show the position before my mistake plus the opponent's last move, and I find a better move.
+
+**Not in v1 (don't build yet):** opening explorer, weakness dashboard, obvious vs. subtle labels, login page, hosting. The schema already saves the data these need.
+
+## Stack
+- `frontend/`: React. Talks only to FastAPI, never directly to Supabase.
+- `backend/`: FastAPI, plus a separate worker process that runs Stockfish through python-chess.
+- `supabase/`: Postgres. The migration in `supabase/migrations/` is the source of truth for tables.
+- Everything runs locally except the database. Stockfish path, database URL and my `user_id` go in `.env`.
+
+## Import rules
+- Chess.com's API returns whole months and rate-limits parallel requests. Fetch one month at a time and filter by date and type ourselves. Lichess can filter for us.
+- Store usernames in lowercase and compare them that way. Strip extras like `/black` from game URLs.
+- Skip variants, games from a custom position, unfinished games and games with no moves.
+- Map Lichess `ultraBullet` to `bullet` and `correspondence` to `daily`.
+- Pasted PGN: use its game link as `url` if it has one. Ask the user which color they played.
+- `user_games` links a user to a game and says which color they played. Two users can share one game.
+- Save the game, its `user_games` row and all its moves in one transaction. If the `url` already exists, the game is already saved, so only add the `user_games` row.
+- Pass 2 only covers sides played by our users. If the opponent joins later and imports a game whose status is `second` (pass 2 done), set it back to `first` so pass 2 runs on their side too.
+- `time_spent = previous clock - current clock + increment`, using that player's own last clock (`base_time` on their first move). Never below 0. Null if there are no clocks.
+
+## Analysis (worker)
+- **Pass 1, every move:** evaluate each position once, then fill in evals, win %, label and phase. Set status to `first`.
+- **Pass 2, only the user's moves that lost 5+ points, deeper:** the top 2 moves from the position before (MultiPV 2) with their lines, the punishing line from the position after, and the eval at each depth. Update that move's evals and label, and add a `mistakes` row if it's still bad. Set status to `second`.
+- Finish pass 1 for all games before starting pass 2. Opening an unfinished game raises its `priority`.
+- Claim a game by setting `claimed_at` (use `FOR UPDATE SKIP LOCKED`). Refresh it while working and clear it after each pass. A claim older than 10 minutes is free again.
+- On an error, set `failed` and save the message in `error`. One bad game must not stop the batch.
+- Save evals in groups. On restart, continue from the first move with no eval.
+
+**Formulas**
+- Win % for White: `50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1)`. Forced mate is 100 or 0.
+- `win_lost = max(0, win_before - win_after)`, both from the mover's side.
+- Labels: inaccuracy 5+, mistake 10+, blunder 15+, otherwise good.
+- Accuracy: Lichess's formula (lichess.org/page/accuracy).
+- Phase: port Lichess's `Divider.scala` (scalachess). It uses the pieces on the board, not move numbers.
+
+## Puzzle rules
+- `is_puzzle` = mistake or blunder, `win_before` over 10 and `win_after` under 90.
+- A user's puzzles are the ones where `moves.color` matches their `user_games.color`.
+- Correct = within 5 win % points of the best move, not only the top move. If the move isn't in `top_moves`, check it with Stockfish at pass 2 depth.
+- Hide the label, eval and original move until they answer. Point it out if they repeat their original mistake.
+- A miss sets the interval to 1 day and the streak to 0. Correct answers go to 3, 7, then 21 days.
+- No `puzzle_progress` row means it's a new puzzle.
+
+## Data rules
+- `cp` and `mate` are from White's side. Only one is ever set.
+- A move is unanalyzed only when `cp_after` AND `mate_after` are both null. Checkmate is `mate_after = 0`, and stalemate is `cp_after = 0`.
+- Moves are stored as UCI everywhere, including inside JSON. SAN is for display only.
+- `top_moves`: up to 2 of `{"move", "cp", "mate", "win", "line"}`, with `win` from the mover's side.
+- Lines are up to 6 plies (3 moves per side), shorter if the game ends. Each `line` starts with that top move. `punishing_line` starts with the opponent's reply to my mistake.
+- Clocks, ratings, names, openings and dates can be missing. The UI should say so, not break.
+- Rerunning pass 2 must update `mistakes` rows, never delete them. Deleting one also deletes its puzzle history.
+
+## Working rules
+- Pushing to `main` runs migrations on the live database. Never push without asking me.
+- Change tables only with a new migration, never in the dashboard and never by editing one that's already deployed.
+- RLS is on with no policies, and the backend bypasses it. Every query for user data must filter by `user_id`.
+- Never commit `.env` or put database credentials in the frontend.
+- Build in this order: import + pass 1 on 20 games (compare labels with Lichess), pass 2, review page, puzzles.
