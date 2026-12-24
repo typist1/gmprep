@@ -176,6 +176,13 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - "What to get ready" follows `saved`, then `usual_move`. The filters are for their games, never for mine.
 - Read only the first 15 moves. `chesscom.raw_games` and `lichess.raw_games` are the shared way to ask the sites, always one request at a time.
 
+## Moves other players choose
+- `explorer.py` asks Lichess's opening explorer. Masters need no token, "Players like you" needs `LICHESS_TOKEN`. What Lichess says and what isn't tested yet: `docs/features/explorer.md`.
+- Off until I turn it on. Never ask Lichess while it's off, or before I stay on a position for a moment.
+- Every request goes through `explorer.lichess`, one at a time. Never send a username or show the token.
+- `explorer_positions` is shared by all users, so nothing about a user may go in it.
+- Its shares are how often others play a move, not how good it is. Never use them to label a move.
+
 ## Data rules
 - `cp` and `mate` are from White's side. Only one is ever set.
 - A move is unanalyzed only when `cp_after` AND `mate_after` are both null. Checkmate is `mate_after = 0`, and stalemate is `cp_after = 0`.

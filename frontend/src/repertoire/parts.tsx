@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Color } from '../api'
+import { OthersNote, OthersSwitch } from '../explorer/parts'
+import type { Others } from '../explorer/useOthers'
+import { newReplies, percent, played } from '../explorer/words'
 import { shortDate } from '../format'
 import type { Openings, Position } from '../openings/api'
 import { START, moveNumber, positionOf } from '../openings/walk'
@@ -45,22 +48,38 @@ interface RepliesProps {
   position: Position | undefined
   covered: { uci: string; san: string }[]
   moves: SavedMoves
+  others: Others
   onPlay: (uci: string) => void
 }
 
-/** The opponent's moves here, from games and from the lines, with the user's answers. */
-export function Replies({ fen, ply, position, covered, moves, onPlay }: RepliesProps) {
+/** The opponent's moves here, from games and from the lines, with the user's answers. Common
+ * ones of other players go last, so rows never move when Lichess answers. */
+export function Replies({ fen, ply, position, covered, moves, others, onPlay }: RepliesProps) {
   const met = (position?.moves ?? []).map(({ uci, san, games }) => ({ uci, san, games }))
-  const others = covered.filter(({ uci }) => !met.some((move) => move.uci === uci))
-  const rows = [...met, ...others.map(({ uci, san }) => ({ uci, san, games: 0 }))]
-  if (!rows.length) return null
+  const unmet = covered.filter(({ uci }) => !met.some((move) => move.uci === uci))
+  const rows = [...met, ...unmet.map(({ uci, san }) => ({ uci, san, games: 0 }))]
+  const { answer, players } = others
+  if (answer) {
+    const more = newReplies(answer.moves, answer.games, rows.map(({ uci }) => uci))
+    rows.push(...more.map(({ uci, san }) => ({ uci, san, games: 0 })))
+  }
+  const share = (uci: string) => {
+    const move = answer?.moves.find((other) => other.uci === uci)
+    return move && answer ? percent(played(move), answer.games) : answer ? '–' : ''
+  }
+  // At the start, the list of common replies has the switch.
+  const choice = ply > 1 && <OthersSwitch others={others} invite="See what masters play here" />
+  if (!rows.length && !players) return choice ? <section>{choice}</section> : null
   return (
     <section>
       <h2>What they play</h2>
-      <div className="played replies">
+      {choice}
+      <OthersNote others={others} />
+      <div className={players ? 'played replies with-others' : 'played replies'}>
         <div className="played-row headings">
           <span>Move</span>
-          <span>Games</span>
+          <span>{players ? 'Yours' : 'Games'}</span>
+          {players && <span>{players === 'masters' ? 'Masters' : 'Like you'}</span>}
           <span>Your answer</span>
         </div>
         {rows.map(({ uci, san, games }) => {
@@ -73,6 +92,7 @@ export function Replies({ fen, ply, position, covered, moves, onPlay }: RepliesP
                 {san}
               </span>
               <span>{games}</span>
+              {players && <span>{share(uci)}</span>}
               <span className={answer ? undefined : 'muted'}>
                 {answer ? sanOf(after, answer) : 'None yet'}
               </span>

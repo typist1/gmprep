@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { MovesHere } from '../explorer/parts'
+import { useOthers } from '../explorer/useOthers'
 import { practiceLink } from '../puzzles/filter'
 import { MyMove } from '../repertoire/MyMove'
 import { useSaved } from '../repertoire/useSaved'
 import type { BoardArrow } from '../review/Board'
 import { LiveLines } from '../review/LiveLines'
 import { openingsPath } from './api'
-import { GamesHere, Moves, OpeningList, Path, RepeatHere, RepeatList, Summary } from './parts'
+import { GamesHere, OpeningList, Path, RepeatHere, RepeatList, Summary } from './parts'
 import { useOpenings } from './useOpenings'
 import { useWalk, useWalkEval } from './useWalk'
 import { MAX_PLY, START, leftAt, moveNumber, positionOf } from './walk'
@@ -21,6 +23,7 @@ export function OpeningsPage() {
   const look = useWalkEval(walk, data)
   const { position, showLines, live } = look
   const saved = useSaved(walk.visit)
+  const others = useOthers(fen, type)
   const before = at > 0 ? data?.positions[positionOf(steps[at - 2]?.fen ?? START)] : undefined
   const played = before?.moves.find((move) => move.uci === step?.uci)
 
@@ -62,6 +65,16 @@ export function OpeningsPage() {
         </div>
       )
     }
+    const movesHere = (
+      <MovesHere
+        moves={position?.moves ?? []}
+        ply={at + 1}
+        mine={myTurn}
+        color={color}
+        others={others}
+        onPlay={(uci) => play([uci])}
+      />
+    )
     const path = <Path steps={steps} at={at} onGo={(to) => go(line, to)} />
     if (!position) {
       const left = leftAt(data, [START, ...steps.map((move) => move.fen)], moves)
@@ -81,6 +94,7 @@ export function OpeningsPage() {
           <section>
             <LiveLines live={live} fen={fen} orientation={side} onPlay={play} />
           </section>
+          {movesHere}
         </>
       )
     }
@@ -117,7 +131,7 @@ export function OpeningsPage() {
             onPlay={play}
           />
         )}
-        <Moves moves={position.moves} ply={at + 1} mine={myTurn} onPlay={(uci) => play([uci])} />
+        {movesHere}
         {at > 0 && <GamesHere key={walk.here} data={data} visits={position.visits} title="Games from here" />}
       </>
     )

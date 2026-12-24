@@ -1,0 +1,31 @@
+.openings .others-invite {
+  display: block;
+  margin: 0 -2px 4px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.openings .others-invite:hover {
+  color: var(--foreground);
+}
+
+.openings .others-switch {
+  margin: 4px 0 4px -12px;
+}
+
+.openings .others-switch button {
+  padding: 0 12px;
+}
+
+.openings .others-switch ~ .played,
+.openings .others-switch ~ .muted + .opening-row {
+  margin-top: 8px;
+}
+
+.played.others .played-row {
+  grid-template-columns: 1fr 52px repeat(3, 44px) 44px;
+}
+
+.played.replies.with-others .played-row {
+  grid-template-columns: 1fr 48px 64px 88px;
+}
