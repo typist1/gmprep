@@ -317,12 +317,16 @@ export interface PuzzleAnswer {
   move: ReviewMove
 }
 
-export interface PuzzleResult {
-  judgement: Judgement
-  next_due: string
-  /** Only sent once the user found a good move. */
-  answer: PuzzleAnswer | null
-}
+/** A right move with more to find after it only gets the opponent's reply. */
+export type PuzzleResult =
+  | { reply: string }
+  | {
+      reply: null
+      judgement: Judgement
+      next_due: string
+      /** Only sent once the puzzle is solved. */
+      answer: PuzzleAnswer | null
+    }
 
 /** `today` is the user's own date, so puzzles come back in their morning. */
 export async function getNextPuzzle(today: string, filter: PuzzleFilter): Promise<NextPuzzle> {
@@ -334,28 +338,33 @@ export async function getPuzzle(id: number): Promise<Puzzle> {
   return (await request(`/api/puzzles/${id}`)).json()
 }
 
+/** `line` is what was played from the puzzle so far, both sides. */
 export async function tryPuzzle(
   id: number,
+  line: string[],
   move: string,
   seconds: number,
   today: string,
 ): Promise<PuzzleResult> {
-  return (await request(`/api/puzzles/${id}/try`, { move, seconds, today })).json()
+  return (await request(`/api/puzzles/${id}/try`, { line, move, seconds, today })).json()
 }
 
 /** The square of the piece to move. Counts as a miss. */
 export async function hintPuzzle(
   id: number,
+  line: string[],
   today: string,
 ): Promise<{ next_due: string; square: string }> {
-  return (await request(`/api/puzzles/${id}/hint`, { today })).json()
+  return (await request(`/api/puzzles/${id}/hint`, { line, today })).json()
 }
 
+/** `next_move` is the best move after `line`, or null at the puzzle's first move. */
 export async function revealPuzzle(
   id: number,
+  line: string[],
   today: string,
-): Promise<{ next_due: string; answer: PuzzleAnswer }> {
-  return (await request(`/api/puzzles/${id}/reveal`, { today })).json()
+): Promise<{ next_due: string; answer: PuzzleAnswer; next_move: EngineLine | null }> {
+  return (await request(`/api/puzzles/${id}/reveal`, { line, today })).json()
 }
 
 /** Runs live Stockfish until it is deep enough or the signal aborts. */

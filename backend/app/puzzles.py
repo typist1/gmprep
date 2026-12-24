@@ -192,18 +192,25 @@ def save_try(
     conn: Connection,
     user_id: UUID,
     puzzle_id: int,
+    line: list[str],
     move: str,
     win: float,
     correct: bool,
     seconds: float | None,
     today: date,
-) -> date:
-    """Keeps the try and updates the schedule together. `win` is from the user's side."""
+    goes_on: bool,
+) -> date | None:
+    """Keeps the try and updates the schedule together. `win` is from the user's side and
+    `line` is what was played from the puzzle before this move.
+
+    A right move that isn't the last one leaves the schedule alone and returns None. The
+    puzzle is only solved once the whole line is found.
+    """
     with conn.transaction():
         conn.execute(
             "insert into public.attempts"
-            " (user_id, mistake_id, move_tried, win_percent, correct, seconds_taken)"
-            " values (%s, %s, %s, %s, %s, %s)",
-            (user_id, puzzle_id, move, win, correct, seconds),
+            " (user_id, mistake_id, line, move_tried, win_percent, correct, seconds_taken)"
+            " values (%s, %s, %s, %s, %s, %s, %s)",
+            (user_id, puzzle_id, line, move, win, correct, seconds),
         )
-        return record(conn, user_id, puzzle_id, correct, today)
+        return None if goes_on else record(conn, user_id, puzzle_id, correct, today)

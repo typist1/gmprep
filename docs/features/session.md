@@ -12,7 +12,8 @@ Yes. The data from 300 games:
 ## Today's steps
 1. **8 puzzles:** due ones first, then new ones. The 6 tried so far took 75 seconds each with
    reading the answer, so 8 are about 10 minutes and leave 5 for the game. That's a small sample.
-   Change `SIZE` in `training.py` if it turns out wrong.
+   Change `SIZE` in `training.py` if it turns out wrong. One or two of them ask for more than one
+   move (`lines.md`), about a minute more.
 2. **The newest lost game not reviewed yet.** Only games that are fully checked, since the others
    have no answers to show.
 

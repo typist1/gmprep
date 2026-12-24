@@ -7,7 +7,7 @@ from app import main, puzzles, training
 
 from .conftest import USER_A, USER_B
 from .test_evaluation import FakeEngine
-from .test_puzzles import attempt, best_move, ids
+from .test_puzzles import attempt, best_move, ids, one_move  # noqa: F401
 from .test_worker import BAD_MOVES, add_game, run_next
 
 TODAY = datetime.now(timezone.utc).date()
@@ -22,7 +22,7 @@ def analyze(conn, games):
 
 
 @pytest.fixture
-def client(conn):
+def client(conn, one_move):  # noqa: F811
     return TestClient(main.app)
 
 

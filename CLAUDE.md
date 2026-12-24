@@ -86,6 +86,13 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `PuzzleFilter` in `puzzles.py` picks which puzzles to serve, and `puzzles/filter.ts` mirrors it in the address. Named sets go in `PRACTICE` (SQL) or `PRACTICE_IDS` (Python). A name that hints at the answer shows as "from Insights" until answered.
 - The review and puzzles share `judging.py`.
 
+## Puzzles that go on
+- After a right move, `lines.py` asks Stockfish if the next one is a real decision with one answer, up to 3 moves. Reasons: `docs/features/lines.md`.
+- The schedule only moves at the first miss or once the whole line is found. A right first move and a wrong second one is a miss.
+- Until then only the opponent's reply is sent. Never say beforehand that a puzzle goes on.
+- `attempts.line` is what was played before the try. For tries at the puzzle's own position use `line = '{}'`, and never read `correct` there as "solved".
+- Tests that post a right puzzle move need the `one_move` or a `stockfish` fixture, or real Stockfish decides if it goes on.
+
 ## Insights rules
 `insights.py` counts on read and writes the headlines, so what the page claims is tested in Python.
 - **Bad move** = mistake or blunder. Only fully checked games (`second`) count, so all labels have the same depth. Rates leave out positions with `win_before` outside 10-90, and each section says which phases it covers.

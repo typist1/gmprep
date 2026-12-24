@@ -13,6 +13,18 @@ from .live import LiveEngine
 log = logging.getLogger("uvicorn.error")
 
 
+async def check(live: LiveEngine, board: chess.Board, *how, **more) -> dict:
+    """`live.check`, with an error for the page when there's no result."""
+    try:
+        result = await live.check(board, *how, **more)
+    except chess.engine.EngineError as error:
+        log.error("Could not check a move", exc_info=error)
+        raise HTTPException(503, "Stockfish stopped working. Try again.") from None
+    if result is None:
+        raise HTTPException(409, "Stockfish was busy with something else. Try again.")
+    return result
+
+
 async def judge_move(
     live: LiveEngine, mistake: dict, uci_move: str, depth: int | None = None
 ) -> dict:
@@ -41,19 +53,14 @@ async def judge_move(
                 board.push_uci(uci_move)
             except ValueError:
                 raise HTTPException(422, "That move isn't legal.") from None
-            try:
-                result = await live.check(
-                    board,
-                    depth or second_depth(),
-                    lambda now: clearly_worse(
-                        best["win"], now["win"] if white else 100 - now["win"], now["depth"]
-                    ),
-                )
-            except chess.engine.EngineError as error:
-                log.error("Could not check a move", exc_info=error)
-                raise HTTPException(503, "Stockfish stopped working. Try again.") from None
-            if result is None:
-                raise HTTPException(409, "Stockfish was busy with something else. Try again.")
+            result = await check(
+                live,
+                board,
+                depth or second_depth(),
+                lambda now: clearly_worse(
+                    best["win"], now["win"] if white else 100 - now["win"], now["depth"]
+                ),
+            )
             cp, mate = result["cp"], result["mate"]
             win = result["win"] if white else 100 - result["win"]
             reply = result["lines"][0]["line"] if result["lines"] else []
