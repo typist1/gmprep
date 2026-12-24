@@ -8,20 +8,20 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from . import (
-    drills,
     clock,
+    drills,
     endgames,
     explorer,
     insights,
     notes,
     openings,
     opponents,
-    repertoire,
     playout,
+    repertoire,
     spotting,
     syncing,
-    trends,
     training,
+    trends,
 )
 from .config import ConfigError
 from .routes import games, importing, puzzles
