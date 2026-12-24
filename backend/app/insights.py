@@ -38,7 +38,7 @@ CLOCK_STEPS = {
 THINK_STEPS = {"bullet": (1, 3), "blitz": (3, 8), "rapid": (5, 20), "classical": (15, 60)}
 
 PACE_MOVE = 20  # where the two clocks are compared
-WINNING = 80  # win % that counts as having had a won game
+WINNING = 80  # win % that counts as having had a won game, and 20 as a lost one
 LOSING = 25  # the same as "losing" in review/words.ts
 
 # Which moves each bar covers, as conditions on the `mine` rows below.
@@ -84,7 +84,7 @@ with mine as materialized (
   where ug.user_id = %(user_id)s and g.status = 'second' and m.label is not null
     and m.win_before is not null {{where}}
 )
-select min(outcome) as outcome, max(win) as best_win, {", ".join(
+select min(outcome) as outcome, max(win) as best_win, min(win) as worst_win, {", ".join(
     f"count(*) filter (where {group})::int as {name}_moves,"
     f" count(*) filter (where label in ('mistake', 'blunder') and {group})::int as {name}_bad,"
     f" count(*) filter (where label = 'blunder' and {group})::int as {name}_blunders"
@@ -308,6 +308,26 @@ def ahead_section(games: list[dict]) -> dict:
         }],
         practice=["ahead"],
         extra=found["extra"] if found["state"] == "more" else 0,
+    )
+
+
+def behind_section(games: list[dict]) -> dict:
+    """No rates: from 20% there are only 20 points left to lose, so bad moves would look
+    rarer than in even positions whatever the user plays."""
+    reached = Counter(game["outcome"] for game in games if game["worst_win"] <= 100 - WINNING)
+    count = reached.total()
+    return _section(
+        "behind", "Defending",
+        FEW if count < MIN_GAMES
+        else f"You saved {count - reached['lost']} of the {count} games where you were clearly"
+        " losing",
+        "Counts games where you were clearly losing on one of your turns. Wins on time count as"
+        " saved. The puzzles are your mistakes in positions that were worse but not lost.",
+        split=[
+            {"name": name, "count": reached[outcome]}
+            for name, outcome in (("Won", "won"), ("Draw", "draw"), ("Lost", "lost"))
+        ] if count >= MIN_GAMES else [],
+        practice=["behind"],
     )
 
 
@@ -551,7 +571,8 @@ def build(
     values |= {f"t{i}": think[i] if think else None for i in range(2)}
     games = conn.execute(MOVES.format(where=where), values).fetchall()
     sections = [
-        chances_section(games), ahead_section(games), phase_section(games),
+        chances_section(games), ahead_section(games), behind_section(games),
+        phase_section(games),
     ]
     if chosen == "all":
         result["clock"] = "mixed"
@@ -560,7 +581,7 @@ def build(
         if pace or any(game[f"{name}_moves"] for game in games for name in ("low", "enough")):
             flagged = conn.execute(LOST_ON_TIME.format(where=where), values).fetchone()
             sections.insert(0, time_section(games, pace, flagged, chosen))
-            sections.insert(3, think_section(games, chosen))
+            sections.insert(4, think_section(games, chosen))
         else:
             result["clock"] = "none"
     puzzles, kinds = puzzle_ids(conn, user_id, only), clarity.for_user(conn, user_id)

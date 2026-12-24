@@ -20,7 +20,7 @@ describe('puzzle filter', () => {
   it("doesn't give the answer away", () => {
     expect(filterName({ practice: 'low-time' }, false)).toBe('low on time')
     const telling = [
-      'chances', 'ahead', 'obvious', 'subtle', 'hanging', 'fork', 'pin', 'discovered', 'defender',
+      'chances', 'ahead', 'behind', 'obvious', 'subtle', 'hanging', 'fork', 'pin', 'discovered', 'defender',
       'trapped', 'mate', 'promotion',
     ]
     for (const practice of telling) {

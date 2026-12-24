@@ -100,6 +100,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Say where it goes wrong, never why.
 - Only one section leads: the clear weakness with the most bad moves beyond its comparison. Sections overlap, so never add them up.
 - Never mix time classes in anything about clocks. `CLOCK_STEPS` and `THINK_STEPS` must agree with `PRACTICE`.
+- "Defending" shows no rates: with 20% left there is little to lose, so bad moves look rare there whatever I play. Reasons, and why there is no playing it out: `docs/features/defending.md`.
 - Never compare the user's bad moves with their opponents', whose moves only get pass 1. Comparing clocks is fine.
 
 ## Progress
@@ -156,6 +157,11 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Other moves show a green arrow when Stockfish preferred something else.
 - Describe moves in plain words ("a big blunder", "You went from winning to about even"), never with win percentages. The wording is in `review/words.ts`.
 - Its tokens are in `src/index.css` and used from plain CSS in `src/App.css`. Tailwind and shadcn aren't installed.
+
+## Game list
+- The address holds the filters (`components/filters.ts`): `#/?search=caro&result=lost-on-time`. `App.tsx` keeps the last one while another page is open, so Back and the menu both return to it. Reasons: `docs/features/search.md`.
+- The search only looks at what a row shows: the opponent and the opening. Every word has to match, in any order. `store.PLAIN` evens out hyphens, apostrophes and accents, because Chess.com and Lichess write names differently.
+- `MATCHES` in `store.py` is used for both the rows and the count. Put new filters there.
 
 ## Review page
 - A game counts as reviewed (`user_games.reviewed_at`) once I reach its last move or have seen the answer to all my mistakes. The check button by the board changes it by hand.

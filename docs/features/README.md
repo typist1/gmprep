@@ -54,7 +54,7 @@ days, or take time from another step.
 ## Order
 | # | Feature | Module | Page | Migration |
 |---|---|---|---|---|
-| 1 | Daily session | `training.py` | `#/train` | `20261225010000` |
+| 1 | Daily session | `training.py` | `#/train` | none |
 | 2 | Import new games by itself | `syncing.py` | Games | `20261225020000` |
 | 3 | Play it out | `playout.py` | `#/playout` | `20261225030000` |
 | 4 | Clock training | `clock.py` | `#/clock`, review | `20261225040000` |
@@ -65,12 +65,11 @@ days, or take time from another step.
 | 9 | Full-line puzzles | `lines.py` | puzzles | `20261225090000` |
 | 10 | Tactic tags | `motifs.py` | puzzles, review, insights | none |
 | 11 | Progress over time | `trends.py` | `#/progress`, under Insights | none |
-| 12 | Endgame trainer | `endgames.py` | `#/endgames` | `20261225120000` |
-| 10 | Tactic tags | `motifs.py` | puzzles, insights | `20261225100000` |
-| 11 | Progress over time | `trends.py` | Insights | `20261225110000` |
 | 12 | Endgame trainer | `endgames/` | `#/endgames` | `20261225120000` |
 | 13 | Is there a tactic? | `spotting.py` | `#/spot` | `20261225130000` |
 | 14 | Notes and saved lines | `notes.py` | review, puzzles, `#/notes` | `20261225140000` |
+| 15 | Finding a game | `store.py` | Games | none |
+| 16 | Defending | `insights.py`, `puzzles.py` | Insights, puzzles | none |
 
 A migration is only made if the feature has to store something new.
 

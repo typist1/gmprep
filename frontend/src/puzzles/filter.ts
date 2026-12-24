@@ -21,6 +21,7 @@ const PRACTICE: Record<string, { name: string; hint?: boolean }> = {
   // Knowing these gives something away about the answer.
   chances: { name: 'missed chances', hint: true },
   ahead: { name: 'winning positions', hint: true },
+  behind: { name: 'worse positions', hint: true },
   obvious: { name: 'obvious mistakes', hint: true },
   subtle: { name: 'subtle mistakes', hint: true },
   hanging: { name: 'free pieces', hint: true },

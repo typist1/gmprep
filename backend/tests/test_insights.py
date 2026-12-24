@@ -176,6 +176,19 @@ def test_missed_chances_and_leads(conn, client):
         "Won": 0, "Draw": 0, "Lost": 25}
 
 
+def test_saved_games(conn, client):
+    add_games(conn, 18, lambda game, move: move == 5, win=20, result="black")
+    add_games(conn, 1, win=5)
+    add_games(conn, 30, lambda game, move: move == 5, win=31, result="black")  # only worse
+    assert section(load(client), "behind")["headline"] == insights.FEW
+    add_games(conn, 1, win=15, result="draw")
+    behind = section(load(client), "behind")
+    assert behind["headline"] == "You saved 2 of the 20 games where you were clearly losing"
+    assert [part["count"] for part in behind["split"]] == [1, 1, 18]
+    assert behind["practice"] == [{"practice": "behind", "total": 18, "ready": 18}]
+    assert not behind["groups"] and not behind["lead"]
+
+
 def test_decided_positions_do_not_count(conn, client):
     add_games(conn, 25, win=95)
     phases = section(load(client), "phase")["groups"][0]["bars"]

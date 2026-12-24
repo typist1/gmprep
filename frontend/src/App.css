@@ -277,6 +277,52 @@ progress::-moz-progress-bar {
   margin-bottom: 16px;
 }
 
+.filters select {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: inherit;
+  font: inherit;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 240px;
+}
+
+.search input {
+  width: 100%;
+  padding: 0 36px;
+}
+
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search > svg {
+  position: absolute;
+  top: calc(50% - 9px);
+  left: 12px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.search .icon {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.found {
+  color: var(--muted-foreground);
+}
+
+.found:not(:empty) {
+  margin-bottom: 8px;
+}
+
 .filters .switch {
   gap: 4px;
   padding: 4px;
@@ -1078,6 +1124,7 @@ header nav {
   button:not(.move, .line-move),
   .nav a,
   .icon,
+  .filters select,
   input:not([type='checkbox'], [type='file']) {
     height: 44px;
   }
@@ -1097,6 +1144,10 @@ header nav {
   .filters .switch button {
     height: 36px;
     padding: 0 12px;
+  }
+
+  .search {
+    flex-basis: 100%;
   }
 
   .game-row.headings {

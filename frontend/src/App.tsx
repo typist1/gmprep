@@ -1,7 +1,8 @@
-import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import './App.css'
 import { AnalysisBar } from './components/AnalysisBar'
 import type { GameFilters, ImportResult } from './api'
+import { filtersFrom, listLink } from './components/filters'
 import { GameList } from './components/GameList'
 import { ImportDialog } from './components/ImportDialog'
 import { MENU, PAGES } from './pages'
@@ -20,17 +21,33 @@ function currentPage(): string {
   return /^#\/games\/(\d+)/.exec(location.hash)?.[1] ?? 'list'
 }
 
+let listAt = '#/'
+
+/** The list's address with its filters, kept while another page is open. */
+function listAddress(): string {
+  if (currentPage() === 'list') listAt = location.hash || '#/'
+  return listAt
+}
+
+function filterList(filters: GameFilters) {
+  listAt = listLink(filters)
+  // A search can still be on its way when a game is opened. Its address has to stay.
+  if (currentPage() === 'list') history.replaceState(null, '', listAt)
+  window.dispatchEvent(new HashChangeEvent('hashchange')) // replaceState tells nobody
+}
+
 function App() {
   const page = useSyncExternalStore(subscribe, currentPage)
+  const listHash = useSyncExternalStore(subscribe, listAddress)
+  const filters = useMemo(() => filtersFrom(listHash), [listHash])
   const [imports, setImports] = useState(0)
   const [progress, setProgress] = useState(0)
   const [reviews, setReviews] = useState(0)
-  const [filters, setFilters] = useState<GameFilters>({ timeClass: null, result: null })
   const [importing, setImporting] = useState('')
   const [result, setResult] = useState<ImportResult | null>(null)
   const sync = useSync()
   const dialog = useRef<HTMLDialogElement>(null)
-  const listScroll = useRef(0)
+  const listScroll = useRef({ address: '#/', top: 0 })
   const onList = page === 'list'
   const shown = Object.hasOwn(PAGES, page) ? PAGES[page] : null
   const menu = shown?.menu ?? 'Games'
@@ -40,9 +57,13 @@ function App() {
       window.scrollTo(0, 0)
       return
     }
-    window.scrollTo(0, listScroll.current)
+    // Another address has other games, so an old place in the list means nothing there.
+    const { address, top } = listScroll.current
+    window.scrollTo(0, address === listAddress() ? top : 0)
     const remember = () => {
-      if (currentPage() === 'list') listScroll.current = window.scrollY
+      if (currentPage() === 'list') {
+        listScroll.current = { address: listAddress(), top: window.scrollY }
+      }
     }
     window.addEventListener('scroll', remember)
     return () => window.removeEventListener('scroll', remember)
@@ -65,7 +86,7 @@ function App() {
   return (
     <>
       <header>
-        <a href="#/">
+        <a href={listHash}>
           <strong>gmPrep</strong>
         </a>
         <nav>
@@ -74,7 +95,7 @@ function App() {
             return (
               <a
                 key={name}
-                href={`#/${to}`}
+                href={to ? `#/${to}` : listHash}
                 aria-current={open ? 'page' : menu === name ? 'true' : undefined}
                 // Already there: following it would swap the puzzle being solved.
                 onClick={(event) => open && event.preventDefault()}
@@ -110,7 +131,7 @@ function App() {
           key={`games-${imports}`}
           progress={`${progress} ${reviews} ${sync.arrivals}`}
           filters={filters}
-          onFilter={setFilters}
+          onFilter={filterList}
           onImport={openImport}
         />
         <ImportDialog

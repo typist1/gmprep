@@ -26,10 +26,16 @@ def games(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     time_class: TimeClass | None = None,
-    result: Literal["won", "lost", "draw"] | None = None,
+    result: Literal["won", "lost", "lost-on-time", "draw"] | None = None,
+    unreviewed: bool = False,
+    search: str = Query("", max_length=100),
 ):
+    on_time = result == "lost-on-time"
     with connect() as conn:
-        return store.list_games(conn, current_user_id(), limit, offset, time_class, result)
+        return store.list_games(
+            conn, current_user_id(), limit, offset, time_class,
+            "lost" if on_time else result, on_time, unreviewed, search,
+        )
 
 
 @router.get("/api/accounts")
