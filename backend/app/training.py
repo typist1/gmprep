@@ -14,6 +14,7 @@ from psycopg import Connection
 from . import (
     clock,
     drills,
+    endgames,
     playout,
     puzzles,
 )
@@ -67,6 +68,7 @@ PRACTICED = [
     "select played_at from public.playouts where user_id = %(user_id)s",
     "select tried_at from public.drill_tries where user_id = %(user_id)s",
     "select tried_at from public.clock_tries where user_id = %(user_id)s",
+    "select tried_at from public.endgame_tries where user_id = %(user_id)s",
 ]
 PRACTICED_DAYS = f"""
 select distinct (at at time zone %(zone)s)::date as day
@@ -111,12 +113,13 @@ STEPS: list[Callable[[Connection, UUID, Day], Step]] = [
     drills.step,
     playout.step,
     clock.step,
+    endgames.step,
     review_step,
 ]
 
 
 # These take about the same time, so there's only room for one of them.
-TAKE_TURNS = ("playout", "clock", "review")
+TAKE_TURNS = ("playout", "clock", "endgames", "review")
 
 
 def fit(steps: list[Step]) -> list[Step]:

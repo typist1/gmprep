@@ -1,21 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Check, FlipVertical2 } from 'lucide-react'
 import type { Color } from '../api'
 import { daysAway, messageOf, shortDate } from '../format'
+import { named } from '../repertoire/choices'
 import { Board } from '../review/Board'
 import type { BoardArrow } from '../review/Board'
 import { EvalBar } from '../review/EvalBar'
 import { clockText } from '../review/evals'
-import { SYMBOLS } from '../review/labels'
 import { describeLine } from '../review/tree'
 import { SessionBar } from '../train/SessionBar'
 import { resign, sendMove } from './api'
 import type { Exercise, Over } from './api'
+import { Moves } from './Moves'
 import { RESULTS, story, turnAt, whatItDid, winFor, worstTurn } from './turns'
 import type { Turn } from './turns'
 import { forget, keep, unfinished } from './unfinished'
-
-const SLIDE_MS = 150
+import { useSteps } from './useSteps'
 
 interface Props {
   exercise: Exercise
@@ -34,22 +34,16 @@ export function Playing({ exercise, pageError, training, onSkip, onNext }: Props
     () => unfinished(exercise) ?? { moves: [], turns: [start], practice: false },
   )
   const [over, setOver] = useState<Over | null>(null)
-  /** How many moves are on the board. Only less than all of them once it's over. */
-  const [at, setAt] = useState(game.moves.length)
   const [comesBack, setComesBack] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [side, setSide] = useState<Color>(color)
-  const [animate, setAnimate] = useState(true)
-  const lastStep = useRef(0)
-  const list = useRef<HTMLParagraphElement>(null)
 
   const { moves, turns, practice } = game
+  const { at, show, goTo, animate, side, flip } = useSteps(moves.length, color, !!over)
   const line = describeLine(exercise.fen_before, moves)
   const position = at ? line[at - 1] : null
   /** Stockfish didn't answer, so the user's move is still waiting. */
   const unanswered = !over && !busy && moves.length % 2 === 1
-  const flip = () => setSide((now) => (now === 'white' ? 'black' : 'white'))
 
   function finish(result: Over) {
     forget()
@@ -61,7 +55,7 @@ export function Playing({ exercise, pageError, training, onSkip, onNext }: Props
     setError('')
     setBusy(true)
     setGame({ ...game, moves: played })
-    setAt(played.length)
+    show(played.length)
     try {
       const wins = turns.map((turn) => winFor(color, turn.eval))
       const answer = await sendMove({ exercise, moves: played, practice }, wins)
@@ -70,9 +64,8 @@ export function Playing({ exercise, pageError, training, onSkip, onNext }: Props
         turns: [...turns, { eval: answer.eval, label: answer.label, best: answer.best }],
         practice,
       }
-      setAnimate(true)
       setGame(latest)
-      setAt(latest.moves.length)
+      show(latest.moves.length)
       if (answer.over) finish(answer.over)
       else keep(exercise, latest)
     } catch (problem) {
@@ -100,46 +93,10 @@ export function Playing({ exercise, pageError, training, onSkip, onNext }: Props
     const again = { moves: moves.slice(0, count), turns: turns.slice(0, turn), practice: unsaved }
     keep(exercise, again)
     setGame(again)
-    setAt(count)
+    show(count)
     setOver(null)
     setError('')
   }
-
-  const goTo = useCallback((next: number) => {
-    const now = performance.now()
-    const calm = !matchMedia('(prefers-reduced-motion: reduce)').matches
-    setAnimate(calm && now - lastStep.current > SLIDE_MS)
-    lastStep.current = now
-    setAt(next)
-  }, [])
-
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.ctrlKey || event.metaKey || event.altKey) return
-      const key = event.key.toLowerCase()
-      if (key === 'f') flip()
-      else if (!over) return
-      else if (key === 'arrowleft') goTo(Math.max(0, at - 1))
-      else if (key === 'arrowright') goTo(Math.min(moves.length, at + 1))
-      else if (key === 'home') goTo(0)
-      else if (key === 'end') goTo(moves.length)
-      else return
-      event.preventDefault()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [over, goTo, at, moves])
-
-  // Keeps the current move in view, without moving the page.
-  useEffect(() => {
-    const box = list.current?.closest('.answered')
-    const current = list.current?.querySelector('[aria-current]')
-    if (!box || !current || box.scrollHeight <= box.clientHeight) return
-    const [view, move] = [box.getBoundingClientRect(), current.getBoundingClientRect()]
-    if (move.top < view.top || move.bottom > view.bottom) {
-      box.scrollTop += move.top - view.top - view.height / 2
-    }
-  }, [at])
 
   const turn = turns[turnAt(at)]
   const arrows: BoardArrow[] = []
@@ -147,11 +104,6 @@ export function Playing({ exercise, pageError, training, onSkip, onNext }: Props
   if (over && mineToMove && turn?.best && turn.best !== moves[at]) {
     arrows.push({ uci: turn.best, color: 'best' })
   }
-
-  const moveNumber = (index: number) => Math.floor((exercise.ply + index + 1) / 2)
-  /** "34. Qe2", or "34... Qe7" for Black. */
-  const named = (index: number, san: string) =>
-    `${moveNumber(index)}${(exercise.ply + index) % 2 ? '.' : '...'} ${san}`
 
   const player = (who: Color) => (
     <div className="player">
@@ -205,7 +157,7 @@ export function Playing({ exercise, pageError, training, onSkip, onNext }: Props
                 {worst !== null ? (
                   <p className="slip">
                     <button type="button" className="line-move" onClick={() => goTo(worstIndex + 1)}>
-                      {named(worstIndex, line[worstIndex].san)}
+                      {named({ ply: exercise.ply + worstIndex, san: line[worstIndex].san })}
                     </button>{' '}
                     gave away the most. {whatItDid(turns, worst, color)}{' '}
                     {turns[worst - 1].best && turns[worst - 1].best !== moves[worstIndex] && (
@@ -258,31 +210,13 @@ export function Playing({ exercise, pageError, training, onSkip, onNext }: Props
               </>
             )}
           </div>
-          {moves.length > 0 && (
-            <div className="explore">
-              <h2>{over ? 'The moves. Click one to see it' : 'The moves'}</h2>
-              <p className="your-line" ref={list}>
-                {line.map(({ san }, index) => {
-                  const mine = index % 2 === 0
-                  const label = over && mine ? turns[index / 2 + 1]?.label : null
-                  const white = (exercise.ply + index) % 2 === 1
-                  return (
-                    <button
-                      key={index}
-                      type="button"
-                      className="line-move"
-                      disabled={!over}
-                      aria-current={at === index + 1 ? 'step' : undefined}
-                      onClick={() => goTo(index + 1)}
-                    >
-                      {white || index === 0 ? named(index, san) : san}
-                      {label && SYMBOLS[label] && <b className={`text-${label}`}>{SYMBOLS[label]}</b>}
-                    </button>
-                  )
-                })}
-              </p>
-            </div>
-          )}
+          <Moves
+            line={line}
+            ply={exercise.ply}
+            at={at}
+            onGo={over ? goTo : null}
+            labelOf={(index) => (over && index % 2 === 0 ? turns[index / 2 + 1]?.label : null)}
+          />
         </div>
         {(error || pageError) && (
           <p className="error" role="alert">{error || pageError}</p>

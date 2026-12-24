@@ -62,7 +62,7 @@ days, or take time from another step.
 | 9 | Full-line puzzles | `lines.py` | puzzles | `20261225090000` |
 | 10 | Tactic tags | `motifs.py` | puzzles, insights | `20261225100000` |
 | 11 | Progress over time | `trends.py` | Insights | `20261225110000` |
-| 12 | Endgame trainer | `endgames.py` | `#/endgames` | `20261225120000` |
+| 12 | Endgame trainer | `endgames/` | `#/endgames` | `20261225120000` |
 | 13 | Is there a tactic? | `spotting.py` | `#/spot` | `20261225130000` |
 | 14 | Notes and saved lines | `notes.py` | review | `20261225140000` |
 

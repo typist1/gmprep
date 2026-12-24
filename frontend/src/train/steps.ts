@@ -46,6 +46,11 @@ export const STEPS: { [Key in Step['key']]: StepText<Extract<Step, { key: Key }>
     note: ({ done, total }) => (done ? `${done} of ${total} done` : 'You once thought long about each of them'),
     to: () => `#/clock${IN_SESSION}`,
   },
+  endgames: {
+    title: ({ total }) => (total === 1 ? 'Play 1 endgame' : `Play ${total} endgames`),
+    note: ({ done, total }) => (done ? `${done} of ${total} done` : 'Win it or hold it, with every move checked'),
+    to: () => `#/endgames${IN_SESSION}`,
+  },
   review: {
     title: () => 'Review your newest lost game',
     note: ({ about: { game } }) => {
@@ -67,4 +72,5 @@ export const MODES = [
   { name: 'Play it out', about: "Win the winning positions you didn't, against Stockfish", to: '#/playout' },
   { name: 'Opening drills', about: 'The moves of your repertoire, asked along your lines', to: '#/drills' },
   { name: 'Decide now', about: 'Positions you once thought long about, with only seconds to choose', to: '#/clock' },
+  { name: 'Endgames', about: 'The ones to know, and the ones you gave away, with every move checked', to: '#/endgames' },
 ]
