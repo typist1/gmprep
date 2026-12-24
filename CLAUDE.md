@@ -71,7 +71,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 
 ## Frontend style
 - Read `gmPrep-design/STYLES.md` before any frontend work. `gmPrep-design/design/` has a picture and the HTML of each page.
-- Importing stays a popup, not the page in `import.png`.
+- Importing stays a popup, not the page in `import.png`. It closes when an import by username starts, and the progress and result show on the Games page.
 - In a review, going to one of my mistakes opens it like a puzzle: the position before it, where I play a better move and can retry. The answer stays hidden until I find it or ask. Stepping with the arrow keys just shows the game.
 - A try is judged like a puzzle answer. Stockfish stops early if the move is 25+ win % points behind at depth 12.
 - Those tries aren't saved. Only the puzzle page uses `attempts`.

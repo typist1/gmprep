@@ -1,16 +1,20 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
+import type { ImportResult } from '../api'
 import { ImportForm } from './ImportForm'
 import { PgnImport } from './PgnImport'
 
 interface Props {
   ref: React.Ref<HTMLDialogElement>
-  onImported: () => void
+  /** An import by username began. It goes on in the background. */
+  onStart: () => void
+  /** The result is left out when the dialog already shows it. */
+  onImported: (result?: ImportResult) => void
   onProgress: (message: string) => void
 }
 
 /** Stays mounted while closed, so closing it doesn't lose a running import. */
-export function ImportDialog({ ref, onImported, onProgress }: Props) {
+export function ImportDialog({ ref, onStart, onImported, onProgress }: Props) {
   const [tab, setTab] = useState<'username' | 'pgn'>('username')
   return (
     <dialog ref={ref} aria-labelledby="import-title">
@@ -31,10 +35,10 @@ export function ImportDialog({ ref, onImported, onProgress }: Props) {
         </button>
       </div>
       <div hidden={tab !== 'username'}>
-        <ImportForm onImported={onImported} onProgress={onProgress} />
+        <ImportForm onStart={onStart} onImported={onImported} onProgress={onProgress} />
       </div>
       <div hidden={tab !== 'pgn'}>
-        <PgnImport onImported={onImported} />
+        <PgnImport onImported={() => onImported()} />
       </div>
     </dialog>
   )

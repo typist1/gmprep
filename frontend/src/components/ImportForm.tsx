@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { getAccounts, importGames } from '../api'
-import type { Account, ImportEvent, Site, TimeClass } from '../api'
+import type { Account, ImportEvent, ImportResult, Site, TimeClass } from '../api'
 import { messageOf, oneMonthBefore, startOfDay, summarize, toDateInput } from '../format'
 
 const SITES: { value: Site; label: string }[] = [
@@ -10,11 +10,22 @@ const SITES: { value: Site; label: string }[] = [
 ]
 const TIME_CLASSES: TimeClass[] = ['bullet', 'blitz', 'rapid', 'classical', 'daily']
 
+/** What the import did so far. Empty if it failed before finding any games. */
+function resultText(event: ImportEvent): string {
+  const { type, saved, already_had, skipped } = event
+  const empty = saved + already_had === 0 && Object.keys(skipped).length === 0
+  if (type === 'error' && empty) return ''
+  if (type !== 'done') return summarize(event)
+  return `Finished: ${empty ? 'no games match these filters.' : summarize(event)}`
+}
+
 export function ImportForm({
+  onStart,
   onImported,
   onProgress,
 }: {
-  onImported: () => void
+  onStart: () => void
+  onImported: (result: ImportResult) => void
   onProgress: (message: string) => void
 }) {
   const [accounts, setAccounts] = useState<Account[]>([])
@@ -51,6 +62,9 @@ export function ImportForm({
     setError('')
     setRunning(true)
     onProgress('Importing games')
+    onStart()
+    let last: ImportEvent | null = null
+    let failure = ''
     try {
       await importGames(
         {
@@ -63,25 +77,22 @@ export function ImportForm({
             : { count: Number(count) }),
         },
         (update) => {
+          last = update
           setEvent(update)
           onProgress(`Importing games: ${summarize(update)}`)
-          if (update.type === 'error') setError(update.message ?? 'The import failed.')
+          if (update.type === 'error') failure = update.message ?? 'The import failed.'
         },
       )
     } catch (problem) {
-      setError(messageOf(problem))
+      failure = messageOf(problem)
     } finally {
       setRunning(false)
       onProgress('')
-      onImported()
+      setError(failure)
+      onImported({ error: failure, summary: last ? resultText(last) : '' })
       getAccounts().then(setAccounts, () => {})
     }
   }
-
-  const empty =
-    !!event &&
-    event.saved + event.already_had === 0 &&
-    Object.keys(event.skipped).length === 0
 
   return (
     <form onSubmit={submit}>
@@ -182,14 +193,7 @@ export function ImportForm({
         <p className="hint">Chess.com can take up to a day to share your newest games.</p>
       )}
       {error && <p className="error" role="alert">{error}</p>}
-      {event && !(empty && event.type === 'error') && (
-        <p role="status">
-          {event.type === 'done' && 'Finished: '}
-          {empty && event.type === 'done'
-            ? 'no games match these filters.'
-            : summarize(event)}
-        </p>
-      )}
+      {event && resultText(event) && <p role="status">{resultText(event)}</p>}
       {running && event?.type === 'notice' && <p className="hint">{event.message}</p>}
     </form>
   )

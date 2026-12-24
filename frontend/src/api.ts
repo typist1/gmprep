@@ -113,6 +113,12 @@ export interface ImportEvent extends ImportCounts {
   message?: string
 }
 
+/** How an import ended, in words. Either one can be empty. */
+export interface ImportResult {
+  error: string
+  summary: string
+}
+
 export interface ImportRequest {
   site: Site
   username: string

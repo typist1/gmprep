@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import './App.css'
 import { AnalysisBar } from './components/AnalysisBar'
-import type { GameFilters } from './api'
+import type { GameFilters, ImportResult } from './api'
 import { GameList } from './components/GameList'
 import { ImportDialog } from './components/ImportDialog'
 import { PuzzlePage } from './puzzles/PuzzlePage'
@@ -25,6 +25,7 @@ function App() {
   const [reviews, setReviews] = useState(0)
   const [filters, setFilters] = useState<GameFilters>({ timeClass: null, result: null })
   const [importing, setImporting] = useState('')
+  const [result, setResult] = useState<ImportResult | null>(null)
   const [puzzlesLeft, setPuzzlesLeft] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   const listScroll = useRef(0)
@@ -44,7 +45,16 @@ function App() {
     return () => window.removeEventListener('scroll', remember)
   }, [onList])
 
-  const refresh = () => setImports((count) => count + 1)
+  function importStarted() {
+    setResult(null)
+    dialog.current?.close()
+  }
+
+  function imported(latest?: ImportResult) {
+    if (latest) setResult(latest)
+    setImports((count) => count + 1)
+  }
+
   const countReview = useCallback(() => setReviews((count) => count + 1), [])
   const openImport = () => dialog.current?.showModal()
 
@@ -78,6 +88,8 @@ function App() {
           </button>
         </div>
         <AnalysisBar key={`analysis-${imports}`} importing={importing} onProgress={setProgress} />
+        {result?.error && <p className="error" role="alert">{result.error}</p>}
+        {result?.summary && <p className="import-result" role="status">{result.summary}</p>}
         <GameList
           key={`games-${imports}`}
           progress={`${progress} ${reviews}`}
@@ -85,7 +97,12 @@ function App() {
           onFilter={setFilters}
           onImport={openImport}
         />
-        <ImportDialog ref={dialog} onImported={refresh} onProgress={setImporting} />
+        <ImportDialog
+          ref={dialog}
+          onStart={importStarted}
+          onImported={imported}
+          onProgress={setImporting}
+        />
       </main>
       {onPuzzles && <PuzzlePage onCount={setPuzzlesLeft} />}
       {!onList && !onPuzzles && <ReviewPage key={page} id={Number(page)} onReviewed={countReview} />}

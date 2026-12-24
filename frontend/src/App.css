@@ -154,9 +154,10 @@ textarea {
   resize: vertical;
 }
 
-/* The browser's triangle for username suggestions, which still show while typing */
+/* The browser's triangle for username suggestions, which still show while typing.
+   Browsers set its display themselves, so only !important hides it. */
 input[list]::-webkit-calendar-picker-indicator {
-  display: none;
+  display: none !important;
 }
 
 input[type='checkbox'] {
@@ -393,6 +394,10 @@ a.game-row:active {
   display: grid;
   gap: 16px;
   justify-items: center;
+}
+
+.import-result {
+  margin-bottom: 16px;
 }
 
 .more {
