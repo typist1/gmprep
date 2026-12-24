@@ -60,7 +60,7 @@ days, or take time from another step.
 | 7 | Opponent prep | `opponents/` | `#/opponents` | `20261225070000` |
 | 8 | Moves other players choose | `explorer.py` | Openings | `20261225080000` |
 | 9 | Full-line puzzles | `lines.py` | puzzles | `20261225090000` |
-| 10 | Tactic tags | `motifs.py` | puzzles, insights | `20261225100000` |
+| 10 | Tactic tags | `motifs.py` | puzzles, review, insights | none |
 | 11 | Progress over time | `trends.py` | Insights | `20261225110000` |
 | 12 | Endgame trainer | `endgames.py` | `#/endgames` | `20261225120000` |
 | 13 | Is there a tactic? | `spotting.py` | `#/spot` | `20261225130000` |

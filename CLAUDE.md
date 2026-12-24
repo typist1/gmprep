@@ -102,6 +102,15 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Never mix time classes in anything about clocks. `CLOCK_STEPS` and `THINK_STEPS` must agree with `PRACTICE`.
 - Never compare the user's bad moves with their opponents', whose moves only get pass 1. Comparing clocks is fine.
 
+## Tactic tags
+- `motifs.py` names what a mistake missed (in `top_moves[0].line`) and what it allowed (in `punishing_line`). Never mix the two up. Like `clarity.py` it's worked out when read and never stored. Reasons and how each kind was checked: `docs/features/motifs.md`.
+- A wrong tag is worse than none. A tactic counts only if its line wins 2+ points of material or mates, and the other line doesn't. Most mistakes stay untagged, and the page never says why.
+- Before changing or adding a kind, look at the real positions it tags, on the board.
+- Tags give the answer away: show them only with the answer. The practice sets show as "from Insights" until then.
+- Insights shows plain counts. Never call a kind a weakness because it's the most common, and never compare missed with allowed.
+- How often I found one is only counted for free pieces and mates in 3, since good moves have no saved line.
+- The definitions are our own. Lichess's tagger is AGPL, so don't copy code from it.
+
 ## Training
 - `#/train` has today's session and the practice modes. To add either, read "Adding to Train" in `docs/features/README.md`. Practice pages don't get their own menu entry.
 - The session stores nothing. A puzzle was done today if `next_due - interval_days` is today, so always set those two together. Don't count `attempts` for this: Hint and Show answer save none.

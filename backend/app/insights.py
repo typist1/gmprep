@@ -14,7 +14,7 @@ from uuid import UUID
 from fastapi import APIRouter
 from psycopg import Connection
 
-from . import clarity, openings
+from . import clarity, motifs, openings
 from .config import current_user_id
 from .db import connect
 from .puzzles import MINE, PRACTICE, PRACTICE_IDS, TIME_LEFT, PuzzleFilter
@@ -203,7 +203,7 @@ FEW = "Not enough games to say yet"
 def _section(key: str, title: str, headline: str, about: str, **extra) -> dict:
     return {
         "key": key, "title": title, "headline": headline, "about": about, "note": None,
-        "groups": [], "pace": [], "split": [], "openings": [], "practice": [],
+        "groups": [], "pace": [], "split": [], "openings": [], "tactics": [], "practice": [],
         "lead": False, "extra": 0,
     } | extra
 
@@ -401,6 +401,65 @@ def clarity_section(kinds: Counter) -> dict:
     )
 
 
+TACTICS = {
+    "hanging": "Free pieces",
+    "fork": "Forks",
+    "pin": "Pins and skewers",
+    "discovered": "Discovered attacks",
+    "defender": "Removing the defender",
+    "trapped": "Trapped pieces",
+    "mate": "Mates in 3 or less",
+    "promotion": "Promotions",
+}
+MIN_CHANCES = 20  # before saying how many were found
+
+
+def tactics_section(
+    puzzles: list[int], tactics: dict[int, dict], found: dict[str, dict], counts: dict[str, dict]
+) -> dict:
+    """Plain counts. Some kinds are just more common than others, so they aren't compared."""
+    missed, allowed = (
+        Counter(
+            motifs.FAMILY[tactics[id][side]["kind"]]
+            for id in puzzles
+            if id in tactics and tactics[id][side]
+        )
+        for side in ("missed", "allowed")
+    )
+    tagged = sum(id in tactics and any(tactics[id].values()) for id in puzzles)
+    total, free, mate = len(puzzles), found["free"], found["mate"]
+    notes = []
+    if free["chances"] >= MIN_CHANCES:
+        notes.append(
+            f"When you could simply take a piece, you took it or played something as good"
+            f" {free['found']} of {free['chances']} times."
+        )
+    if mate["chances"] >= MIN_CHANCES:
+        notes.append(
+            f"When you had mate in {motifs.QUICK_MATE} or less, you kept a forced mate"
+            f" {mate['found']} of {mate['chances']} times."
+        )
+    return _section(
+        "tactics", "Tactics",
+        f"{tagged} of your {total} puzzle{'' if total == 1 else 's'}"
+        f" {'is' if tagged == 1 else 'are'} about a tactic you missed or allowed"
+        if tagged else "No tactics found in your puzzles yet",
+        "Only counts tactics that clearly win a piece or mate within three moves. The other"
+        " puzzles cost less or have no simple name. Some kinds come up more in everyone's games, so a high"
+        " count isn't a weakness by itself.",
+        note=" ".join(notes) or None,
+        tactics=sorted(
+            (
+                {"name": name, "missed": missed[family], "allowed": allowed[family]}
+                | {"practice": counts[family]}
+                for family, name in TACTICS.items()
+                if missed[family] or allowed[family]
+            ),
+            key=lambda row: -row["missed"] - row["allowed"],
+        ),
+    )
+
+
 def openings_section(rows: list[dict]) -> dict:
     return _section(
         "openings", "Your openings", "The openings you play most",
@@ -410,15 +469,20 @@ def openings_section(rows: list[dict]) -> dict:
 
 
 def practice_counts(
-    conn: Connection, user_id: UUID, only: PuzzleFilter, today: date
+    conn: Connection,
+    user_id: UUID,
+    only: PuzzleFilter,
+    today: date,
+    known: dict[str, list[int]] | None = None,
 ) -> dict[str, dict]:
     """For each named set: how many puzzles it has, and how many are due or new today.
-    The same conditions as the puzzle page, so the numbers agree."""
+    The same conditions as the puzzle page, so the numbers agree. `known` has the ids of
+    sets that were already looked up."""
     where, values = only.where(conn, user_id)
     sets = dict(PRACTICE)
     for index, (name, find) in enumerate(PRACTICE_IDS.items()):
         sets[name] = f"mi.id = any(%(ids{index})s)"
-        values[f"ids{index}"] = find(conn, user_id)
+        values[f"ids{index}"] = known[name] if known and name in known else find(conn, user_id)
     names = list(sets)
     columns = ", ".join(
         f"count(*) filter (where {sets[name]})::int as total{index},"
@@ -435,11 +499,10 @@ def practice_counts(
     }
 
 
-def clarity_counts(conn: Connection, user_id: UUID, only: PuzzleFilter) -> Counter:
+def puzzle_ids(conn: Connection, user_id: UUID, only: PuzzleFilter) -> list[int]:
     where, values = only.where(conn, user_id)
-    kinds = clarity.for_user(conn, user_id)
     rows = conn.execute(f"select mi.id {MINE} {where}", values | {"user_id": user_id})
-    return Counter(kinds.get(row["id"]) for row in rows)
+    return [row["id"] for row in rows]
 
 
 def build(
@@ -500,7 +563,12 @@ def build(
             sections.insert(3, think_section(games, chosen))
         else:
             result["clock"] = "none"
-    sections.insert(-1, clarity_section(clarity_counts(conn, user_id, only)))
+    puzzles, kinds = puzzle_ids(conn, user_id, only), clarity.for_user(conn, user_id)
+    sections.insert(-1, clarity_section(Counter(kinds.get(id) for id in puzzles)))
+    tactics = motifs.for_user(conn, user_id)
+    counts = practice_counts(conn, user_id, only, today, motifs.by_family(tactics))
+    found = motifs.chances(conn, where, values)
+    sections.insert(-1, tactics_section(puzzles, tactics, found, counts))
 
     # The clear weakness with the most bad moves to win back leads the page.
     lead = max(sections, key=lambda section: section["extra"])
@@ -509,7 +577,6 @@ def build(
         sections.remove(lead)
         sections.insert(0, lead)
 
-    counts = practice_counts(conn, user_id, only, today)
     for section in sections:
         section["practice"] = [counts[name] for name in section["practice"] if name in counts]
     if summary := getattr(openings, "summary", None):

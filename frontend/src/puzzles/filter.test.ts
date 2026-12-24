@@ -19,7 +19,11 @@ describe('puzzle filter', () => {
 
   it("doesn't give the answer away", () => {
     expect(filterName({ practice: 'low-time' }, false)).toBe('low on time')
-    for (const practice of ['chances', 'ahead', 'obvious', 'subtle']) {
+    const telling = [
+      'chances', 'ahead', 'obvious', 'subtle', 'hanging', 'fork', 'pin', 'discovered', 'defender',
+      'trapped', 'mate', 'promotion',
+    ]
+    for (const practice of telling) {
       expect(filterName({ practice }, false)).toBe('from Insights')
       expect(filterName({ practice }, true)).not.toBe('from Insights')
     }

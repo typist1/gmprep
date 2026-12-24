@@ -7,7 +7,7 @@ import { Line } from './Line'
 import { LiveLines } from './LiveLines'
 import { describeLine } from './tree'
 import type { Tree } from './tree'
-import { clarityNote, consequence, praise, severity, whyNot } from './words'
+import { clarityNote, consequence, praise, severity, tacticNote, whyNot } from './words'
 
 /** Finding a better move than the one at `ply`. */
 export interface Challenge {
@@ -102,6 +102,7 @@ function Answers({
   const before = move.ply - 1
   // The second-best move can be the one that was played.
   const better = move.top_moves?.filter((top) => top.move !== move.uci) ?? []
+  const [missed, allowed] = [tacticNote(move, 'missed'), tacticNote(move, 'allowed')]
   return (
     <>
       <h2>Better moves</h2>
@@ -116,6 +117,7 @@ function Answers({
           onPlay={(moves) => onPlay(before, moves)}
         />
       ))}
+      {missed && <p className="muted afterword">{missed}</p>}
       {!!move.punishing_line?.length && (
         <>
           <h2>How {move.san} gets punished</h2>
@@ -126,6 +128,7 @@ function Answers({
             orientation={orientation}
             onPlay={(moves) => onPlay(move.ply, moves)}
           />
+          {allowed && <p className="muted afterword">{allowed}</p>}
         </>
       )}
     </>
