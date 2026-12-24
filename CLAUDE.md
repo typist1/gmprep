@@ -123,6 +123,15 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - The better move stays hidden until I ask, since these positions are also puzzles.
 - Its practice button uses the `position` and `max_ply` puzzle filters. Both pages count only puzzles that are due or new today, so the number is what opens.
 
+## Repertoire
+- `repertoire` holds one move per user and position, and nothing else. Lines, the opponent's replies and what is trained are always worked out by following the moves from the start (`Lines`). Never store a line.
+- Moves no line reaches are "set aside": never deleted by themselves, and never counted, shown as mine to train or compared with games.
+- Practice history is keyed by `(position, move)`, never by line or order. Get the positions from `repertoire.cards()`.
+- Nothing is saved without a click, and an import never replaces a move I already chose.
+- The review says where a game left the lines, but never which move was saved there, because that can be the answer to one of the game's mistakes.
+- On the board a blue arrow is my saved move and a green one is Stockfish's.
+- `openings/useWalk.ts` and `WalkLayout.tsx` are the board, address and keys of both the openings and the repertoire page.
+
 ## Data rules
 - `cp` and `mate` are from White's side. Only one is ever set.
 - A move is unanalyzed only when `cp_after` AND `mate_after` are both null. Checkmate is `mate_after = 0`, and stalemate is `cp_after = 0`.

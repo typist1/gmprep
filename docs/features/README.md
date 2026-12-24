@@ -26,7 +26,7 @@ out. A feature that isn't worth building gets a page saying why instead.
 | 2 | Import new games by itself | `syncing.py` | Games | `20261225020000` |
 | 3 | Play it out | `playout.py` | `#/playout` | `20261225030000` |
 | 4 | Clock training | `clock.py` | `#/clock`, review | `20261225040000` |
-| 5 | My repertoire | `repertoire.py` | `#/repertoire` | `20261225050000` |
+| 5 | My repertoire | `repertoire/` | `#/repertoire` | `20261225050000` |
 | 6 | Opening drills | `drills.py` | `#/drills` | `20261225060000` |
 | 7 | Opponent prep | `opponents.py` | `#/opponents` | `20261225070000` |
 | 8 | Moves other players choose | `explorer.py` | Openings | `20261225080000` |
