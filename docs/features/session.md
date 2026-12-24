@@ -16,6 +16,8 @@ Yes. The data from 300 games:
 2. **The newest lost game not reviewed yet.** Only games that are fully checked, since the others
    have no answers to show.
 
+Between them, on days when something is due or new: **up to 10 opening moves**, about 2 minutes (`drills.md`).
+
 ## What counts as done today
 Nothing new is stored.
 - **Puzzles:** the ones whose schedule moved today. `record()` always sets `next_due` to that day

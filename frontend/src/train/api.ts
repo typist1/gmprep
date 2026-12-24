@@ -35,8 +35,16 @@ export type ReviewStep = StepOf<
   }
 >
 
+export type DrillsStep = StepOf<
+  'drills',
+  {
+    /** How many of the ones left were never played right before. */
+    fresh: number
+  }
+>
+
 /** One part of today's session. Each kind has its words in steps.ts. */
-export type Step = PuzzleStep | ReviewStep
+export type Step = PuzzleStep | DrillsStep | ReviewStep
 
 export interface Training {
   steps: Step[]
@@ -50,7 +58,7 @@ export interface SessionPuzzle extends NextPuzzle {
 }
 
 /** The user's own date, and the timezone that says which moments are in it. */
-function day(): URLSearchParams {
+export function day(): URLSearchParams {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   return new URLSearchParams({ today: toDateInput(new Date()), zone })
 }

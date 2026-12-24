@@ -28,6 +28,14 @@ export const STEPS: { [Key in Step['key']]: StepText<Extract<Step, { key: Key }>
       return `Tomorrow there are ${puzzles(tomorrow)}, ${due_tomorrow} of them from before.`
     },
   },
+  drills: {
+    title: ({ total }) => `Drill ${total === 1 ? '1 opening move' : `${total} opening moves`}`,
+    note: ({ done, total, about: { fresh } }) => {
+      if (done) return `${done} of ${total} done`
+      return `From your repertoire${fresh ? `, ${fresh === total ? 'new to you' : `${fresh} of them new`}` : ''}`
+    },
+    to: () => `#/drills${IN_SESSION}`,
+  },
   review: {
     title: () => 'Review your newest lost game',
     note: ({ about: { game } }) => {
@@ -46,4 +54,5 @@ export const textOf = (step: Step) => STEPS[step.key] as StepText<Step>
 /** Ways to practice for as long as the user likes. */
 export const MODES = [
   { name: 'Puzzles', about: 'Every mistake from your games, one after another', to: '#/puzzles' },
+  { name: 'Opening drills', about: 'The moves of your repertoire, asked along your lines', to: '#/drills' },
 ]

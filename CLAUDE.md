@@ -139,6 +139,12 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - On the board a blue arrow is my saved move and a green one is Stockfish's.
 - `openings/useWalk.ts` and `WalkLayout.tsx` are the board, address and keys of both the openings and the repertoire page.
 
+## Opening drills
+- `drill_tries` only has the first try of each day, never edited. When a move comes back is worked out by `drills.remember()` from those and my games, and never stored.
+- A right move counts only once it's due, a wrong one always. Games count like drills, except daily ones and ones without a date.
+- "New" means never played right in a game or drill. Those are shown before they're asked, 5 a day at most.
+- A game that didn't follow the saved move isn't called a mistake. Say what I played.
+
 ## Data rules
 - `cp` and `mate` are from White's side. Only one is ever set.
 - A move is unanalyzed only when `cp_after` AND `mate_after` are both null. Checkmate is `mate_after = 0`, and stalemate is `cp_after = 0`.
