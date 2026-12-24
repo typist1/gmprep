@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { DrillsPage } from './drills/DrillsPage'
 import { InsightsPage } from './insights/InsightsPage'
+import { OpponentsPage } from './opponents/OpponentsPage'
 import { OpeningsPage } from './openings/OpeningsPage'
 import { PlayoutPage } from './playout/PlayoutPage'
 import { PuzzlePage } from './puzzles/PuzzlePage'
@@ -13,6 +14,7 @@ export const MENU = [
   { name: 'Train', to: 'train' },
   { name: 'Openings', to: 'openings' },
   { name: 'Insights', to: 'insights' },
+  { name: 'Opponents', to: 'opponents' },
 ] as const
 
 interface Page {
@@ -31,4 +33,5 @@ export const PAGES: Record<string, Page> = {
   insights: { component: InsightsPage, menu: 'Insights' },
   openings: { component: OpeningsPage, menu: 'Openings' },
   repertoire: { component: RepertoirePage, menu: 'Openings' },
+  opponents: { component: OpponentsPage, menu: 'Opponents' },
 }

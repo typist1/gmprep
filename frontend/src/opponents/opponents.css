@@ -1,0 +1,84 @@
+.opponents {
+  max-width: 720px;
+}
+
+.opponents fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+}
+
+.opponents input {
+  flex: 1;
+  min-width: 160px;
+}
+
+.opponents form + p {
+  margin: 8px 0 24px;
+}
+
+.opponents ul {
+  padding: 0;
+  list-style: none;
+}
+
+.opponents li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.opponents li > a {
+  flex: 1;
+  min-width: 0;
+  margin-left: -12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.opponents li > a:hover {
+  background: var(--card);
+}
+
+.opponents li > a > * {
+  display: block;
+}
+
+.opponents li > a > span {
+  font-weight: 500;
+}
+
+.opening-row > .why {
+  grid-column: 1 / -1;
+}
+
+.played.prep .played-row {
+  grid-template-columns: 1fr repeat(4, 40px) 64px;
+}
+
+.game-here.met {
+  grid-template-columns: 1fr 36px 56px 48px;
+}
+
+.game-here.theirs {
+  grid-template-columns: 1fr 104px 56px 48px;
+}
+
+@media (max-width: 767px) {
+  .opponents button,
+  .opponents input:not([type='checkbox']) {
+    height: 44px;
+  }
+
+  .opponents input {
+    flex-basis: 100%;
+  }
+
+  .opponents .go {
+    flex: 1;
+  }
+}

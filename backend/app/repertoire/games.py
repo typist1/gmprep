@@ -40,7 +40,7 @@ def left_at(moves: list[dict], lines: Lines) -> dict | None:
     return {"by": by, "ply": unanswered["ply"], "san": unanswered["san"]}
 
 
-def _split(visits: list[tuple[dict, int]]) -> dict[str, list[tuple[dict, int]]]:
+def split(visits: list[tuple[dict, int]]) -> dict[str, list[tuple[dict, int]]]:
     """The games that reached a position, by the move played there. Most common first."""
     played = defaultdict(list)
     for game, at in visits:
@@ -58,7 +58,7 @@ def gaps(lines: Lines, visits: dict) -> list[dict]:
     rows = []
     for position, line in lines.theirs.items():
         answers = lines.answers(position)
-        for uci, group in _split(visits.get(position, [])).items():
+        for uci, group in split(visits.get(position, [])).items():
             if uci in answers or is_over(after_move(position, uci)):
                 continue
             rows.append(
@@ -77,7 +77,7 @@ def slips(lines: Lines, visits: dict) -> list[dict]:
     """Positions where the user played something else than the saved move, most often first."""
     rows = []
     for position, line in lines.mine.items():
-        others = _split(visits.get(position, []))
+        others = split(visits.get(position, []))
         others.pop(lines.saved[position], None)
         if not others:
             continue
@@ -105,7 +105,7 @@ def slips(lines: Lines, visits: dict) -> list[dict]:
 # --- A start from the user's own games ---
 
 
-def _usual_move(visits: list[tuple[dict, int]]) -> str | None:
+def usual_move(visits: list[tuple[dict, int]]) -> str | None:
     """The move played most here that nothing speaks against. None if there isn't one,
     or if no game with it is analyzed yet."""
     for move in moves_from(visits):
@@ -133,11 +133,11 @@ def _usual_lines(
         if position not in seen:
             seen.add(position)
             if is_mine(position, color):
-                move = saved.get(position) or _usual_move(here)
+                move = saved.get(position) or usual_move(here)
                 moves = [move] if move else []
             else:
-                split = _split(here)
-                moves = [uci for uci, games in split.items() if len(games) >= SUGGEST_GAMES]
+                replies = split(here)
+                moves = [uci for uci, games in replies.items() if len(games) >= SUGGEST_GAMES]
         if not moves:
             yield line, path
         todo += [(after_move(position, move), [*line, move], path) for move in reversed(moves)]
@@ -166,7 +166,7 @@ def suggest(visits: dict, saved: dict[str, str], color: str) -> list[dict]:
         new = [position for position in moves if position not in saved]
         row["new"].update(new)
         last = path[-2]
-        games = len(_split(visits.get(last, [])).get(line[-1], []))
+        games = len(split(visits.get(last, [])).get(line[-1], []))
         row["lines"].append({"line": list(line), "new": len(new), "games": games})
     for row in openings.values():
         row["new"] = len(row["new"])

@@ -223,9 +223,25 @@ def moves_from(visits: list[tuple[dict, int]]) -> list[dict]:
     return sorted(rows, key=lambda row: -row["games"])
 
 
+def _known(visits: list[tuple[dict, int]]) -> dict | None:
+    """A move played here after Stockfish looked at the position."""
+    here = (game["moves"][at] for game, at in visits)
+    return next((move for move in here if move["win_before"] is not None), None)
+
+
+def eval_of(visits: list[tuple[dict, int]]) -> dict | None:
+    """What Stockfish said about the position, from White's side like on every board."""
+    known = _known(visits)
+    if known is None:
+        return None
+    win = known["win_before"]
+    win = win if known["color"] == "white" else 100 - win
+    return {"cp": known["cp_before"], "mate": known["mate_before"], "win": win}
+
+
 def _position(visits: list[tuple[dict, int]]) -> dict:
     here = [game["moves"][at] for game, at in visits]
-    known = next((m for m in here if m["win_before"] is not None), None)
+    known = _known(visits)
     better = next((m["better"] for m in here if m["better"]), None)
     if better is None and known and known["best_move"]:
         better = {
@@ -238,16 +254,11 @@ def _position(visits: list[tuple[dict, int]]) -> dict:
         for game, at in visits
         if (name := name_of([move["position"] for move in game["moves"][: at + 1]]))
     )
-    value = None
-    if known:  # from White's side, like every eval the board shows
-        win = known["win_before"]
-        win = win if known["color"] == "white" else 100 - win
-        value = {"cp": known["cp_before"], "mate": known["mate_before"], "win": win}
     return {
         "name": names.most_common(1)[0][0] if names else None,
         **_record(visits),
         "puzzles": _puzzles(visits),
-        "eval": value,
+        "eval": eval_of(visits),
         "better": better and {name: better[name] for name in ("line", "cp", "mate")},
         "moves": moves_from(visits),
         # Game ids, newest first, and how many plies each took to get here.
@@ -255,7 +266,7 @@ def _position(visits: list[tuple[dict, int]]) -> dict:
     }
 
 
-def _roots(visits: dict[str, list[tuple[dict, int]]], named) -> dict[str, str]:
+def roots(visits: dict[str, list[tuple[dict, int]]], named) -> dict[str, str]:
     """The position that stands for each opening: the one most games went through, and
     the earliest of those. `named` shortens the full names, or gives None to skip one."""
     best = {}
@@ -285,8 +296,8 @@ def _most_games(row: dict) -> tuple:
 
 def _with_variations(visits: dict[str, list[tuple[dict, int]]]) -> list[dict]:
     """The openings, each with the variations common enough to compare."""
-    families = _roots(visits, family_of)
-    variations = _roots(visits, variation_of)
+    families = roots(visits, family_of)
+    variations = roots(visits, variation_of)
     rows = []
     for family, root in families.items():
         row = _opening(family, visits[root])
@@ -310,7 +321,7 @@ def summary(
     for color in ("white", "black"):
         mine = [game for game in games if game["color"] == color]
         visits = visits_to(mine)
-        rows += [_opening(name, visits[at]) for name, at in _roots(visits, family_of).items()]
+        rows += [_opening(name, visits[at]) for name, at in roots(visits, family_of).items()]
     return sorted(rows, key=_most_games)
 
 

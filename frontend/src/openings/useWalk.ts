@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Color } from '../api'
 import { describeLine } from '../review/tree'
 import { useLiveEval } from '../review/useLiveEval'
-import type { Openings } from './api'
+import type { Position } from './api'
 import { START, addressOf, placeFrom, positionOf, sinceDay } from './walk'
 import type { Place, WalkPageName } from './walk'
 
@@ -57,7 +57,8 @@ export function useWalk(page: WalkPageName) {
   // Links to this page while it's open, like the one in the top bar.
   useEffect(() => {
     function follow() {
-      if (!location.hash.startsWith(`#/${page}`)) return
+      // The slash keeps opponent 1 apart from opponent 12.
+      if (!`${location.hash.split('?')[0]}/`.startsWith(`#/${page}/`)) return
       const next = placeFrom(location.hash)
       setPlace({ ...next, at: next.moves.length })
       setSide(next.color)
@@ -78,8 +79,14 @@ export function useWalk(page: WalkPageName) {
   }
 }
 
-/** The position on the board in the user's games, and what Stockfish says about it. */
-export function useWalkEval(walk: Walk, data: Openings | null) {
+/** What a page knows about the positions that games reached. */
+interface Known<P> {
+  total: number
+  positions: { [position: string]: P | undefined }
+}
+
+/** The position on the board in the page's games, and what Stockfish says about it. */
+export function useWalkEval<P extends Pick<Position, 'eval'>>(walk: Walk, data: Known<P> | null) {
   const [engineOn, setEngineOn] = useState(false)
   const position = data?.positions[positionOf(walk.fen)]
   // Stockfish starts by itself where the games say nothing: off the played lines, and
