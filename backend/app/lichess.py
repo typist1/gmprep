@@ -82,10 +82,28 @@ def to_game(data: dict, username: str) -> ParsedGame:
     )
 
 
+def raw_games(username: str, params: dict) -> Iterator[PlayerFound | Notice | dict]:
+    """Games as Lichess sends them, newest first, read from one long response.
+
+    Raises RequestException or ValueError if the connection drops on the way."""
+    response = yield from request(
+        "Lichess",
+        f"{API}/{username}",
+        params=params,
+        headers={"Accept": "application/x-ndjson"},
+        stream=True,
+    )
+    with response:
+        yield PlayerFound()
+        for line in response.iter_lines():
+            if line:
+                yield json.loads(line)
+
+
 def fetch_games(
     username: str, filters: Filters
 ) -> Iterator[PlayerFound | Notice | Skipped | ParsedGame]:
-    """Newest first, read from one long response."""
+    """Newest first."""
     params = {
         "perfType": ",".join(PERF_TYPES[name] for name in sorted(filters.time_classes)),
         "pgnInJson": "true",
@@ -97,28 +115,20 @@ def fetch_games(
     if filters.until:
         params["until"] = max(EARLIEST, int(filters.until.timestamp() * 1000) - 1)
 
-    response = yield from request(
-        "Lichess",
-        f"{API}/{username}",
-        params=params,
-        headers={"Accept": "application/x-ndjson"},
-        stream=True,
-    )
-    with response:
-        yield PlayerFound()
-        matched = 0
-        try:
-            for line in response.iter_lines():
-                if not line:
-                    continue
-                try:
-                    game = to_game(json.loads(line), username)
-                except SkipGame as reason:
-                    yield Skipped(str(reason))
-                    continue
-                yield game
-                matched += 1
-                if filters.count and matched >= filters.count:
-                    return
-        except (requests.RequestException, ValueError):
-            raise ImportFailed("The connection to Lichess dropped. Import again to continue.") from None
+    matched = 0
+    try:
+        for data in raw_games(username, params):
+            if not isinstance(data, dict):
+                yield data
+                continue
+            try:
+                game = to_game(data, username)
+            except SkipGame as reason:
+                yield Skipped(str(reason))
+                continue
+            yield game
+            matched += 1
+            if filters.count and matched >= filters.count:
+                return
+    except (requests.RequestException, ValueError):
+        raise ImportFailed("The connection to Lichess dropped. Import again to continue.") from None

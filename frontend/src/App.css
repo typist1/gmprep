@@ -1062,10 +1062,15 @@ header nav {
   }
 
   header nav {
-    gap: 16px;
+    gap: 12px;
   }
 
-  /* Four links leave no room for the count */
+  /* Leaves room for five links. Games goes to the same place. */
+  header > a {
+    display: none;
+  }
+
+  /* The links leave no room for the count */
   .puzzles-left {
     display: none;
   }

@@ -57,7 +57,7 @@ days, or take time from another step.
 | 4 | Clock training | `clock.py` | `#/clock`, review | `20261225040000` |
 | 5 | My repertoire | `repertoire/` | `#/repertoire` | `20261225050000` |
 | 6 | Opening drills | `drills.py` | `#/drills` | `20261225060000` |
-| 7 | Opponent prep | `opponents.py` | `#/opponents` | `20261225070000` |
+| 7 | Opponent prep | `opponents/` | `#/opponents` | `20261225070000` |
 | 8 | Moves other players choose | `explorer.py` | Openings | `20261225080000` |
 | 9 | Full-line puzzles | `lines.py` | puzzles | `20261225090000` |
 | 10 | Tactic tags | `motifs.py` | puzzles, insights | `20261225100000` |

@@ -12,6 +12,7 @@ from . import (
     clock,
     insights,
     openings,
+    opponents,
     repertoire,
     playout,
     syncing,
@@ -35,6 +36,7 @@ ROUTERS = [
     playout.router,
     drills.router,
     clock.router,
+    opponents.router,
 ]
 
 

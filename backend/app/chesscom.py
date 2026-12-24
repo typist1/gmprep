@@ -85,43 +85,54 @@ def to_game(data: dict, username: str) -> ParsedGame:
     )
 
 
-def fetch_games(
-    username: str, filters: Filters
-) -> Iterator[PlayerFound | Notice | Skipped | ParsedGame]:
-    """Newest first, one month at a time."""
+def raw_games(
+    username: str, since: datetime | None = None, until: datetime | None = None
+) -> Iterator[PlayerFound | Notice | dict]:
+    """Games as Chess.com sends them, newest first. Asks for a month only when it's needed."""
     archives = (yield from _get_json(f"{API}/{username}/games/archives")).get("archives", [])
     yield PlayerFound()
 
     months = sorted((url[-7:] for url in archives if re.search(r"/\d{4}/\d\d$", url)), reverse=True)
     # A day of slack, because their months may not start at midnight UTC.
     day = timedelta(days=1)
-    if filters.since:
-        first = (filters.since.astimezone(timezone.utc) - day).strftime("%Y/%m")
+    if since:
+        first = (since.astimezone(timezone.utc) - day).strftime("%Y/%m")
         months = [month for month in months if month >= first]
-    if filters.until:
-        last = (filters.until.astimezone(timezone.utc) + day).strftime("%Y/%m")
+    if until:
+        last = (until.astimezone(timezone.utc) + day).strftime("%Y/%m")
         months = [month for month in months if month <= last]
 
-    matched = 0
     for month in months:
         games = (yield from _get_json(f"{API}/{username}/games/{month}")).get("games", [])
         for data in sorted(games, key=lambda item: item["end_time"], reverse=True):
             ended_at = datetime.fromtimestamp(data["end_time"], timezone.utc)
-            if filters.since and ended_at < filters.since:
+            if since and ended_at < since:
                 continue
-            if filters.until and ended_at >= filters.until:
+            if until and ended_at >= until:
                 continue
-            if data.get("time_class") not in filters.time_classes:
-                continue
-            try:
-                game = to_game(data, username)
-            except SkipGame as reason:
-                yield Skipped(str(reason))
-                continue
-            yield game
-            matched += 1
-            if filters.count and matched >= filters.count:
-                return
+            yield data
+
+
+def fetch_games(
+    username: str, filters: Filters
+) -> Iterator[PlayerFound | Notice | Skipped | ParsedGame]:
+    """Newest first, one month at a time."""
+    matched = 0
+    for data in raw_games(username, filters.since, filters.until):
+        if not isinstance(data, dict):
+            yield data
+            continue
+        if data.get("time_class") not in filters.time_classes:
+            continue
+        try:
+            game = to_game(data, username)
+        except SkipGame as reason:
+            yield Skipped(str(reason))
+            continue
+        yield game
+        matched += 1
+        if filters.count and matched >= filters.count:
+            return
 
 
 def resolve_uuid_link(game: ParsedGame, cache: dict) -> str | None:

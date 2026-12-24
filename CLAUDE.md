@@ -163,6 +163,12 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - "New" means never played right in a game or drill. Those are shown before they're asked, 5 a day at most.
 - A game that didn't follow the saved move isn't called a mistake. Say what I played.
 
+## Opponent prep
+- An opponent's games stay as JSON in `opponents`, never in `games`, so they are never analyzed or counted as mine. Everything in it is from the opponent's side.
+- Never call an opening their weakness from its score alone. `stands_out` compares it with the ratings and needs 20 games.
+- "What to get ready" follows `saved`, then `usual_move`. The filters are for their games, never for mine.
+- Read only the first 15 moves. `chesscom.raw_games` and `lichess.raw_games` are the shared way to ask the sites, always one request at a time.
+
 ## Data rules
 - `cp` and `mate` are from White's side. Only one is ever set.
 - A move is unanalyzed only when `cp_after` AND `mate_after` are both null. Checkmate is `mate_after = 0`, and stalemate is `cp_after = 0`.

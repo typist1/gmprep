@@ -7,7 +7,6 @@ import type { Color, Label, TimeClass } from '../api'
 import { Board } from '../review/Board'
 import type { BoardArrow } from '../review/Board'
 import { EvalBar } from '../review/EvalBar'
-import type { Openings } from './api'
 import type { Walk, useWalkEval } from './useWalk'
 import { addressOf } from './walk'
 
@@ -20,7 +19,11 @@ const TABS = [
 interface Props {
   walk: Walk
   look: ReturnType<typeof useWalkEval>
-  data: Openings | null
+  data: { time_classes: TimeClass[] } | null
+  /** What stands above the filters. Without it, the tabs of the openings pages. */
+  top?: ReactNode
+  /** Who plays the other color. */
+  them?: string
   label: Label | null
   arrows: BoardArrow[]
   /** The move the right arrow plays at the end of the line. */
@@ -31,7 +34,9 @@ interface Props {
 }
 
 /** The board, filters and buttons of a page that walks through moves. */
-export function WalkLayout({ walk, look, data, label, arrows, next, action, children }: Props) {
+export function WalkLayout({
+  walk, look, data, top, them = 'Your opponents', label, arrows, next, action, children,
+}: Props) {
   const { page, color, type, days, side, line, at, moves, here, step, fen, animate, go, flip } = walk
   const { offPath, showLines, engineOn, toggle } = look
   const canGoOn = at < line.length || !!next
@@ -59,7 +64,7 @@ export function WalkLayout({ walk, look, data, label, arrows, next, action, chil
 
   const strip = (which: Color) => (
     <div className="player">
-      <span>{which === color ? 'You' : 'Your opponents'}</span>
+      <span>{which === color ? 'You' : them}</span>
       {which === side && ( // always at the bottom, whichever way the board faces
         <>
           <button
@@ -108,17 +113,19 @@ export function WalkLayout({ walk, look, data, label, arrows, next, action, chil
         {strip(side)}
       </section>
       <aside className="panel openings">
-        <nav className="tabs" aria-label="Openings">
-          {TABS.map((tab) => (
-            <a
-              key={tab.page}
-              href={addressOf({ color, type, days, moves }, tab.page)}
-              aria-current={tab.page === page ? 'page' : undefined}
-            >
-              {tab.name}
-            </a>
-          ))}
-        </nav>
+        {top ?? (
+          <nav className="tabs" aria-label="Openings">
+            {TABS.map((tab) => (
+              <a
+                key={tab.page}
+                href={addressOf({ color, type, days, moves }, tab.page)}
+                aria-current={tab.page === page ? 'page' : undefined}
+              >
+                {tab.name}
+              </a>
+            ))}
+          </nav>
+        )}
         <div className="picks">
           <div className="switch" role="group" aria-label="Your color">
             {(['white', 'black'] as const).map((name) => (

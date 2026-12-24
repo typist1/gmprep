@@ -22,7 +22,9 @@ export interface Place {
 /** `cut` means the address had a move that can't be played. The line stops before it. */
 export function placeFrom(hash: string): Place & { cut: boolean } {
   const [path, search] = hash.split('?')
-  const [, , color, line] = path.split('/')
+  const parts = path.split('/')
+  const side = parts.findIndex((part) => part === 'white' || part === 'black')
+  const [color, line] = side < 0 ? [] : parts.slice(side)
   const query = new URLSearchParams(search)
   const asked = line ? line.split('-') : []
   const moves = describeLine(START, asked).map((move) => move.uci)
@@ -38,7 +40,7 @@ export function placeFrom(hash: string): Place & { cut: boolean } {
 }
 
 /** The pages that walk through moves. They share one kind of address. */
-export type WalkPageName = 'openings' | 'repertoire'
+export type WalkPageName = 'openings' | 'repertoire' | `opponents/${number}`
 
 export function addressOf(
   { color, moves, type, days }: Place,
