@@ -21,8 +21,13 @@ function standing(win: number): Standing {
   return win < 75 ? 'a bit better' : 'winning'
 }
 
+type Change = Pick<
+  ReviewMove,
+  'color' | 'mate_before' | 'mate_after' | 'win_before' | 'win_after'
+>
+
 /** What a bad move did to the game, from the side of whoever played it. */
-export function consequence(move: ReviewMove, mine: boolean): string {
+export function consequence(move: Change, mine: boolean): string {
   const who = mine ? 'You' : 'They'
   const side = move.color === 'white' ? 1 : -1
   const mateFor = (mate: number | null) => (mate === null ? 0 : Math.sign(mate) * side)

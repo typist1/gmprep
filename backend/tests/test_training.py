@@ -33,8 +33,10 @@ def session(client, **day):
 
 
 def steps(client, **day):
+    """Only the steps made here. Other features test their own."""
     found = session(client, **day)["steps"]
-    return {step["key"]: (step["done"], step["total"]) for step in found}
+    mine = ("puzzles", "review")
+    return {step["key"]: (step["done"], step["total"]) for step in found if step["key"] in mine}
 
 
 def next_id(client):
@@ -125,7 +127,7 @@ def test_lost_game(conn, client):
     analyze(conn, 3)
 
     def game():
-        step = session(client)["steps"][1]
+        step = next(step for step in session(client)["steps"] if step["key"] == "review")
         return step["done"], step["about"]["game"]["id"]
 
     assert game() == (0, new)

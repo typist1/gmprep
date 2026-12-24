@@ -1,0 +1,30 @@
+.answered .slip {
+  margin-top: 16px;
+}
+
+.slip .line-move {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.answered .more {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* While playing, the moves are only there to read */
+.your-line .line-move:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.nav a.go {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.nav a.go:hover {
+  background: color-mix(in srgb, var(--primary), var(--foreground) 15%);
+}

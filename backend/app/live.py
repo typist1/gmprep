@@ -62,13 +62,17 @@ class LiveEngine:
                 self._search = None
 
     async def check(
-        self, board: chess.Board, depth: int, settled: Callable[[dict], bool] = lambda _: False
+        self,
+        board: chess.Board,
+        depth: int,
+        settled: Callable[[dict], bool] = lambda _: False,
+        seconds: float = CHECK_SECONDS,
     ) -> dict | None:
         """The final result at this depth, or None if a newer call took over.
 
         Ends sooner once `settled` says a result is clear enough.
         """
-        limit = chess.engine.Limit(depth=depth, time=CHECK_SECONDS)
+        limit = chess.engine.Limit(depth=depth, time=seconds)
         result, ticket = None, None
         async for result in self.evaluate(board, limit, count=1):
             if ticket is None:

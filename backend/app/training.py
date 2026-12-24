@@ -11,7 +11,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from psycopg import Connection
 
-from . import puzzles
+from . import playout, puzzles
 from .config import current_user_id
 from .db import connect
 from .shared import Day, Step, user_day
@@ -59,6 +59,7 @@ limit 1
 PRACTICED = [
     "select attempted_at as at from public.attempts where user_id = %(user_id)s",
     "select reviewed_at from public.user_games where user_id = %(user_id)s",
+    "select played_at from public.playouts where user_id = %(user_id)s",
 ]
 PRACTICED_DAYS = f"""
 select distinct (at at time zone %(zone)s)::date as day
@@ -98,7 +99,19 @@ def review_step(conn: Connection, user_id: UUID, day: Day) -> Step:
 
 
 # Today's session, in order. Features add their own here.
-STEPS: list[Callable[[Connection, UUID, Day], Step]] = [puzzle_step, review_step]
+STEPS: list[Callable[[Connection, UUID, Day], Step]] = [
+    puzzle_step,
+    playout.step,
+    review_step,
+]
+
+
+def fit(steps: list[Step]) -> list[Step]:
+    """Keeps the session around 15 minutes: playing a position out takes the place of the
+    lost game, unless that one was already reviewed today."""
+    if not any(step.key == "playout" and step.total for step in steps):
+        return steps
+    return [step for step in steps if step.key != "review" or step.done]
 
 
 def streak(days: list[date], today: date) -> int:
@@ -116,7 +129,7 @@ def streak(days: list[date], today: date) -> int:
 def session(day: Annotated[Day, Depends(user_day)]):
     user_id = current_user_id()
     with connect() as conn:
-        steps = [step(conn, user_id, day) for step in STEPS]
+        steps = fit([step(conn, user_id, day) for step in STEPS])
         rows = conn.execute(PRACTICED_DAYS, {"user_id": user_id, "zone": day.zone})
         days = [row["day"] for row in rows]
     return {"steps": steps, "streak": streak(days, day.today)}
