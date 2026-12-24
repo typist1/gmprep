@@ -6,6 +6,7 @@ import { clockText } from '../review/evals'
 import { getInsights } from './api'
 import type { Insights, OpeningCount, PracticeSet, Section, TacticCount } from './api'
 import { Bars } from './Bars'
+import { InsightsTabs } from './InsightsTabs'
 import { count, daysBefore, rateText } from './numbers'
 import { PaceChart } from './PaceChart'
 import { Split } from './Split'
@@ -62,6 +63,7 @@ export function InsightsPage() {
   return (
     <main className="page insights">
       <h1>Insights</h1>
+      <InsightsTabs page="insights" />
       {error && (
         <div className="empty">
           <p className="error" role="alert">{error}</p>

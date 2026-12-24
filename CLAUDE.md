@@ -102,6 +102,15 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Never mix time classes in anything about clocks. `CLOCK_STEPS` and `THINK_STEPS` must agree with `PRACTICE`.
 - Never compare the user's bad moves with their opponents', whose moves only get pass 1. Comparing clocks is fine.
 
+## Progress
+- `#/progress` (`trends.py`) answers "is it getting better?". Why each measure is in or out: `docs/features/trends.md`.
+- Games are compared in full groups of 100, oldest first. Never compare a group that isn't full: testing after every game finds changes that aren't there.
+- A claim has to pass `change`: 99%, worked out per game. Never say practice caused it.
+- One time control on one account at a time, rated games only, never pasted ones.
+- Bad moves and winning games only use groups that are fully analyzed with the same depths and Stockfish version.
+- Never show a success rate for puzzles. Missed ones come back sooner, so it falls while I learn.
+- Never add "left my repertoire" as a trend: it changes when lines are saved, not only when I play better.
+
 ## Tactic tags
 - `motifs.py` names what a mistake missed (in `top_moves[0].line`) and what it allowed (in `punishing_line`). Never mix the two up. Like `clarity.py` it's worked out when read and never stored. Reasons and how each kind was checked: `docs/features/motifs.md`.
 - A wrong tag is worse than none. A tactic counts only if its line wins 2+ points of material or mates, and the other line doesn't. Most mistakes stay untagged, and the page never says why.
