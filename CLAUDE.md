@@ -233,6 +233,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `playout/Moves.tsx` and `useSteps.ts` are the move list and arrow keys of both this and "Play it out".
 
 ## Data rules
+- `db.connect()` hands out connections that were used before, because opening one takes over half a second. Always use it in a `with`, and never change session settings on one.
 - `cp` and `mate` are from White's side. Only one is ever set.
 - A move is unanalyzed only when `cp_after` AND `mate_after` are both null. Checkmate is `mate_after = 0`, and stalemate is `cp_after = 0`.
 - Moves are stored as UCI everywhere, including inside JSON. SAN is for display only.
