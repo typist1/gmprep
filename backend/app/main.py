@@ -7,7 +7,7 @@ import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import insights, openings
+from . import insights, openings, syncing
 from .config import ConfigError
 from .routes import games, importing, puzzles
 from .shared import DATABASE_DOWN, live
@@ -16,6 +16,7 @@ log = logging.getLogger("uvicorn.error")
 
 ROUTERS = [
     importing.router,
+    syncing.router,
     games.router,
     puzzles.router,
     insights.router,

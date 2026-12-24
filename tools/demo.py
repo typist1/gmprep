@@ -4,7 +4,8 @@
 
 With a COMMAND it runs that against the app and stops. Otherwise it stays up until
 Ctrl-C. `--data` is a folder of table copies (NAME.copy and NAME.cols). Without it the
-database has a few sample games. The worker isn't started.
+database has a few sample games. The worker isn't started, and Chess.com and Lichess can't
+be reached, so nobody's username is sent anywhere.
 """
 
 import argparse
@@ -21,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
+NOWHERE = "http://127.0.0.1:9"
 # Loaded in this order, so rows never point at something that isn't there yet.
 TABLES = ["accounts", "games", "user_games", "moves", "mistakes", "puzzle_progress", "attempts"]
 
@@ -105,7 +107,10 @@ def main() -> int:
             for path in sorted(MIGRATIONS.glob("*.sql")):
                 conn.execute(path.read_text())
             user = load_copies(conn, options.data) if options.data else add_samples(conn)
-        env = {**os.environ, "user_id": user, "API_PORT": options.api}
+            conn.execute("update public.accounts set auto_import = false")
+        # A proxy that isn't there: requests to other sites fail right away.
+        env = {**os.environ, "HTTP_PROXY": NOWHERE, "HTTPS_PROXY": NOWHERE,
+               "NO_PROXY": "127.0.0.1,localhost", "user_id": user, "API_PORT": options.api}
         running.append(subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "app.main:app", "--port", options.api,
              "--log-level", "warning"],

@@ -102,10 +102,15 @@ export function GameList({ progress, filters, onFilter, onImport }: Props) {
     getGames(filters, 0, size).then(
       (fresh) => {
         if (!current) return
+        // New games push the others down, so go by id instead of by place.
+        const ids = new Set(fresh.games.map((game) => game.id))
         setPage((old) => ({
           ...fresh,
           filters,
-          games: old?.filters === filters ? [...fresh.games, ...old.games.slice(size)] : fresh.games,
+          games:
+            old?.filters === filters
+              ? [...fresh.games, ...old.games.filter((game) => !ids.has(game.id))]
+              : fresh.games,
         }))
         setError('')
       },
