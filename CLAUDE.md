@@ -18,6 +18,12 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `supabase/`: Postgres. The migration in `supabase/migrations/` is the source of truth for tables.
 - Everything runs locally except the database. Stockfish path, database URL and my `user_id` go in `.env`.
 
+## Running it
+- **Backend** (in `backend/`): `.venv/bin/uvicorn app.main:app --reload`. New setup: copy `.env.example` to `.env` and `pip install -r requirements.txt`.
+- **Worker** (in `backend/`): `.venv/bin/python -m app.worker`. Needs Stockfish (`brew install stockfish`). Ctrl-C is safe: it continues where it stopped.
+- **Frontend** (in `frontend/`): `npm run dev`. It proxies `/api` to port 8000.
+- **Tests** (in `backend/`): `.venv/bin/python -m pytest`. Database tests use a throwaway local Postgres, never Supabase.
+
 ## Import rules
 - Chess.com's API returns whole months and rate-limits parallel requests. Fetch one month at a time and filter by date and type ourselves. Lichess can filter for us.
 - Store usernames in lowercase and compare them that way. Strip extras like `/black` from game URLs.
@@ -32,6 +38,9 @@ Starting with one user (me), but others may join later, so keep everything tied 
 ## Analysis (worker)
 - **Pass 1, every move:** evaluate each position once, then fill in evals, win %, label and phase. Set status to `first`.
 - **Pass 2, only the user's moves that lost 5+ points, deeper:** the top 2 moves from the position before (MultiPV 2) with their lines, the punishing line from the position after, and the eval at each depth. Update that move's evals and label, and add a `mistakes` row if it's still bad. Set status to `second`.
+- Pass 1 uses depth 14 (`FIRST_DEPTH` in `.env` changes it). On this Mac depth 16 took 3.5 times longer and agreed with Lichess's labels no better.
+- Pass 2 uses depth 18 (`SECOND_DEPTH`). Rerun it deeper by raising that and setting a game's status back to `first`.
+- If pass 2 finds the played move was the best one, it counts as `good` with 0 lost.
 - Finish pass 1 for all games before starting pass 2. Opening an unfinished game raises its `priority`.
 - Claim a game by setting `claimed_at` (use `FOR UPDATE SKIP LOCKED`). Refresh it while working and clear it after each pass. A claim older than 10 minutes is free again.
 - On an error, set `failed` and save the message in `error`. One bad game must not stop the batch.
@@ -57,6 +66,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - A move is unanalyzed only when `cp_after` AND `mate_after` are both null. Checkmate is `mate_after = 0`, and stalemate is `cp_after = 0`.
 - Moves are stored as UCI everywhere, including inside JSON. SAN is for display only.
 - `top_moves`: up to 2 of `{"move", "cp", "mate", "win", "line"}`, with `win` from the mover's side.
+- `eval_by_depth`: `{"before": {"1": {"cp", "mate", "win"}, ...}, "after": {...}}`, for the positions before and after the move, with `win` from the mover's side.
 - Lines are up to 6 plies (3 moves per side), shorter if the game ends. Each `line` starts with that top move. `punishing_line` starts with the opponent's reply to my mistake.
 - Clocks, ratings, names, openings and dates can be missing. The UI should say so, not break.
 - Rerunning pass 2 must update `mistakes` rows, never delete them. Deleting one also deletes its puzzle history.
