@@ -30,7 +30,8 @@ def server():
     quiet = {"check": True, "stdout": subprocess.DEVNULL}
     try:
         subprocess.run([tools / "initdb", "-D", data, "-U", "postgres", "-A", "trust"], **quiet)
-        options = f"-k {root} -p 55439 -c listen_addresses=''"
+        # Nothing here has to survive a crash, and skipping that makes every test faster.
+        options = f"-k {root} -p 55439 -c listen_addresses='' -c fsync=off -c full_page_writes=off"
         log = root / "log"
         subprocess.run([tools / "pg_ctl", "-D", data, "-o", options, "-l", log, "-w", "start"], **quiet)
         try:
