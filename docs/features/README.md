@@ -48,6 +48,9 @@ says where you are and links back to `#/train`. Go there when your step is done.
 The whole session should stay around 15 minutes. A new step has to be short, only show up on some
 days, or take time from another step.
 
+**Counting it as practice:** add the table to `PRACTICED` in `training.py` for the days, and to
+`AMOUNTS` in `trends.py` for how much was done each week.
+
 ## Order
 | # | Feature | Module | Page | Migration |
 |---|---|---|---|---|
@@ -61,7 +64,7 @@ days, or take time from another step.
 | 8 | Moves other players choose | `explorer.py` | Openings | `20261225080000` |
 | 9 | Full-line puzzles | `lines.py` | puzzles | `20261225090000` |
 | 10 | Tactic tags | `motifs.py` | puzzles, review, insights | none |
-| 11 | Progress over time | `trends.py` | Insights | `20261225110000` |
+| 11 | Progress over time | `trends.py` | `#/progress`, under Insights | none |
 | 12 | Endgame trainer | `endgames.py` | `#/endgames` | `20261225120000` |
 | 13 | Is there a tactic? | `spotting.py` | `#/spot` | `20261225130000` |
 | 14 | Notes and saved lines | `notes.py` | review | `20261225140000` |

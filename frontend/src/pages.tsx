@@ -5,6 +5,7 @@ import { InsightsPage } from './insights/InsightsPage'
 import { OpponentsPage } from './opponents/OpponentsPage'
 import { OpeningsPage } from './openings/OpeningsPage'
 import { PlayoutPage } from './playout/PlayoutPage'
+import { ProgressPage } from './progress/ProgressPage'
 import { PuzzlePage } from './puzzles/PuzzlePage'
 import { TrainPage } from './train/TrainPage'
 import { RepertoirePage } from './repertoire/RepertoirePage'
@@ -33,6 +34,7 @@ export const PAGES: Record<string, Page> = {
   drills: { component: DrillsPage, menu: 'Train' },
   clock: { component: ClockPage, menu: 'Train' },
   insights: { component: InsightsPage, menu: 'Insights' },
+  progress: { component: ProgressPage, menu: 'Insights' },
   openings: { component: OpeningsPage, menu: 'Openings' },
   repertoire: { component: RepertoirePage, menu: 'Openings' },
   opponents: { component: OpponentsPage, menu: 'Opponents' },

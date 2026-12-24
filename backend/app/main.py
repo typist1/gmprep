@@ -17,6 +17,7 @@ from . import (
     repertoire,
     playout,
     syncing,
+    trends,
     training,
 )
 from .config import ConfigError
@@ -31,6 +32,7 @@ ROUTERS = [
     games.router,
     puzzles.router,
     insights.router,
+    trends.router,
     openings.router,
     training.router,
     repertoire.router,

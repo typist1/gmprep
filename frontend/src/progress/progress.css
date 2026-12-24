@@ -1,0 +1,112 @@
+.trend-plot {
+  position: relative;
+  height: 176px;
+  margin: 24px 0 24px 48px;
+}
+
+.trend-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.trend-plot line,
+.trend-plot polyline {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.trend-plot .grid {
+  stroke: var(--border);
+}
+
+.trend-plot .cross {
+  stroke: var(--muted-foreground);
+}
+
+.trend-plot .reach {
+  stroke: var(--input);
+  stroke-width: 2;
+}
+
+.trend-plot polyline {
+  stroke: var(--board-light);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.trend-plot .tick-x {
+  white-space: nowrap;
+}
+
+.trend-point {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  translate: -50%;
+}
+
+.trend-point i {
+  position: absolute;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: var(--board-light);
+}
+
+.trend-point.active i {
+  outline: 2px solid var(--muted-foreground);
+}
+
+.trend-point b {
+  position: absolute;
+  left: 50%;
+  translate: -50% -100%;
+  font-weight: 500;
+}
+
+/* Practice by week */
+
+.insights .week-bars {
+  display: grid;
+  grid-auto-columns: minmax(0, 48px);
+  grid-auto-flow: column;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.week-bars li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 144px;
+}
+
+.week-bars b {
+  font-weight: 500;
+}
+
+.week-bars i {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--board-light);
+}
+
+.week-bars small {
+  height: 24px;
+  padding-top: 4px;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+}
+
+.numbers.tall {
+  max-height: 320px;
+  overflow-y: auto;
+}

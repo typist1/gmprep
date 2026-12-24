@@ -2,6 +2,28 @@
   margin-bottom: 16px;
 }
 
+.insights-tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.insights-tabs a {
+  color: var(--muted-foreground);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.insights-tabs a:hover,
+.insights-tabs [aria-current] {
+  color: var(--foreground);
+}
+
+.insights-tabs [aria-current] {
+  text-decoration: underline 2px var(--primary);
+  text-underline-offset: 8px;
+}
+
 .insights h3 {
   font-size: 13px;
   line-height: 18px;
@@ -70,6 +92,7 @@
 
 .insight-charts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-content: start;
 }
@@ -380,6 +403,10 @@
 }
 
 @media (max-width: 767px) {
+  .insights-tabs a {
+    padding: 8px 0;
+  }
+
   .insight {
     grid-template-columns: minmax(0, 1fr);
     padding: 24px 0;
