@@ -4,8 +4,14 @@ import type { AnalysisProgress } from '../api'
 
 const POLL_MS = 3000
 
-/** Shows how far the worker is. Hidden when there is nothing to analyze. */
-export function AnalysisBar({ onProgress }: { onProgress: (stepsDone: number) => void }) {
+interface Props {
+  /** What a running import is doing, or empty. */
+  importing: string
+  onProgress: (stepsDone: number) => void
+}
+
+/** One slim line about importing and analyzing. Hidden when nothing is going on. */
+export function AnalysisBar({ importing, onProgress }: Props) {
   const [progress, setProgress] = useState<AnalysisProgress | null>(null)
 
   useEffect(() => {
@@ -32,44 +38,50 @@ export function AnalysisBar({ onProgress }: { onProgress: (stepsDone: number) =>
     }
   }, [onProgress])
 
+  if (importing) {
+    return (
+      <div className="slim-bar">
+        <p role="status">{importing}</p>
+        <progress aria-label="Importing games" />
+      </div>
+    )
+  }
   if (!progress) return null
 
   const { pending, analyzed, checked, failed, moves_done, moves_total, working } = progress
   const firstStep = pending > 0
   const busy = firstStep || checked < analyzed
-  if (!busy && failed === 0) return null
-
   const [done, total] = firstStep ? [moves_done, moves_total] : [checked, analyzed]
-  const percent = total ? Math.floor((100 * done) / total) : 0
+  const label = firstStep
+    ? `Analyzing ${analyzed + 1} of ${analyzed + pending} games`
+    : `Looking deeper at your mistakes: ${checked} of ${analyzed} games`
 
   return (
-    <section>
-      <h2>Analysis</h2>
+    <>
       {busy && (
-        <>
-          <p id="analysis-step" className="step">
-            {firstStep ? 'Step 1 of 2: evaluating moves' : 'Step 2 of 2: checking your mistakes'}
-          </p>
-          <progress value={done} max={total} aria-labelledby="analysis-step" />
+        <div className="slim-bar">
           <p>
-            {percent}% done.{' '}
-            {firstStep
-              ? `${analyzed} of ${analyzed + pending} games evaluated.`
-              : `${checked} of ${analyzed} games checked.`}
+            <span>{label}</span>
+            <span className="muted">
+              {working ? (
+                'You can open finished games now'
+              ) : (
+                <>
+                  Paused. Start the worker in <code>backend/</code> with{' '}
+                  <code>.venv/bin/python -m app.worker</code>
+                </>
+              )}
+            </span>
           </p>
-          {!working && (
-            <p className="hint">
-              The worker isn't running. Start it in <code>backend/</code> with{' '}
-              <code>.venv/bin/python -m app.worker</code>
-            </p>
-          )}
-        </>
+          <progress value={done} max={total} aria-label={label} />
+        </div>
       )}
       {failed > 0 && (
         <p className="error">
-          {failed} {failed === 1 ? 'game' : 'games'} could not be analyzed.
+          {failed} {failed === 1 ? 'game' : 'games'} could not be analyzed. You can still open{' '}
+          {failed === 1 ? 'it' : 'them'}.
         </p>
       )}
-    </section>
+    </>
   )
 }

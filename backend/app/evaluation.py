@@ -34,6 +34,21 @@ def label_for(win_lost: float) -> str:
     return "good"
 
 
+# A tried move counts as right if it keeps nearly all of what the best move does.
+CLOSE_ENOUGH = 5
+
+
+def judge(best_win: float, win: float) -> tuple[bool, str | None]:
+    """(is it right, label if not). Both are win % from the mover's side."""
+    lost = max(0.0, best_win - win)
+    return (True, None) if lost <= CLOSE_ENOUGH else (False, label_for(lost))
+
+
+def clearly_worse(best_win: float, win: float, depth: int) -> bool:
+    """Whether a move is so far behind that looking deeper is a waste of time."""
+    return depth >= 12 and best_win - win >= 25
+
+
 # --- Accuracy: port of lila's AccuracyPercent.scala ---
 
 

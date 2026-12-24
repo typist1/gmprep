@@ -154,7 +154,7 @@ def test_second_pass_checks_only_the_users_moves(conn):
     assert jobs.claim_next(conn) is None
     assert store.analysis_progress(conn, USER_A)["checked"] == 1
     listed = store.list_games(conn, USER_A, 50, 0)
-    assert listed["puzzles"] == 2 and listed["games"][0]["puzzles"] == 2
+    assert (listed["games"][0]["blunders"], listed["games"][0]["mistakes"]) == (2, 0)
 
 
 def test_every_first_pass_goes_before_any_second_pass(conn, engine):
@@ -243,9 +243,9 @@ def test_opponent_joining_midway(conn, monkeypatch):
     run_next(conn, engine)
     assert get(conn, game_id)["status"] == "second"
     assert {r["color"] for r in mistakes(conn)} == {"white", "black"}
-    # Each user only counts puzzles from their own side.
-    assert store.list_games(conn, USER_A, 50, 0)["puzzles"] == 2
-    assert store.list_games(conn, USER_B, 50, 0)["puzzles"] == 1
+    # Each user only sees counts for their own side.
+    assert store.list_games(conn, USER_A, 50, 0)["games"][0]["blunders"] == 2
+    assert store.list_games(conn, USER_B, 50, 0)["games"][0]["blunders"] == 1
 
 
 def test_lost_claim_in_second_pass(conn):

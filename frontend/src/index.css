@@ -1,34 +1,55 @@
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
+/* Tokens from STYLES.md. Components never use raw colors. */
 :root {
-  --text: #2b2f2c;
-  --muted: #646b66;
-  --bg: #f7f8f6;
-  --panel: #fff;
-  --border: #d5dad6;
-  --accent: #2f6b4a;
-  --on-accent: #fff;
-  --good: #22693f;
-  --bad: #a8322a;
+  --radius: 0.5rem;
+  --background: #161b26;
+  --foreground: #e9edf5;
+  --card: #1e2533;
+  --card-foreground: #e9edf5;
+  --popover: #2a3447;
+  --popover-foreground: #e9edf5;
+  --primary: #8fb4ff;
+  --primary-foreground: #10203f;
+  --secondary: #2a3447;
+  --secondary-foreground: #e9edf5;
+  --muted: #2a3447;
+  --muted-foreground: #a3aec2;
+  --accent: #2a3447;
+  --accent-foreground: #e9edf5;
+  --destructive: #ff7b7b;
+  --border: #2f3a4e;
+  --input: #6b7a96;
+  --ring: #8fb4ff;
 
-  font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
+  --blunder: #ff7b7b;
+  --mistake: #ff9f5a;
+  --inaccuracy: #f2cf5b;
+  --best: #5ccba0;
+  --board-light: #f2e2c4;
+  --board-dark: #c49a6c;
+  --board-highlight: #e8c23c90;
+  --board-ink: #0d111a;
+
+  /* Square overlays, layered as images so they can be combined */
+  --last-move: linear-gradient(var(--board-highlight), var(--board-highlight));
+  --selected-square: linear-gradient(
+    color-mix(in srgb, var(--primary) 60%, transparent),
+    color-mix(in srgb, var(--primary) 60%, transparent)
+  );
+  --legal-square: radial-gradient(
+    color-mix(in srgb, var(--board-ink) 40%, transparent) 20%,
+    transparent 22%
+  );
+
+  color-scheme: dark;
+  font: 400 15px/22px 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  background: var(--background);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #e4e8e5;
-    --muted: #9ca59f;
-    --bg: #161917;
-    --panel: #1f2321;
-    --border: #39403b;
-    --accent: #7cc49b;
-    --on-accent: #102017;
-    --good: #7fcf9f;
-    --bad: #f0948b;
-  }
-}
-
-body {
+* {
+  box-sizing: border-box;
   margin: 0;
 }

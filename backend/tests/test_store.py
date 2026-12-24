@@ -47,7 +47,46 @@ def test_second_user_shares_game(conn, status, color, expected):
 def test_users_only_see_their_games(conn):
     store.save_game(conn, USER_A, chesscom.to_game(samples.chesscom(), "me"), "white")
     assert store.list_games(conn, USER_A, 50, 0)["total"] == 1
-    assert store.list_games(conn, USER_B, 50, 0) == {"total": 0, "puzzles": 0, "games": []}
+    assert store.list_games(conn, USER_B, 50, 0) == {
+        "all_games": 0, "total": 0, "time_classes": [], "games": [],
+    }
+
+
+def test_game_filters(conn, monkeypatch):
+    def add(number, color, winner, time_class, user=USER_A):
+        data = samples.chesscom(
+            url=f"https://www.chess.com/game/live/{number}", time_class=time_class,
+            end_time=1_700_000_000 + number,
+        )
+        game = chesscom.to_game(data, "me")
+        game.result = winner
+        store.save_game(conn, user, game, color)
+
+    add(1, "white", "white", "blitz")  # won
+    add(2, "black", "white", "blitz")  # lost
+    add(3, "black", "black", "rapid")  # won
+    add(4, "white", "draw", "rapid")
+    add(5, "white", "white", "bullet", USER_B)
+    conn.execute("update public.moves set label = 'inaccuracy' where color = 'white'")
+    client = TestClient(main.app)
+
+    def found(**filters):
+        page = client.get("/api/games", params=filters).json()
+        assert page["all_games"] == 4 and sorted(page["time_classes"]) == ["blitz", "rapid"]
+        return page["total"], [int(g["url"].rsplit("/", 1)[1]) for g in page["games"]]
+
+    assert found() == (4, [4, 3, 2, 1])
+    assert found(time_class="blitz") == (2, [2, 1])
+    assert found(result="won") == (2, [3, 1])
+    assert found(result="lost") == (1, [2])
+    assert found(result="draw") == (1, [4])
+    assert found(time_class="rapid", result="won") == (1, [3])
+    assert found(time_class="bullet") == (0, [])
+    assert found(result="won", limit=1, offset=1) == (2, [1])
+    games = client.get("/api/games").json()["games"]
+    assert [g["inaccuracies"] for g in games] == [2, 0, 0, 2]  # only the user's own
+    assert client.get("/api/games", params={"result": "nope"}).status_code == 422
+    assert client.get("/api/games", params={"time_class": "nope"}).status_code == 422
 
 
 def run(client, **changes):

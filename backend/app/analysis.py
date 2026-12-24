@@ -12,6 +12,7 @@ import chess.engine
 from .evaluation import accuracy_win, game_accuracy, label_for, move_phases, white_win
 
 LINE_PLIES = 6  # 3 moves per side
+ENGINE_OPTIONS = {"Threads": 1, "Hash": 128}
 
 
 @dataclass
@@ -23,7 +24,7 @@ class Evaluation:
 
 def open_engine(path: str) -> chess.engine.SimpleEngine:
     engine = chess.engine.SimpleEngine.popen_uci(path, setpgrp=True)  # Ctrl-C must not reach Stockfish
-    engine.configure({"Threads": 1, "Hash": 128})
+    engine.configure(ENGINE_OPTIONS)
     return engine
 
 
@@ -112,11 +113,23 @@ def analyze_game(
 # --- Pass 2 ---
 
 
-def _scored(score: chess.engine.Score, board: chess.Board, mover: chess.Color) -> dict:
-    """An eval from White's side, plus the win % from the mover's side."""
-    cp, mate = score.score(), score.mate()
-    win = white_win(cp, mate, board.turn == chess.WHITE)
-    return {"cp": cp, "mate": mate, "win": round(win if mover == chess.WHITE else 100 - win, 2)}
+def score_values(
+    cp: int | None, mate: int | None, turn: chess.Color, side: chess.Color
+) -> dict:
+    """An eval from White's side, plus the win % from the given side."""
+    win = white_win(cp, mate, turn == chess.WHITE)
+    return {"cp": cp, "mate": mate, "win": round(win if side == chess.WHITE else 100 - win, 2)}
+
+
+def _scored(info: dict, board: chess.Board, side: chess.Color) -> dict:
+    score = info["score"].white()
+    return score_values(score.score(), score.mate(), board.turn, side)
+
+
+def line_from(info: dict, board: chess.Board, side: chess.Color) -> dict:
+    """One engine line as we store and send it, with moves as UCI."""
+    line = [move.uci() for move in info["pv"][:LINE_PLIES]]
+    return {"move": line[0], **_scored(info, board, side), "line": line}
 
 
 def _search(
@@ -129,14 +142,9 @@ def _search(
         for info in search:
             exact = "score" in info and "lowerbound" not in info and "upperbound" not in info
             if exact and "depth" in info and info.get("multipv", 1) == 1:
-                by_depth[str(info["depth"])] = _scored(info["score"].white(), board, mover)
+                by_depth[str(info["depth"])] = _scored(info, board, mover)
         found = [info for info in search.multipv if info.get("pv") and "score" in info]
-    lines = []
-    for info in found:
-        line = [move.uci() for move in info["pv"][:LINE_PLIES]]
-        lines.append(
-            {"move": line[0], **_scored(info["score"].white(), board, mover), "line": line}
-        )
+    lines = [line_from(info, board, mover) for info in found]
     return lines, by_depth
 
 

@@ -145,26 +145,114 @@ def analysis_progress(conn: Connection, user_id: UUID) -> dict:
     ).fetchone()
 
 
-def list_games(conn: Connection, user_id: UUID, limit: int, offset: int) -> dict:
-    total = conn.execute(
-        "select count(*) as total from public.user_games where user_id = %s", (user_id,)
-    ).fetchone()["total"]
-    games = conn.execute(
+# From the user's side, so it depends on the color they played.
+OUTCOME = """case when g.result = 'draw' then 'draw'
+  when g.result = ug.color then 'won' else 'lost' end"""
+
+GAMES_PAGE = f"""
+select g.id, g.source, g.url, g.white, g.black, g.white_rating, g.black_rating, g.result,
+  g.ended, g.date_played, g.base_time, g.increment, g.time_class, g.rated, g.opening_code,
+  g.opening_name, g.ply_count, g.status, g.white_accuracy, g.black_accuracy, ug.color,
+  mine.blunders, mine.mistakes, mine.inaccuracies
+from public.user_games ug
+join public.games g on g.id = ug.game_id
+cross join lateral (
+  select count(*) filter (where m.label = 'blunder') as blunders,
+    count(*) filter (where m.label = 'mistake') as mistakes,
+    count(*) filter (where m.label = 'inaccuracy') as inaccuracies
+  from public.moves m where m.game_id = g.id and m.color = ug.color
+) mine
+where ug.user_id = %(user_id)s
+  and (%(time_class)s::text is null or g.time_class = %(time_class)s)
+  and (%(outcome)s::text is null or {OUTCOME} = %(outcome)s)
+order by g.date_played desc nulls last, g.id desc
+limit %(limit)s offset %(offset)s
+"""
+
+GAMES_TOTALS = f"""
+select count(*) as all_games,
+  count(*) filter (
+    where (%(time_class)s::text is null or g.time_class = %(time_class)s)
+      and (%(outcome)s::text is null or {OUTCOME} = %(outcome)s)) as total,
+  coalesce(array_agg(distinct g.time_class) filter (where g.time_class is not null), '{{}}')
+    as time_classes
+from public.user_games ug join public.games g on g.id = ug.game_id
+where ug.user_id = %(user_id)s
+"""
+
+
+def list_games(
+    conn: Connection,
+    user_id: UUID,
+    limit: int,
+    offset: int,
+    time_class: str | None = None,
+    outcome: str | None = None,
+) -> dict:
+    """One page of games. `total` counts the ones that match the filters, while
+    `all_games` and `time_classes` cover everything the user has."""
+    values = {
+        "user_id": user_id,
+        "limit": limit,
+        "offset": offset,
+        "time_class": time_class,
+        "outcome": outcome,
+    }
+    totals = conn.execute(GAMES_TOTALS, values).fetchone()
+    return {**totals, "games": conn.execute(GAMES_PAGE, values).fetchall()}
+
+
+def get_game(conn: Connection, user_id: UUID, game_id: int) -> dict | None:
+    """One game with its moves. Better moves are only included for the user's own side."""
+    game = conn.execute(
         "select g.id, g.source, g.url, g.white, g.black, g.white_rating, g.black_rating,"
         " g.result, g.ended, g.date_played, g.base_time, g.increment, g.time_class, g.rated,"
-        " g.opening_code, g.opening_name, g.ply_count, g.status, g.white_accuracy, g.black_accuracy, ug.color,"
-        " (select count(*) from public.mistakes mi join public.moves m on m.id = mi.move_id"
-        "  where mi.game_id = g.id and mi.is_puzzle and m.color = ug.color) as puzzles"
+        " g.opening_code, g.opening_name, g.status, g.error, g.white_accuracy,"
+        " g.black_accuracy, ug.color"
         " from public.user_games ug join public.games g on g.id = ug.game_id"
-        " where ug.user_id = %s order by g.date_played desc nulls last, g.id desc"
-        " limit %s offset %s",
-        (user_id, limit, offset),
+        " where ug.user_id = %s and g.id = %s",
+        (user_id, game_id),
+    ).fetchone()
+    if game is None:
+        return None
+    game["moves"] = conn.execute(
+        "select m.ply, m.color, m.san, m.uci, m.clock_seconds, m.time_spent, m.cp_before,"
+        " m.mate_before, m.cp_after, m.mate_after, m.best_move, m.win_before, m.win_after,"
+        " m.win_lost, m.label, m.phase, mi.top_moves, mi.punishing_line"
+        " from public.moves m"
+        " left join public.mistakes mi on mi.move_id = m.id and m.color = %s"
+        " where m.game_id = %s order by m.ply",
+        (game["color"], game_id),
     ).fetchall()
-    puzzles = conn.execute(
-        "select count(*) as total from public.user_games ug"
-        " join public.mistakes mi on mi.game_id = ug.game_id"
-        " join public.moves m on m.id = mi.move_id and m.color = ug.color"
-        " where ug.user_id = %s and mi.is_puzzle",
-        (user_id,),
-    ).fetchone()["total"]
-    return {"total": total, "puzzles": puzzles, "games": games}
+    return game
+
+
+def raise_priority(conn: Connection, user_id: UUID, game_id: int) -> None:
+    """Moves an unfinished game to the front of the worker's queue."""
+    conn.execute(
+        "update public.games g set priority = 1 + (select max(priority) from public.games"
+        "   where status in ('pending', 'first'))"
+        " where g.id = %s and g.status in ('pending', 'first') and exists ("
+        "   select 1 from public.user_games ug where ug.game_id = g.id and ug.user_id = %s)",
+        (game_id, user_id),
+    )
+
+
+def get_mistake(conn: Connection, user_id: UUID, game_id: int, ply: int) -> dict | None:
+    """One of the user's own checked mistakes, with the moves that led to it."""
+    mistake = conn.execute(
+        "select m.uci, m.color, m.label, m.cp_after, m.mate_after, m.win_after,"
+        " mi.top_moves, mi.punishing_line"
+        " from public.user_games ug"
+        " join public.moves m on m.game_id = ug.game_id and m.color = ug.color"
+        " join public.mistakes mi on mi.move_id = m.id"
+        " where ug.user_id = %s and ug.game_id = %s and m.ply = %s and m.label <> 'good'",
+        (user_id, game_id, ply),
+    ).fetchone()
+    if mistake is None:
+        return None
+    before = conn.execute(
+        "select uci from public.moves where game_id = %s and ply < %s order by ply",
+        (game_id, ply),
+    )
+    return {**mistake, "moves_before": [row["uci"] for row in before]}

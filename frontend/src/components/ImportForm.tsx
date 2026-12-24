@@ -10,7 +10,13 @@ const SITES: { value: Site; label: string }[] = [
 ]
 const TIME_CLASSES: TimeClass[] = ['bullet', 'blitz', 'rapid', 'classical', 'daily']
 
-export function ImportForm({ onImported }: { onImported: () => void }) {
+export function ImportForm({
+  onImported,
+  onProgress,
+}: {
+  onImported: () => void
+  onProgress: (message: string) => void
+}) {
   const [accounts, setAccounts] = useState<Account[]>([])
   const [site, setSite] = useState<Site>('chess.com')
   const [username, setUsername] = useState('')
@@ -44,6 +50,7 @@ export function ImportForm({ onImported }: { onImported: () => void }) {
     }
     setError('')
     setRunning(true)
+    onProgress('Importing games')
     try {
       await importGames(
         {
@@ -57,6 +64,7 @@ export function ImportForm({ onImported }: { onImported: () => void }) {
         },
         (update) => {
           setEvent(update)
+          onProgress(`Importing games: ${summarize(update)}`)
           if (update.type === 'error') setError(update.message ?? 'The import failed.')
         },
       )
@@ -64,6 +72,7 @@ export function ImportForm({ onImported }: { onImported: () => void }) {
       setError(messageOf(problem))
     } finally {
       setRunning(false)
+      onProgress('')
       onImported()
       getAccounts().then(setAccounts, () => {})
     }
@@ -164,7 +173,7 @@ export function ImportForm({ onImported }: { onImported: () => void }) {
           </div>
         </div>
 
-        <button className="primary" type="submit">
+        <button className="go" type="submit">
           {running ? 'Importing…' : 'Import games'}
         </button>
       </fieldset>

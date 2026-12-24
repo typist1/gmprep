@@ -7,7 +7,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 ## v1 features
 1. **Import:** by username, date range or number of games, and time class (bullet/blitz/rapid). Also paste a PGN.
 2. **Batch analysis:** runs in the background with a progress bar. Never analyzes the same game twice.
-3. **Game review (like Lichess):** step through moves with an eval bar, eval graph, labels, best moves and clocks. Each of my mistakes shows the punishing line and the top 2 moves with their lines. Users can try their own moves with live Stockfish.
+3. **Game review (like Lichess):** step through moves with an eval bar, eval graph, labels, best moves and clocks. Each of my mistakes shows the punishing line and the top 2 moves with their lines, hidden until I click. Users can try their own moves with live Stockfish.
 4. **Puzzles:** show the position before my mistake plus the opponent's last move, and I find a better move.
 
 **Not in v1 (don't build yet):** opening explorer, weakness dashboard, obvious vs. subtle labels, login page, hosting. The schema already saves the data these need.
@@ -22,7 +22,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - **Backend** (in `backend/`): `.venv/bin/uvicorn app.main:app --reload`. New setup: copy `.env.example` to `.env` and `pip install -r requirements.txt`.
 - **Worker** (in `backend/`): `.venv/bin/python -m app.worker`. Needs Stockfish (`brew install stockfish`). Ctrl-C is safe: it continues where it stopped.
 - **Frontend** (in `frontend/`): `npm run dev`. It proxies `/api` to port 8000.
-- **Tests** (in `backend/`): `.venv/bin/python -m pytest`. Database tests use a throwaway local Postgres, never Supabase.
+- **Tests**: `npm test` in `frontend/`, and `.venv/bin/python -m pytest` in `backend/`. Database tests use a throwaway local Postgres, never Supabase.
 
 ## Import rules
 - Chess.com's API returns whole months and rate-limits parallel requests. Fetch one month at a time and filter by date and type ourselves. Lichess can filter for us.
@@ -60,6 +60,28 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Hide the label, eval and original move until they answer. Point it out if they repeat their original mistake.
 - A miss sets the interval to 1 day and the streak to 0. Correct answers go to 3, 7, then 21 days.
 - No `puzzle_progress` row means it's a new puzzle.
+- Puzzles are endless: a random due one first, then a random new one.
+- I can keep trying after a miss, but only the first try while a puzzle is new or due changes the schedule. "Show answer" counts as a miss. `puzzles.record()` decides this, never the page.
+- Every move tried goes in `attempts`. "Show answer" has no move, so it only updates `puzzle_progress`.
+- `next_due` is in the user's own calendar days. The page sends its date as `today`.
+- Before an answer, only send the fields in `puzzles.QUESTION`.
+- The review and puzzles share `judging.py`.
+
+## Frontend style
+- Read `gmPrep-design/STYLES.md` before any frontend work. `gmPrep-design/design/` has a picture and the HTML of each page.
+- Importing stays a popup, not the page in `import.png`.
+- In a review, going to one of my mistakes opens it like a puzzle: the position before it, where I play a better move and can retry. The answer stays hidden until I find it or ask. Stepping with the arrow keys just shows the game.
+- A try is judged like a puzzle answer. Stockfish stops early if the move is 25+ win % points behind at depth 12.
+- Those tries aren't saved. Only the puzzle page uses `attempts`.
+- The eval graph has dots for all my inaccuracies, mistakes and blunders, and lines where the middlegame and endgame start.
+- Other moves show a green arrow when Stockfish preferred something else.
+- Describe moves in plain words ("a big blunder", "You went from winning to about even"), never with win percentages. The wording is in `review/words.ts`.
+- Its tokens are in `src/index.css` and used from plain CSS in `src/App.css`. Tailwind and shadcn aren't installed.
+
+## Review page
+- Live Stockfish runs in the backend (`app/live.py`), one position at a time. A newer request stops the older one.
+- `cp`, `mate` and `win` from `/api/evaluate` are all from White's side.
+- Tried moves live in a tree in the browser (`review/tree.ts`) and are never saved.
 
 ## Data rules
 - `cp` and `mate` are from White's side. Only one is ever set.

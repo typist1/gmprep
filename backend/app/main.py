@@ -1,23 +1,38 @@
 import json
 import logging
 from collections import Counter
-from collections.abc import Iterator
-from typing import Literal
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
+from datetime import date, datetime, timedelta, timezone
+from typing import Annotated, Literal
 from uuid import UUID
 
+import chess
 import psycopg
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
-from . import chesscom, lichess, store
+from . import chesscom, lichess, puzzles, store
 from .config import ConfigError, current_user_id
 from .db import connect
+from .judging import judge_move
+from .live import LiveEngine
 from .parse import ParsedGame, SkipGame, parse_pasted, split_pgn
 from .sites import Filters, ImportFailed, Notice, PlayerFound, Skipped, check_username
 
 log = logging.getLogger("uvicorn.error")
-app = FastAPI(title="gmPrep")
+live = LiveEngine()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    yield
+    await live.close()
+
+
+app = FastAPI(title="gmPrep", lifespan=lifespan)
 
 FETCHERS = {"chess.com": chesscom.fetch_games, "lichess": lichess.fetch_games}
 DATABASE_DOWN = "Could not use the database. Check DATABASE_URL and password in backend/.env."
@@ -185,9 +200,14 @@ def import_pgn(body: PgnImport):
 
 
 @app.get("/api/games")
-def games(limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0)):
+def games(
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    time_class: TimeClass | None = None,
+    result: Literal["won", "lost", "draw"] | None = None,
+):
     with connect() as conn:
-        return store.list_games(conn, current_user_id(), limit, offset)
+        return store.list_games(conn, current_user_id(), limit, offset, time_class, result)
 
 
 @app.get("/api/accounts")
@@ -200,3 +220,148 @@ def accounts():
 def analysis():
     with connect() as conn:
         return store.analysis_progress(conn, current_user_id())
+
+
+@app.get("/api/games/{game_id}")
+def game(game_id: int):
+    with connect() as conn:
+        found = store.get_game(conn, current_user_id(), game_id)
+    if found is None:
+        raise HTTPException(404, "Game not found.")
+    return found
+
+
+@app.post("/api/games/{game_id}/prioritize", status_code=204)
+def prioritize(game_id: int):
+    with connect() as conn:
+        store.raise_priority(conn, current_user_id(), game_id)
+
+
+UciMove = Annotated[str, Field(pattern="^[a-h][1-8][a-h][1-8][qrbn]?$")]
+
+
+class TriedMove(BaseModel):
+    move: UciMove
+
+
+@app.post("/api/games/{game_id}/mistakes/{ply}/try")
+async def try_move(game_id: int, ply: int, body: TriedMove):
+    """Judges a move played instead of a mistake. Nothing is saved."""
+
+    def load():
+        with connect() as conn:
+            return store.get_mistake(conn, current_user_id(), game_id, ply)
+
+    mistake = await run_in_threadpool(load)
+    if mistake is None:
+        raise HTTPException(404, "There is no checked mistake here.")
+    return await judge_move(live, mistake, body.move)
+
+
+class Position(BaseModel):
+    """Every move from the start of the game, so repetitions count."""
+
+    moves: list[UciMove] = Field(max_length=1000)
+
+
+async def run_live(board: chess.Board) -> AsyncIterator[str]:
+    try:
+        async for result in live.evaluate(board):
+            yield json.dumps(result) + "\n"
+    except ConfigError as error:
+        yield json.dumps({"error": str(error)}) + "\n"
+    except Exception as error:
+        log.error("Live analysis failed", exc_info=error)
+        yield json.dumps({"error": "Stockfish stopped working. Try again."}) + "\n"
+
+
+@app.post("/api/evaluate")
+async def evaluate_position(body: Position):
+    board = chess.Board()
+    try:
+        for uci in body.moves:
+            board.push_uci(uci)
+    except ValueError:
+        raise HTTPException(422, "That move isn't legal.") from None
+    return StreamingResponse(run_live(board), media_type="application/x-ndjson")
+
+
+def check_today(today: date) -> date:
+    """The user's date can only be a day away from UTC. Anything else would break
+    their schedule."""
+    if abs(today - datetime.now(timezone.utc).date()) > timedelta(days=1):
+        raise HTTPException(422, "Your computer's date looks wrong. Fix it and try again.")
+    return today
+
+
+def load_puzzle(conn: psycopg.Connection, puzzle_id: int) -> dict:
+    puzzle = puzzles.load(conn, current_user_id(), puzzle_id)
+    if puzzle is None:
+        raise HTTPException(404, "Puzzle not found.")
+    return puzzle
+
+
+@app.get("/api/puzzles/next")
+def next_puzzle(today: date):
+    check_today(today)
+    with connect() as conn:
+        picked = puzzles.pick(conn, current_user_id(), today)
+        puzzle_id = picked.pop("id")
+        puzzle = puzzles.question(load_puzzle(conn, puzzle_id)) if puzzle_id else None
+    return {**picked, "puzzle": puzzle}
+
+
+@app.get("/api/puzzles/{puzzle_id}")
+def puzzle(puzzle_id: int):
+    with connect() as conn:
+        return puzzles.question(load_puzzle(conn, puzzle_id))
+
+
+class PuzzleReveal(BaseModel):
+    today: date
+
+
+class PuzzleTry(PuzzleReveal):
+    move: UciMove
+    seconds: float | None = Field(None, ge=0)
+
+
+@app.post("/api/puzzles/{puzzle_id}/try")
+async def try_puzzle(puzzle_id: int, body: PuzzleTry):
+    """Judges a move and saves the try. The answer is only sent if the move was right."""
+    today = check_today(body.today)
+
+    def load():
+        with connect() as conn:
+            found = load_puzzle(conn, puzzle_id)
+            return {**found, "moves_before": puzzles.moves_before(conn, found)}
+
+    found = await run_in_threadpool(load)
+    judgement = await judge_move(live, found, body.move)
+    correct = judgement["correct"]
+    win = judgement["win"] if found["color"] == "white" else 100 - judgement["win"]
+
+    def save():
+        with connect() as conn:
+            return puzzles.save_try(
+                conn, current_user_id(), puzzle_id, body.move, win, correct, body.seconds, today
+            )
+
+    next_due = await run_in_threadpool(save)
+    if not correct:
+        judgement["reply"] = judgement["reply"][:1]  # the best move can turn up later in it
+    return {
+        "judgement": judgement,
+        "next_due": next_due,
+        "answer": puzzles.answer(found) if correct else None,
+    }
+
+
+@app.post("/api/puzzles/{puzzle_id}/reveal")
+def reveal_puzzle(puzzle_id: int, body: PuzzleReveal):
+    """Gives the answer. Counts as a miss if the user hadn't answered yet."""
+    today = check_today(body.today)
+    with connect() as conn:
+        found = load_puzzle(conn, puzzle_id)
+        next_due = puzzles.record(conn, current_user_id(), puzzle_id, False, today)
+    return {"next_due": next_due, "answer": puzzles.answer(found)}

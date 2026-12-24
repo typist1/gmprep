@@ -30,8 +30,61 @@ export interface Game {
   status: 'pending' | 'first' | 'second' | 'failed'
   white_accuracy: number | null
   black_accuracy: number | null
-  puzzles: number
+  /** The user's own. */
+  blunders: number
+  mistakes: number
+  inaccuracies: number
   color: Color
+}
+
+export type Phase = 'opening' | 'middlegame' | 'endgame'
+
+export type Label = 'good' | 'inaccuracy' | 'mistake' | 'blunder'
+
+/** An engine line. cp and mate are from White's side, and moves are UCI. */
+export interface EngineLine {
+  move: string
+  cp: number | null
+  mate: number | null
+  win: number
+  line: string[]
+}
+
+/** cp and mate are from White's side. The win values are from the mover's side. */
+export interface ReviewMove {
+  ply: number
+  color: Color
+  san: string
+  uci: string
+  clock_seconds: number | null
+  time_spent: number | null
+  cp_before: number | null
+  mate_before: number | null
+  cp_after: number | null
+  mate_after: number | null
+  best_move: string | null
+  win_before: number | null
+  win_after: number | null
+  win_lost: number | null
+  label: Label | null
+  phase: Phase | null
+  /** Only for the user's own mistakes, once pass 2 has checked them. */
+  top_moves: EngineLine[] | null
+  punishing_line: string[] | null
+}
+
+export interface ReviewGame extends Omit<Game, 'blunders' | 'mistakes' | 'ply_count'> {
+  error: string | null
+  moves: ReviewMove[]
+}
+
+/** Everything here is from White's side. Depth 0 means the game is over. */
+export interface LiveEval {
+  depth: number
+  cp: number | null
+  mate: number | null
+  win: number
+  lines: EngineLine[]
 }
 
 export interface AnalysisProgress {
@@ -95,7 +148,7 @@ async function errorMessage(response: Response): Promise<string> {
   return UNREACHABLE
 }
 
-async function request(path: string, body?: unknown): Promise<Response> {
+async function request(path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   let response: Response
   try {
     response = await fetch(
@@ -106,6 +159,7 @@ async function request(path: string, body?: unknown): Promise<Response> {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
+            signal,
           },
     )
   } catch {
@@ -119,15 +173,47 @@ export async function getAccounts(): Promise<Account[]> {
   return (await request('/api/accounts')).json()
 }
 
+export interface GameFilters {
+  timeClass: TimeClass | null
+  result: 'won' | 'lost' | 'draw' | null
+}
+
+export interface GamePage {
+  /** Games that match the filters. */
+  total: number
+  /** Everything the user has, whatever the filters are. */
+  all_games: number
+  time_classes: TimeClass[]
+  games: Game[]
+}
+
 export async function getGames(
+  filters: GameFilters,
   offset: number,
   limit = 50,
-): Promise<{ total: number; puzzles: number; games: Game[] }> {
-  return (await request(`/api/games?limit=${limit}&offset=${offset}`)).json()
+): Promise<GamePage> {
+  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+  if (filters.timeClass) query.set('time_class', filters.timeClass)
+  if (filters.result) query.set('result', filters.result)
+  return (await request(`/api/games?${query}`)).json()
 }
 
 export async function getAnalysis(): Promise<AnalysisProgress> {
   return (await request('/api/analysis')).json()
+}
+
+/** Calls onItem for every line of a streamed response, as it arrives. */
+async function readLines<T>(response: Response, onItem: (item: T) => void): Promise<void> {
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return
+    buffer += value
+    const lines = buffer.split('\n')
+    buffer = lines.pop()!
+    for (const line of lines) onItem(JSON.parse(line) as T)
+  }
 }
 
 /** Calls onEvent for every progress line. The last one is `done` or `error`. */
@@ -136,28 +222,121 @@ export async function importGames(
   onEvent: (event: ImportEvent) => void,
 ): Promise<void> {
   const response = await request('/api/import', body)
-  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
-  let buffer = ''
   let finished = false
   try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      buffer += value
-      const lines = buffer.split('\n')
-      buffer = lines.pop()!
-      for (const line of lines) {
-        const event = JSON.parse(line) as ImportEvent
-        finished = event.type === 'done' || event.type === 'error'
-        onEvent(event)
-      }
-    }
+    await readLines<ImportEvent>(response, (event) => {
+      finished = event.type === 'done' || event.type === 'error'
+      onEvent(event)
+    })
   } catch {
     finished = false
   }
   if (!finished) {
-    throw new Error('The import was cut off. Games saved so far are kept. Import again to continue.')
+    throw new Error('The import was cut off. Your games so far are saved. Import again to continue.')
   }
+}
+
+export async function getGame(id: number): Promise<ReviewGame> {
+  return (await request(`/api/games/${id}`)).json()
+}
+
+export async function prioritizeGame(id: number): Promise<void> {
+  await request(`/api/games/${id}/prioritize`, {})
+}
+
+/** How a move tried instead of a mistake compares. cp, mate and win are from White's side. */
+export interface Judgement {
+  correct: boolean
+  is_best: boolean
+  is_original: boolean
+  label: Label | null
+  cp: number | null
+  mate: number | null
+  win: number
+  /** What the opponent answers, and how it goes on. */
+  reply: string[]
+}
+
+export async function tryMove(gameId: number, ply: number, move: string): Promise<Judgement> {
+  return (await request(`/api/games/${gameId}/mistakes/${ply}/try`, { move })).json()
+}
+
+/** A position to solve. Holds nothing that gives the answer away. */
+export interface Puzzle {
+  id: number
+  white: string | null
+  black: string | null
+  white_rating: number | null
+  black_rating: number | null
+  time_class: TimeClass | null
+  date_played: string | null
+  color: Color
+  fen_before: string
+  /** The opponent's move just before. */
+  last_move: string | null
+  time_left: number | null
+  time_spent: number | null
+}
+
+export interface NextPuzzle {
+  /** Null when nothing is due or new. */
+  puzzle: Puzzle | null
+  /** All of the user's puzzles, done or not. */
+  total: number
+  due: number
+  fresh: number
+  /** When the next one comes back, as YYYY-MM-DD. */
+  next_due: string | null
+}
+
+export interface PuzzleAnswer {
+  game_id: number
+  move: ReviewMove
+}
+
+export interface PuzzleResult {
+  judgement: Judgement
+  next_due: string
+  /** Only sent once the user found a good move. */
+  answer: PuzzleAnswer | null
+}
+
+/** `today` is the user's own date, so puzzles come back in their morning. */
+export async function getNextPuzzle(today: string): Promise<NextPuzzle> {
+  return (await request(`/api/puzzles/next?today=${today}`)).json()
+}
+
+export async function getPuzzle(id: number): Promise<Puzzle> {
+  return (await request(`/api/puzzles/${id}`)).json()
+}
+
+export async function tryPuzzle(
+  id: number,
+  move: string,
+  seconds: number,
+  today: string,
+): Promise<PuzzleResult> {
+  return (await request(`/api/puzzles/${id}/try`, { move, seconds, today })).json()
+}
+
+export async function revealPuzzle(
+  id: number,
+  today: string,
+): Promise<{ next_due: string; answer: PuzzleAnswer }> {
+  return (await request(`/api/puzzles/${id}/reveal`, { today })).json()
+}
+
+/** Runs live Stockfish until it is deep enough or the signal aborts. */
+export async function evaluate(
+  moves: string[],
+  signal: AbortSignal,
+  onResult: (result: LiveEval) => void,
+): Promise<void> {
+  const response = await request('/api/evaluate', { moves }, signal)
+  await readLines<LiveEval | { error: string }>(response, (item) => {
+    if ('error' in item) throw new Error(item.error)
+    onResult(item)
+  })
 }
 
 export async function previewPgn(pgn: string): Promise<PgnPreview[]> {

@@ -85,14 +85,14 @@ export function PgnImport({ onImported }: { onImported: () => void }) {
           </label>
         </div>
         {!games?.length && (
-          <button className="primary" type="submit">
+          <button className="go" type="submit">
             {busy ? 'Reading…' : 'Find games'}
           </button>
         )}
 
         {!!games?.length && (
           <>
-            <h3>Which side did you play?</h3>
+            <h2>Which side did you play?</h2>
             <ul className="preview">
               {games.map((game, index) => (
                 <li key={index}>
@@ -124,7 +124,7 @@ export function PgnImport({ onImported }: { onImported: () => void }) {
               ))}
             </ul>
             <button
-              className="primary"
+              className="go"
               type="button"
               disabled={usable.length === 0 || missing > 0}
               onClick={save}
