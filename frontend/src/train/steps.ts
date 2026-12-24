@@ -28,6 +28,11 @@ export const STEPS: { [Key in Step['key']]: StepText<Extract<Step, { key: Key }>
       return `Tomorrow there are ${puzzles(tomorrow)}, ${due_tomorrow} of them from before.`
     },
   },
+  playout: {
+    title: () => 'Win a position you let slip',
+    note: () => 'Play it to the end against Stockfish. Can take 5 to 10 minutes',
+    to: () => `#/playout${IN_SESSION}`,
+  },
   review: {
     title: () => 'Review your newest lost game',
     note: ({ about: { game } }) => {
@@ -46,4 +51,5 @@ export const textOf = (step: Step) => STEPS[step.key] as StepText<Step>
 /** Ways to practice for as long as the user likes. */
 export const MODES = [
   { name: 'Puzzles', about: 'Every mistake from your games, one after another', to: '#/puzzles' },
+  { name: 'Play it out', about: "Win the winning positions you didn't, against Stockfish", to: '#/playout' },
 ]

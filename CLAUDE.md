@@ -102,6 +102,15 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Timestamps become the user's days with the `zone` the page sends, next to `today` (`shared.Day`).
 - `?session=1` at the end of an address means it was opened from the session. Keep it when changing the address.
 
+## Play it out
+- `#/playout`: a winning position from a game I didn't win, against full-strength Stockfish. Rules and reasons: `docs/features/playout.md`.
+- An exercise is a game, not a ply. The ply comes from the evals until it's tried, then `playout_progress.ply` keeps it.
+- The server decides when it's over and saves it in that same request (`ended_by_rule`, `ended_by_eval`). The page only shows it.
+- Use `is_repetition(3)` and `is_fifty_moves()`. python-chess's `can_claim` versions also say yes when only the next move would reach it.
+- `wins` and `turns` start with the starting position, then have one per move of mine.
+- No eval while playing. A retry from the middle is `practice` and is never saved.
+- Its session step replaces the lost game on those days (`training.fit`).
+
 ## Frontend style
 - Read `gmPrep-design/STYLES.md` before any frontend work. `gmPrep-design/design/` has a picture and the HTML of each page.
 - Importing stays a popup, not the page in `import.png`. It closes when an import by username starts, and the progress and result show on the Games page.

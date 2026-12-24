@@ -35,8 +35,10 @@ export type ReviewStep = StepOf<
   }
 >
 
+export type PlayoutStep = StepOf<'playout', object>
+
 /** One part of today's session. Each kind has its words in steps.ts. */
-export type Step = PuzzleStep | ReviewStep
+export type Step = PuzzleStep | PlayoutStep | ReviewStep
 
 export interface Training {
   steps: Step[]

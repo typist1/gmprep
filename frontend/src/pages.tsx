@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { InsightsPage } from './insights/InsightsPage'
 import { OpeningsPage } from './openings/OpeningsPage'
+import { PlayoutPage } from './playout/PlayoutPage'
 import { PuzzlePage } from './puzzles/PuzzlePage'
 import { TrainPage } from './train/TrainPage'
 import { RepertoirePage } from './repertoire/RepertoirePage'
@@ -24,6 +25,7 @@ interface Page {
 export const PAGES: Record<string, Page> = {
   train: { component: TrainPage, menu: 'Train' },
   puzzles: { component: PuzzlePage, menu: 'Train' },
+  playout: { component: PlayoutPage, menu: 'Train' },
   insights: { component: InsightsPage, menu: 'Insights' },
   openings: { component: OpeningsPage, menu: 'Openings' },
   repertoire: { component: RepertoirePage, menu: 'Openings' },

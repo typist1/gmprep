@@ -901,6 +901,15 @@ fieldset > .field:has(textarea),
   padding: 0;
 }
 
+.nav a.go {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.nav a.go:hover {
+  background: color-mix(in srgb, var(--primary), var(--foreground) 15%);
+}
+
 .nav .go,
 .nav .wide {
   flex: 1;

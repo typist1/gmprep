@@ -11,6 +11,7 @@ from . import (
     insights,
     openings,
     repertoire,
+    playout,
     syncing,
     training,
 )
@@ -29,6 +30,7 @@ ROUTERS = [
     openings.router,
     training.router,
     repertoire.router,
+    playout.router,
 ]
 
 
