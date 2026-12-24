@@ -37,13 +37,19 @@ export function placeFrom(hash: string): Place & { cut: boolean } {
   }
 }
 
-export function addressOf({ color, moves, type, days }: Place): string {
+/** The pages that walk through moves. They share one kind of address. */
+export type WalkPageName = 'openings' | 'repertoire'
+
+export function addressOf(
+  { color, moves, type, days }: Place,
+  page: WalkPageName = 'openings',
+): string {
   const query = new URLSearchParams()
   if (type) query.set('type', type)
   if (days) query.set('days', String(days))
   const search = query.toString()
   const line = moves.length ? `/${moves.join('-')}` : ''
-  return `#/openings/${color}${line}${search && `?${search}`}`
+  return `#/${page}/${color}${line}${search && `?${search}`}`
 }
 
 /** The day this many days ago, in the user's timezone. */

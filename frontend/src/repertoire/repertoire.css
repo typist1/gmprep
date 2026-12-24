@@ -1,0 +1,98 @@
+.openings .my-move {
+  margin-top: 16px;
+}
+
+.my-move > button,
+.my-move > p + p {
+  margin-top: 8px;
+}
+
+.my-move .line-move {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.my-move-row,
+.linked-row,
+.suggestion-top,
+.suggestion-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.my-move-row > p,
+.linked-row > .opening-row,
+.suggestion-top > .opening-row,
+.suggestion-line > .opening-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.linked-row > .newest {
+  font-size: 13px;
+}
+
+.openings .once {
+  margin-top: 8px;
+}
+
+.suggestion-line > .opening-row {
+  padding-left: 24px;
+}
+
+.suggestion-line > .opening-row > span {
+  font-weight: 400;
+}
+
+.opening-row.single {
+  align-items: center;
+}
+
+.opening-row.single > span {
+  grid-column: auto;
+  font-weight: 400;
+}
+
+.played.replies .played-row {
+  grid-template-columns: 1fr 48px 88px;
+}
+
+.pgn-tools {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pgn-tools .button {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.pgn-tools .button:hover {
+  background: color-mix(in srgb, var(--secondary), var(--foreground) 10%);
+}
+
+.pgn-tools + form {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 16px;
+}
+
+@media (max-width: 767px) {
+  .pgn-tools .button {
+    height: 44px;
+  }
+
+  .linked-row > .newest {
+    padding: 12px 0;
+  }
+}

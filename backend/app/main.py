@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from . import (
     insights,
     openings,
+    repertoire,
     syncing,
     training,
 )
@@ -27,6 +28,7 @@ ROUTERS = [
     insights.router,
     openings.router,
     training.router,
+    repertoire.router,
 ]
 
 

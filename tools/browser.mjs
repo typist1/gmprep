@@ -22,6 +22,8 @@ export async function open(address = process.env.DEMO, width = 1280, height = 86
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     '--no-first-run', '--mute-audio', `--window-size=${width},${height}`, 'about:blank',
   ])
+  // A script that crashes must not leave its Chrome running.
+  process.once('exit', () => chrome.kill())
   const port = await new Promise((done, fail) => {
     let text = ''
     chrome.stderr.on('data', (data) => {

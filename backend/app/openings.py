@@ -127,7 +127,7 @@ def load_games(
     return games
 
 
-def _visits(games: list[dict]) -> dict[str, list[tuple[dict, int]]]:
+def visits_to(games: list[dict]) -> dict[str, list[tuple[dict, int]]]:
     """Which games reached each position, and after how many plies. A game counts once."""
     visits = defaultdict(list)
     for game in games:
@@ -209,7 +209,7 @@ def _cost(move: dict) -> float:
     return (before - after) / 100 * (1 if move["color"] == "white" else -1)
 
 
-def _moves_from(visits: list[tuple[dict, int]]) -> list[dict]:
+def moves_from(visits: list[tuple[dict, int]]) -> list[dict]:
     """What was played here, most common first."""
     played = defaultdict(list)
     for game, at in visits:
@@ -249,7 +249,7 @@ def _position(visits: list[tuple[dict, int]]) -> dict:
         "puzzles": _puzzles(visits),
         "eval": value,
         "better": better and {name: better[name] for name in ("line", "cp", "mate")},
-        "moves": _moves_from(visits),
+        "moves": moves_from(visits),
         # Game ids, newest first, and how many plies each took to get here.
         "visits": [(game["id"], at) for game, at in visits],
     }
@@ -309,7 +309,7 @@ def summary(
     rows = []
     for color in ("white", "black"):
         mine = [game for game in games if game["color"] == color]
-        visits = _visits(mine)
+        visits = visits_to(mine)
         rows += [_opening(name, visits[at]) for name, at in _roots(visits, family_of).items()]
     return sorted(rows, key=_most_games)
 
@@ -353,7 +353,7 @@ def explore(
     `positions` has the ones 2 or more games reached, by their first four FEN fields.
     """
     games = load_games(conn, user_id, color, time_class, since, today)
-    visits = _visits(games)
+    visits = visits_to(games)
     positions = {key: _position(found) for key, found in visits.items() if len(found) > 1}
     if len(games) == 1:  # so a single game still shows its first move
         start = games[0]["moves"][0]["position"]

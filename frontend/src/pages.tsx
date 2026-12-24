@@ -3,6 +3,7 @@ import { InsightsPage } from './insights/InsightsPage'
 import { OpeningsPage } from './openings/OpeningsPage'
 import { PuzzlePage } from './puzzles/PuzzlePage'
 import { TrainPage } from './train/TrainPage'
+import { RepertoirePage } from './repertoire/RepertoirePage'
 
 /** The menu, in order. `to` is the page it opens. */
 export const MENU = [
@@ -25,4 +26,5 @@ export const PAGES: Record<string, Page> = {
   puzzles: { component: PuzzlePage, menu: 'Train' },
   insights: { component: InsightsPage, menu: 'Insights' },
   openings: { component: OpeningsPage, menu: 'Openings' },
+  repertoire: { component: RepertoirePage, menu: 'Openings' },
 }

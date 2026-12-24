@@ -1,7 +1,29 @@
+.openings .tabs {
+  display: flex;
+  gap: 24px;
+  margin-top: -8px;
+}
+
+.openings .tabs a {
+  color: var(--muted-foreground);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.openings .tabs a:hover,
+.openings .tabs [aria-current] {
+  color: var(--foreground);
+}
+
+.openings .tabs [aria-current] {
+  text-decoration: underline 2px var(--primary);
+  text-underline-offset: 8px;
+}
+
 .openings .picks {
   display: flex;
   gap: 8px;
-  margin: -8px 0 16px;
+  margin: 16px 0;
 }
 
 .openings .picks .switch {
@@ -165,8 +187,16 @@
     height: 44px;
   }
 
-  .openings .picks {
+  .openings .tabs {
     margin-top: 0;
+  }
+
+  .openings .tabs a {
+    padding: 8px 0;
+  }
+
+  .openings .picks {
+    margin-top: 8px;
   }
 
   .openings .details {

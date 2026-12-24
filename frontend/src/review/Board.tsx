@@ -10,7 +10,8 @@ const PIECE_NAMES = { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' } as const
 
 export interface BoardArrow {
   uci: string
-  color: 'best' | 'blunder'
+  /** `primary` is the user's own choice, not Stockfish's. */
+  color: 'best' | 'blunder' | 'primary'
 }
 
 interface Props {

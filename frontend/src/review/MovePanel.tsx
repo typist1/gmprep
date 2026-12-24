@@ -1,5 +1,6 @@
 import type { Color, Judgement, LiveEval, ReviewGame, ReviewMove } from '../api'
 import { outcome } from '../format'
+import { GameNote } from '../repertoire/GameNote'
 import { evalText } from './evals'
 import { Line } from './Line'
 import { LiveLines } from './LiveLines'
@@ -72,6 +73,7 @@ function Summary({ game }: { game: ReviewGame }) {
       </h1>
       <p className="muted">{game.opening_name ?? game.opening_code ?? 'Unknown opening'}</p>
       {accuracy !== null && <p className="muted">Your accuracy was {Math.round(accuracy)}%.</p>}
+      <GameNote id={game.id} />
       {game.status === 'pending' && <p className="muted">This game is still being analyzed.</p>}
       {game.status === 'failed' && (
         <p className="error">Analysis failed on this game. You can still step through it.</p>
