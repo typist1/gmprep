@@ -100,6 +100,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Say where it goes wrong, never why.
 - Only one section leads: the clear weakness with the most bad moves beyond its comparison. Sections overlap, so never add them up.
 - Never mix time classes in anything about clocks. `CLOCK_STEPS` and `THINK_STEPS` must agree with `PRACTICE`.
+- "Defending" shows no rates: with 20% left there is little to lose, so bad moves look rare there whatever I play. Reasons, and why there is no playing it out: `docs/features/defending.md`.
 - Never compare the user's bad moves with their opponents', whose moves only get pass 1. Comparing clocks is fine.
 
 ## Progress

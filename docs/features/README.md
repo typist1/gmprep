@@ -72,6 +72,7 @@ days, or take time from another step.
 | 13 | Is there a tactic? | `spotting.py` | `#/spot` | `20261225130000` |
 | 14 | Notes and saved lines | `notes.py` | review, puzzles, `#/notes` | `20261225140000` |
 | 15 | Finding a game | `store.py` | Games | none |
+| 16 | Defending | `insights.py`, `puzzles.py` | Insights, puzzles | none |
 
 A migration is only made if the feature has to store something new.
 

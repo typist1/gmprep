@@ -36,6 +36,7 @@ PRACTICE = {
     "chances": """exists (select 1 from public.moves p where p.game_id = g.id
   and p.ply = m.ply - 1 and p.label in ('mistake', 'blunder'))""",
     "ahead": "m.win_before >= 70",
+    "behind": "m.win_before <= 30",
     "opening": "m.phase = 'opening'",
     "middlegame": "m.phase = 'middlegame'",
     "endgame": "m.phase = 'endgame'",
