@@ -6,8 +6,17 @@
   align-items: baseline;
 }
 
-.train section + section {
+.train section + section,
+.train .session + section {
   margin-top: 48px;
+}
+
+.session {
+  transition: opacity 100ms;
+}
+
+.session.stale {
+  opacity: 0.5;
 }
 
 .train :is(ol, ul) {

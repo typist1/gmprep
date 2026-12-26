@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, ChevronRight } from 'lucide-react'
-import { messageOf } from '../format'
+import { messageOf, toDateInput } from '../format'
+import { useLast } from '../useLast'
 import { getTraining } from './api'
 import type { Step, Training } from './api'
 import { MODES, textOf } from './steps'
@@ -8,7 +9,13 @@ import './train.css'
 
 /** Today's session with its steps, and the ways to practice for longer. */
 export function TrainPage() {
-  const [training, setTraining] = useState<Training | null>(null)
+  // Yesterday's session says nothing about today.
+  const [last, setLast] = useLast<{ day: string; training: Training }>(
+    'train',
+    ({ day }) => day === toDateInput(new Date()),
+  )
+  const training = last?.training
+  const [fresh, setFresh] = useState(false)
   const [error, setError] = useState('')
   const [asked, setAsked] = useState(0)
 
@@ -17,7 +24,8 @@ export function TrainPage() {
     getTraining().then(
       (latest) => {
         if (!current) return
-        setTraining(latest)
+        setLast({ day: toDateInput(new Date()), training: latest })
+        setFresh(true)
         setError('')
       },
       (problem) => current && setError(messageOf(problem)),
@@ -25,7 +33,7 @@ export function TrainPage() {
     return () => {
       current = false
     }
-  }, [asked])
+  }, [asked, setLast])
 
   // A tab left open overnight would still show yesterday's session.
   useEffect(() => {
@@ -52,7 +60,9 @@ export function TrainPage() {
           </button>
         </div>
       ) : training ? (
-        <Session steps={training.steps} />
+        <div className={fresh ? 'session' : 'session stale'} aria-busy={!fresh}>
+          <Session steps={training.steps} />
+        </div>
       ) : (
         <div className="session-shape skeleton loading" aria-busy="true" aria-label="Loading today's session" />
       )}

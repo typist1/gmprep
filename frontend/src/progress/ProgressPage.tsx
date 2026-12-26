@@ -8,6 +8,7 @@ import { getProgress } from './api'
 import type { Measure, Practice, Progress, Rating } from './api'
 import { GroupChart } from './GroupChart'
 import { RatingChart } from './RatingChart'
+import { useLast } from '../useLast'
 import { dayName, daysText, per100 } from './scale'
 import { WeekBars } from './WeekBars'
 import './progress.css'
@@ -18,7 +19,11 @@ const kindFrom = (hash: string) => new URLSearchParams(hash.split('?')[1]).get('
 export function ProgressPage() {
   const [kind, setKind] = useState(() => kindFrom(location.hash))
   const [asked, setAsked] = useState(0)
-  const [data, setData] = useState<Progress | null>(null)
+  const [last, setLast] = useLast<{ asked: string; data: Progress }>(
+    'progress',
+    (before) => before.asked === kind,
+  )
+  const data = last?.data
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -27,7 +32,7 @@ export function ProgressPage() {
     getProgress(kind).then(
       (latest) => {
         if (!current) return
-        setData(latest)
+        setLast({ asked: kind, data: latest })
         setError('')
         setLoading(false)
       },
@@ -40,7 +45,7 @@ export function ProgressPage() {
     return () => {
       current = false
     }
-  }, [kind, asked])
+  }, [kind, asked, setLast])
 
   function choose(next: string) {
     history.replaceState(null, '', `#/progress?${new URLSearchParams({ kind: next })}`)

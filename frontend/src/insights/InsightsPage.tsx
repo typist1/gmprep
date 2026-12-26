@@ -3,6 +3,7 @@ import { messageOf, shortDate, toDateInput } from '../format'
 import { filterFrom, filterQuery, practiceLink } from '../puzzles/filter'
 import type { PuzzleFilter } from '../puzzles/filter'
 import { clockText } from '../review/evals'
+import { useLast } from '../useLast'
 import { getInsights } from './api'
 import type { Insights, OpeningCount, PracticeSet, Section, TacticCount } from './api'
 import { Bars } from './Bars'
@@ -34,7 +35,10 @@ export function InsightsPage() {
     return { ...(time_class && { time_class }), ...(color && { color }), ...(since && { since }) }
   })
   /** Remembers its filter, so the page can tell when it's out of date. */
-  const [loaded, setLoaded] = useState<{ data: Insights; filter: PuzzleFilter } | null>(null)
+  const [loaded, setLoaded] = useLast<{ data: Insights; filter: PuzzleFilter }>(
+    'insights',
+    (last) => filterQuery(last.filter) === filterQuery(filter),
+  )
   const [failed, setFailed] = useState<{ message: string; filter: PuzzleFilter } | null>(null)
 
   useEffect(() => {
@@ -50,7 +54,7 @@ export function InsightsPage() {
     return () => {
       current = false
     }
-  }, [filter])
+  }, [filter, setLoaded])
 
   function change(next: PuzzleFilter) {
     const wanted = Object.fromEntries(Object.entries(next).filter(([, value]) => value))
