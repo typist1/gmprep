@@ -203,6 +203,12 @@ header a {
   text-decoration: none;
 }
 
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 header a:hover,
 header strong,
 header [aria-current] {
@@ -1112,7 +1118,7 @@ header nav {
   }
 
   /* Leaves room for five links. Games goes to the same place. */
-  header > a {
+  header > .logo {
     display: none;
   }
 

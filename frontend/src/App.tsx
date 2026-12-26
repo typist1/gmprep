@@ -87,7 +87,8 @@ function App() {
   return (
     <>
       <header>
-        <a href={listHash}>
+        <a className="logo" href={listHash}>
+          <img src="/favicon.svg" alt="" width={24} height={24} />
           <strong>gmPrep</strong>
         </a>
         <nav>
