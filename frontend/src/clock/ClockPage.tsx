@@ -103,6 +103,7 @@ export function ClockPage() {
         key={position.id}
         position={position}
         progress={training ? `${earlier + decided.length} of ${round.size} positions done` : ''}
+        first={!decided.length}
         last={decided.length + 1 === positions.length}
         onNext={(latest) => setDecided([...decided, latest])}
       />

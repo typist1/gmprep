@@ -33,9 +33,10 @@ pass 1 stores one best move and no second one. So the review says how it turned 
 nothing, and a game without clocks says so. It's all worked out in the browser (`clock/story.ts`).
 
 ## Decide now
-Ten positions where I thought for a ninth of the starting time or more. I first see the position
-**before** the opponent's move, without a clock. When I'm ready the move is played and the clock starts:
-a twelfth of the starting time, 15 seconds in 3+2. Then it shows my move next to the one from the game.
+Ten positions where I thought for a ninth of the starting time or more. The clock
+gives a twelfth of the starting time, 15 seconds in 3+2. Only the first position of a round waits: I see
+it **before** the opponent's move, and when I'm ready the move is played and the clock starts. After that
+the clock runs as soon as I see a position. Then it shows my move next to the one from the game.
 
 - **Why this mode:** it's the exact decision that costs me the time, and the result answers the real
   question: was my quick choice as good as the long think? Puzzles against a clock would teach the wrong
@@ -44,8 +45,8 @@ a twelfth of the starting time, 15 seconds in 3+2. Then it shows my move next to
   and never by how they turned out, or comparing with the game wouldn't be fair.
 - **Why 15 seconds:** to have a minute left at move 20 of a 3+2 game, moves 6 to 20 can take about 10
   seconds each. The normal ones take less, so a hard one can have 15.
-- **Why see it before the opponent's move:** in a game I know the position when my turn starts. Without
-  that, most of the 15 seconds would go into finding the pieces.
+- **Why only the first one waits:** a round shouldn't start before I'm looking. Waiting at every position
+  let me think without a clock, since almost the whole position was already there.
 - **When the time runs out** there's no late answer. It counts as not finding a good move.
 - **What is good:** within 5 win % points of the best move, like a puzzle. The game's own move uses its
   saved result, so playing it again gives the same answer.

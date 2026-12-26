@@ -19,6 +19,8 @@ interface Props {
   position: Position
   /** How far today's session is, or empty outside of it. */
   progress: string
+  /** Whether the round starts here. Only then the clock waits until the user is ready. */
+  first: boolean
   /** Whether the round ends after this one. */
   last: boolean
   onNext: (decided: Decided) => void
@@ -31,11 +33,12 @@ interface Choice {
   seconds: number
 }
 
-/** One position: look at it, then the opponent moves and the clock starts. */
-export function Deciding({ position, progress, last, onNext }: Props) {
+/** One position against the clock. In the first one the opponent only moves when the user is
+ * ready. After that the clock runs as soon as a position shows. */
+export function Deciding({ position, progress, first, last, onNext }: Props) {
   const { color, seconds: limit } = position
-  /** When the opponent moved. Null until the user is ready. */
-  const [startedAt, setStartedAt] = useState<number | null>(null)
+  /** When the clock started. Null until the user is ready. */
+  const [startedAt, setStartedAt] = useState(() => (first ? null : performance.now()))
   const [choice, setChoice] = useState<Choice | null>(null)
   const [result, setResult] = useState<Result | null>(null)
   const [error, setError] = useState('')
@@ -182,7 +185,7 @@ export function Deciding({ position, progress, last, onNext }: Props) {
             </h1>
             <p className="muted">
               {startedAt === null
-                ? `Look at the position. Once they move, you have ${Math.round(limit)} seconds.`
+                ? `Look at the position. Once they move, you have ${Math.round(limit)} seconds. After this one, the clock starts right away.`
                 : 'There may be nothing special here. Just play a good move.'}
             </p>
             <dl className="facts">
