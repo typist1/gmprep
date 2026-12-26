@@ -1,17 +1,136 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
 import type { SavedMoves } from '../repertoire/api'
 import { lastMoves, sanOf } from '../repertoire/choices'
 import { shortDate } from '../format'
 import type { Walk } from '../openings/useWalk'
 import { moveNumber, positionOf } from '../openings/walk'
+import { evalText } from '../review/evals'
 import { SYMBOLS } from '../review/labels'
+import { Line } from '../review/Line'
 import { describeLine } from '../review/tree'
-import type { Prep, PrepPosition } from './api'
-import { count, inWords, odds, reason, tally } from './words'
+import type { Prep, PrepPosition, TacticKind, TheirMistake } from './api'
+import { count, inWords, odds, often, plan, reason, tacticText, tally } from './words'
 
 const FIRST = 5
 const OUTCOMES = { won: 'Won', lost: 'Lost', draw: 'Draw' }
 type Open = (line: string[]) => void
+
+/** The bad moves they repeat, the ones most worth playing for first. */
+export function Exploits({ data, busy, onOpen }: { data: Prep; busy: boolean; onOpen: Open }) {
+  const [all, setAll] = useState(false)
+  const { exploits: rows, tactics, opponent } = data
+  let none = 'No bad move that they repeat. The ones from single games are further down.'
+  if (busy) none = 'Nothing yet. Their games are still being checked.'
+  else if (!opponent.checked) none = "Their games aren't checked yet."
+  else if (!tactics.mistakes.length) none = 'No bad move that they repeat in these games.'
+  return (
+    <section>
+      <h2>Where they go wrong</h2>
+      {rows.length === 0 && <p className="muted">{none}</p>}
+      {(all ? rows : rows.slice(0, FIRST)).map((row) => (
+        <button key={row.line.join()} type="button" className="opening-row" onClick={() => onOpen(row.line)}>
+          <span>
+            {inWords(row.line)} <b className={`text-${row.label}`}>{SYMBOLS[row.label]}</b>
+          </span>
+          <small className="why">{often(row)}. {tacticText(row, 'allowed')}</small>
+          <small className="why">{plan(row)}</small>
+        </button>
+      ))}
+      {!all && rows.length > FIRST && (
+        <button type="button" className="show-all" onClick={() => setAll(true)}>
+          Show all {rows.length}
+        </button>
+      )}
+    </section>
+  )
+}
+
+/** On the board: their bad move was just played, and this is what to do about it. */
+export function Punish({ mistake, walk }: { mistake: TheirMistake; walk: Walk }) {
+  const { fen, side, play } = walk
+  const { san, label, punish, cp, mate } = mistake
+  const [allowed, missed] = [tacticText(mistake, 'allowed'), tacticText(mistake, 'missed')]
+  return (
+    <section>
+      <h2>
+        {san} <b className={`text-${label}`}>{SYMBOLS[label]}</b> How to punish it
+      </h2>
+      <p>{mistake.games === 1 ? 'From a single game' : often(mistake)}. {allowed}</p>
+      {punish.length > 0 && (
+        <Line fen={fen} moves={punish} score={evalText({ cp, mate })} best orientation={side} onPlay={play} />
+      )}
+      {missed && <p className="muted">{missed}</p>}
+    </section>
+  )
+}
+
+/** Their mistakes in single games, and which of them were tactics they missed or allowed. */
+export function TheirTactics({ tactics, onOpen }: { tactics: Prep['tactics']; onOpen: Open }) {
+  if (!tactics.checked) return null
+  return (
+    <section>
+      <h2>Mistakes in their newest games</h2>
+      <p>
+        A mistake or blunder by move 15 in {tactics.with_mistake} of their newest {count(tactics.checked, 'game')} here.
+      </p>
+      {tactics.mistakes.length > 0 && (
+        <details className="tactic-kind">
+          <summary>
+            <ChevronRight size={18} aria-hidden="true" />
+            <span>All of them</span>
+            <small>{count(tactics.mistakes.length, 'move')}</small>
+          </summary>
+          {tactics.mistakes.map(({ line, label, name }) => (
+            <MistakeRow key={line.join()} line={line} label={label} onOpen={onOpen}>
+              <small className="why">{name ?? 'Unnamed opening'}</small>
+            </MistakeRow>
+          ))}
+        </details>
+      )}
+      {tactics.kinds.map((kind) => <Kind key={kind.name} kind={kind} onOpen={onOpen} />)}
+      {tactics.kinds.length > 0 && (
+        <p className="hint">Some kinds come up more in everyone's games, so a high count isn't a weakness by itself.</p>
+      )}
+    </section>
+  )
+}
+
+function Kind({ kind: { name, missed, allowed, examples }, onOpen }: { kind: TacticKind; onOpen: Open }) {
+  return (
+    <details className="tactic-kind">
+      <summary>
+        <ChevronRight size={18} aria-hidden="true" />
+        <span>{name}</span>
+        <small>{missed} missed, {allowed} allowed</small>
+      </summary>
+      {examples.map(({ line, side, label }) => (
+        <MistakeRow key={side + line.join()} line={line} label={label} onOpen={onOpen}>
+          <small className="why">{side === 'missed' ? 'Missed' : 'Allowed'}</small>
+        </MistakeRow>
+      ))}
+    </details>
+  )
+}
+
+interface MistakeRowProps {
+  line: string[]
+  label: TheirMistake['label']
+  onOpen: Open
+  children?: ReactNode
+}
+
+function MistakeRow({ line, label, onOpen, children }: MistakeRowProps) {
+  return (
+    <button type="button" className="opening-row" onClick={() => onOpen(line)}>
+      <span>
+        {lastMoves(line)} <b className={`text-${label}`}>{SYMBOLS[label]}</b>
+      </span>
+      {children}
+    </button>
+  )
+}
 
 /** The one line to look at if there's only a minute. */
 export function Likely({ likely, onOpen }: { likely: Prep['likely']; onOpen: Open }) {
@@ -106,6 +225,7 @@ export function TheirOpenings({ openings, onOpen }: { openings: Prep['openings']
         <button key={row.name} type="button" className="opening-row" onClick={() => onOpen(row.line)}>
           <span>{row.name}</span>
           <small>{tally(row)}</small>
+          {row.checked > 0 && <small>Mistake in {row.with_mistake} of {row.checked}</small>}
           {row.stands_out && <small>{row.stands_out === 'worse' ? 'Worse' : 'Better'} than their rating</small>}
         </button>
       ))}
@@ -139,6 +259,13 @@ interface MovesHereProps {
   saved: SavedMoves
 }
 
+/** Their bad move here, if it is one. */
+function mistakeAfter(data: Prep, fen: string, uci: string): TheirMistake | undefined {
+  const after = describeLine(fen, [uci])[0]?.fen
+  const found = after ? data.after_mistake[positionOf(after)] : undefined
+  return found?.line.at(-1) === uci ? found : undefined
+}
+
 /** Their moves with the user's answers, or what they were up against with the user's own games. */
 export function MovesHere({ data, position, walk, saved }: MovesHereProps) {
   const { myTurn, fen, at, play } = walk
@@ -159,20 +286,23 @@ export function MovesHere({ data, position, walk, saved }: MovesHereProps) {
             {myTurn ? 'Yours' : 'Answer'}
           </span>
         </div>
-        {rows.map(({ uci, san, games, won, lost, draw, mine, label }) => (
-          <button key={uci} type="button" className="played-row" onClick={() => play([uci])}>
-            <span>
-              <small>{moveNumber(at + 1)}</small>
-              {san}
-              {myTurn && label && label !== 'good' && <b className={`text-${label}`}> {SYMBOLS[label]}</b>}
-            </span>
-            <span>{games}</span>
-            <span>{won}</span>
-            <span>{lost}</span>
-            <span>{draw}</span>
-            {myTurn ? <span>{mine}</span> : <Answer data={data} saved={saved} fen={fen} uci={uci} />}
-          </button>
-        ))}
+        {rows.map(({ uci, san, games, won, lost, draw, mine, label: own }) => {
+          const label = myTurn ? own : mistakeAfter(data, fen, uci)?.label
+          return (
+            <button key={uci} type="button" className="played-row" onClick={() => play([uci])}>
+              <span>
+                <small>{moveNumber(at + 1)}</small>
+                {san}
+                {label && label !== 'good' && <b className={`text-${label}`}> {SYMBOLS[label]}</b>}
+              </span>
+              <span>{games}</span>
+              <span>{won}</span>
+              <span>{lost}</span>
+              <span>{draw}</span>
+              {myTurn ? <span>{mine}</span> : <Answer data={data} saved={saved} fen={fen} uci={uci} />}
+            </button>
+          )
+        })}
       </div>
     </section>
   )

@@ -18,8 +18,9 @@ from pydantic import BaseModel, Field
 from .config import current_user_id
 from .db import connect
 from .openings import MAX_PLY, family_of
-from .repertoire import cards
-from .repertoire.lines import FIRST_FIELDS, START, after_move, replies
+from .repertoire import cards_of
+from .repertoire.lines import FIRST_FIELDS, START, Lines, after_move, replies
+from .repertoire.lines import load as load_saved
 from .shared import Color, Day, Step, UciMove, user_day
 
 router = APIRouter()
@@ -237,12 +238,14 @@ def _openings(deck: list[dict]) -> list[dict]:
 
 def load(conn: Connection, user_id: UUID, day: Day) -> tuple[list[dict], dict, dict]:
     """Every move to know, how well it's known, and the games that reached it."""
-    deck = [card for color in ("white", "black") for card in cards(conn, user_id, color)]
-    if not deck:
+    saved = load_saved(conn, user_id)
+    if not saved:
         return [], {}, {}
+    games = load_games(conn, user_id, day, list(saved))
+    met = Counter({at: len({row["game_id"] for row in rows}) for at, rows in games.items()})
+    deck = [card for color in ("white", "black") for card in cards_of(Lines(saved, color, met))]
     moves = {card["position"]: card["move"] for card in deck}
-    games = load_games(conn, user_id, day, list(moves))
-    return deck, memories(conn, user_id, moves, games), games
+    return deck, memories(conn, user_id, moves, games) if deck else {}, games
 
 
 def progress(known: dict[str, Memory], chosen: list[dict], today: date) -> dict:

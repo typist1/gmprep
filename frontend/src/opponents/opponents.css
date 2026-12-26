@@ -2,21 +2,160 @@
   max-width: 720px;
 }
 
-.opponents fieldset {
+.opponents .page-top {
+  margin-bottom: 8px;
+}
+
+.opponents section {
+  margin-top: 24px;
+}
+
+.find-player {
+  margin-top: 24px;
+}
+
+.find-player input {
+  width: 100%;
+}
+
+.find-player > .hint,
+.find-player > .error {
+  margin-top: 8px;
+}
+
+/* Someone to pick: the whole row is the button */
+.player-card {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0;
-  border: 0;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 24px);
+  height: auto;
+  margin: 0 -12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--foreground);
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
 }
 
-.opponents input {
+.player-card:hover {
+  background: var(--card);
+}
+
+.player-card > b {
+  color: var(--primary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.player-card .picture {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--secondary);
+  color: var(--muted-foreground);
+}
+
+.player-card .picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.player-card .picture.small img {
+  width: 24px;
+  height: 24px;
+}
+
+.player-card .who {
   flex: 1;
-  min-width: 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.opponents form + p {
-  margin: 8px 0 24px;
+.player-card .who > * {
+  display: block;
+}
+
+.prep-progress > p:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.prep-progress > p > small {
+  white-space: nowrap;
+}
+
+.prep-progress .hint {
+  margin-top: 8px;
+}
+
+.prep-progress {
+  margin-top: 24px;
+}
+
+/* Above every page */
+.corner-notes {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10;
+  display: grid;
+  gap: 8px;
+  width: min(360px, 100vw - 48px);
+}
+
+.corner-notes:empty {
+  display: none;
+}
+
+.corner-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+
+.corner-note > :first-child {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.tactic-kind summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tactic-kind summary > span {
+  flex: 1;
+}
+
+.tactic-kind summary > svg {
+  color: var(--muted-foreground);
+}
+
+.tactic-kind[open] summary > svg {
+  transform: rotate(90deg);
+}
+
+.tactic-kind summary:hover {
+  background: var(--accent);
 }
 
 .opponents ul {
@@ -69,16 +208,23 @@
 }
 
 @media (max-width: 767px) {
-  .opponents button,
-  .opponents input:not([type='checkbox']) {
+  .opponents .player-card {
+    height: auto;
+  }
+
+  .opponents li > button,
+  .opponents input {
     height: 44px;
   }
 
-  .opponents input {
-    flex-basis: 100%;
+  /* Clear of the move buttons, which stick to the bottom */
+  .corner-notes {
+    right: 16px;
+    bottom: 72px;
+    width: calc(100vw - 32px);
   }
 
-  .opponents .go {
-    flex: 1;
+  .tactic-kind summary {
+    padding: 12px 8px;
   }
 }

@@ -19,7 +19,7 @@ API = "https://api.chess.com/pub/player"
 UUID_LINK = re.compile(r"/game/(?:live|daily)/([0-9a-f]{8}-[0-9a-f-]{27})$")
 
 # Chess.com rate-limits parallel requests, so only one runs at a time.
-_one_at_a_time = threading.Lock()
+ONE_AT_A_TIME = threading.Lock()
 
 ENDINGS = {
     "checkmated": "checkmate",
@@ -36,7 +36,7 @@ ENDINGS = {
 
 
 def _get_json(url: str):
-    with _one_at_a_time:
+    with ONE_AT_A_TIME:
         response = yield from request("Chess.com", url)
     try:
         return response.json()

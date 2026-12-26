@@ -1,138 +1,104 @@
-import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import type { Site } from '../api'
 import { messageOf, shortDate } from '../format'
-import { fetchOpponent, getOpponents, removeOpponent } from './api'
 import type { Opponent } from './api'
+import { FindPlayer } from './FindPlayer'
+import { Progress } from './Progress'
+import { getGames, remove, useWaiting } from './useWaiting'
+import { busyWith, keyOf, statusOf } from './waiting'
 import { count } from './words'
 import './opponents.css'
 
-const SITES: { value: Site; label: string }[] = [
-  { value: 'chess.com', label: 'Chess.com' },
-  { value: 'lichess', label: 'Lichess' },
-]
-const siteName = (site: Site) => SITES.find(({ value }) => value === site)!.label
+const SITE_NAMES = { 'chess.com': 'Chess.com', lichess: 'Lichess' }
 
-/** Adding a player, and the ones saved before. */
+/** Finding a player, the ones on their way, and the ones saved before. */
 export function OpponentList() {
-  const [opponents, setOpponents] = useState<Opponent[] | null>(null)
-  const [site, setSite] = useState<Site>('chess.com')
-  const [username, setUsername] = useState('')
-  const [progress, setProgress] = useState('')
+  const { everyone, error: problem, stuck } = useWaiting()
   const [error, setError] = useState('')
-  const shown = useRef(true)
+  /** The one I just asked for. Opens by itself if I'm still here when the games are in. */
+  const [next, setNext] = useState('')
+
+  const opponents = everyone?.opponents ?? []
+  const running = (everyone ? busyWith(everyone) : []).map((key) => statusOf(key, everyone!))
+  const coming = running.filter((one) => one.step === 'fetching').map(({ key }) => key)
+  const status = next && everyone ? statusOf(next, everyone) : null
+  const openId = status?.step === 'checking' || status?.step === 'ready' ? status.opponent.id : 0
 
   useEffect(() => {
-    shown.current = true
-    getOpponents().then(setOpponents, (problem) => setError(messageOf(problem)))
-    return () => {
-      shown.current = false
-    }
-  }, [])
+    if (openId) location.hash = `#/opponents/${openId}/white`
+  }, [openId])
 
-  async function get(from: Site, name: string) {
-    setError('')
-    setProgress('Getting their games')
-    try {
-      const id = await fetchOpponent(from, name, setProgress)
-      // They are saved either way, but only open them if I'm still waiting here.
-      if (shown.current) location.hash = `#/opponents/${id}/white`
-    } catch (problem) {
-      setError(messageOf(problem))
-    } finally {
-      setProgress('')
-    }
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    get(site, username.trim())
-  }
-
-  async function remove({ id }: Opponent) {
+  async function attempt(action: () => Promise<void>) {
     setError('')
     try {
-      await removeOpponent(id)
-      setOpponents((all) => all && all.filter((one) => one.id !== id))
-    } catch (problem) {
-      setError(messageOf(problem))
+      await action()
+    } catch (reason) {
+      setError(messageOf(reason))
     }
   }
+
+  const get = (player: { site: Site; username: string }) =>
+    attempt(async () => {
+      await getGames(player.site, player.username)
+      setNext(keyOf(player))
+    })
 
   return (
     <main className="page opponents">
       <div className="page-top">
         <h1>Opponents</h1>
       </div>
-      <form onSubmit={submit}>
-        <fieldset disabled={!!progress}>
-          <div className="switch" role="group" aria-label="Site">
-            {SITES.map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={site === value}
-                onClick={() => setSite(value)}
-              >
-                {label}
-              </button>
+      <p>See what someone plays, where they go wrong in the opening, and how to get there.</p>
+      {running.map((one) =>
+        one.step === 'fetching' || one.step === 'checking' ? (
+          <Progress key={one.key} waiting={one} stuck={stuck} />
+        ) : null,
+      )}
+      <FindPlayer saved={opponents} busy={coming} onPick={get} />
+      {(error || problem) && <p className="error" role="alert">{error || problem}</p>}
+      {opponents.length > 0 && (
+        <section>
+          <h2>Saved</h2>
+          <ul>
+            {opponents.map((opponent) => (
+              <Saved
+                key={opponent.id}
+                opponent={opponent}
+                busy={coming.includes(keyOf(opponent))}
+                onUpdate={() => get(opponent)}
+                onRemove={() => attempt(() => remove(opponent))}
+              />
             ))}
-          </div>
-          <input
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            placeholder="Their username"
-            aria-label="Their username"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-          />
-          <button className="go" type="submit">Get their games</button>
-        </fieldset>
-      </form>
-      {progress ? (
-        <p role="status">{progress}</p>
-      ) : (
-        <p className="hint">
-          Up to 300 public games of each type from the last year. They stay apart from your own games.
-        </p>
-      )}
-      {error && <p className="error" role="alert">{error}</p>}
-      {opponents?.length === 0 && (
-        <p className="empty">Nobody saved yet. Add who you play next.</p>
-      )}
-      {!!opponents?.length && (
-        <ul>
-          {opponents.map((opponent) => (
-            <li key={opponent.id}>
-              <a href={`#/opponents/${opponent.id}/white`}>
-                <span>{opponent.name}</span>
-                <small>
-                  {siteName(opponent.site)}, {count(opponent.games, 'game')}, updated{' '}
-                  {shortDate(opponent.fetched_at).replace('Today', 'today')}
-                </small>
-              </a>
-              <button
-                type="button"
-                disabled={!!progress}
-                aria-label={`Update ${opponent.name}`}
-                onClick={() => get(opponent.site, opponent.username)}
-              >
-                Update
-              </button>
-              <button
-                type="button"
-                disabled={!!progress}
-                aria-label={`Remove ${opponent.name}`}
-                onClick={() => remove(opponent)}
-              >
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
+          </ul>
+        </section>
       )}
     </main>
+  )
+}
+
+interface SavedProps {
+  opponent: Opponent
+  busy: boolean
+  onUpdate: () => void
+  onRemove: () => void
+}
+
+function Saved({ opponent, busy, onUpdate, onRemove }: SavedProps) {
+  const { id, name, site, games, fetched_at } = opponent
+  return (
+    <li>
+      <a href={`#/opponents/${id}/white`}>
+        <span>{name}</span>
+        <small>
+          {SITE_NAMES[site]}, {count(games, 'game')}, updated {shortDate(fetched_at).replace('Today', 'today')}
+        </small>
+      </a>
+      <button type="button" disabled={busy} aria-label={`Update ${name}`} onClick={onUpdate}>
+        Update
+      </button>
+      <button type="button" disabled={busy} aria-label={`Remove ${name}`} onClick={onRemove}>
+        Remove
+      </button>
+    </li>
   )
 }

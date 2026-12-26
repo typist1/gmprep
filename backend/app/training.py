@@ -4,6 +4,7 @@ Nothing is stored for it. The steps come from what the puzzles and reviews alrea
 """
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from typing import Annotated
 from uuid import UUID
@@ -19,7 +20,7 @@ from . import (
     puzzles,
 )
 from .config import current_user_id
-from .db import connect
+from .db import MOST_IDLE, connect
 from .shared import Day, Step, user_day
 from .store import OUTCOME
 
@@ -148,14 +149,26 @@ def streak(days: list[date], today: date) -> int:
     return count
 
 
+def practiced_days(conn: Connection, user_id: UUID, day: Day) -> list[date]:
+    rows = conn.execute(PRACTICED_DAYS, {"user_id": user_id, "zone": day.zone})
+    return [row["day"] for row in rows]
+
+
+# The steps mostly wait for the database, so they do it side by side. No more than db.py
+# keeps open, or some would have to connect again every time.
+_side_by_side = ThreadPoolExecutor(MOST_IDLE, thread_name_prefix="training")
+
+
 @router.get("/api/training")
 def session(day: Annotated[Day, Depends(user_day)]):
     user_id = current_user_id()
-    with connect() as conn:
-        steps = fit([step(conn, user_id, day) for step in STEPS])
-        rows = conn.execute(PRACTICED_DAYS, {"user_id": user_id, "zone": day.zone})
-        days = [row["day"] for row in rows]
-    return {"steps": steps, "streak": streak(days, day.today)}
+
+    def ask(what: Callable):
+        with connect() as conn:
+            return what(conn, user_id, day)
+
+    *steps, days = _side_by_side.map(ask, [*STEPS, practiced_days])
+    return {"steps": fit(steps), "streak": streak(days, day.today)}
 
 
 @router.get("/api/training/puzzle")

@@ -13,6 +13,7 @@ from . import jobs
 from .analysis import analyze_game, examine_move, open_engine
 from .config import ConfigError, first_depth, second_depth, stockfish_path, worker_count
 from .db import connect
+from .opponents import check
 
 IDLE_WAIT = 3
 RECONNECT_WAIT = 10
@@ -81,12 +82,42 @@ def process(conn: psycopg.Connection, engine, game: dict, depths: tuple[int, int
             raise
 
 
-def work(path: str, depths: tuple[int, int], stop_when_idle: bool = False) -> None:
-    """Works through the queue with one engine and one connection."""
+def check_opponent(conn: psycopg.Connection, engine, depths: tuple[int, int]) -> bool:
+    """Looks for the bad opening moves of a player the user prepares for. False if there is
+    nobody left to check."""
+    opponent = check.next_to_check(conn)
+    if opponent is None:
+        return False
+    started = time.monotonic()
+    try:
+        finished = check.run(conn, engine, opponent, depths)
+    except psycopg.OperationalError:
+        raise
+    except Exception as error:
+        log.exception("Could not check the openings of %s", opponent["name"])
+        check.give_up(conn, opponent)
+        if isinstance(error, chess.engine.EngineTerminatedError):
+            raise
+        return True
+    if finished:
+        log.info("Checked the openings of %s in %.0fs", opponent["name"], time.monotonic() - started)
+    else:
+        log.info("The games of %s changed, so their check starts over", opponent["name"])
+    return True
+
+
+def work(
+    path: str, depths: tuple[int, int], stop_when_idle: bool = False, opponents: bool = True
+) -> None:
+    """Works through the queue with one engine and one connection. An opponent goes before the
+    user's own games, since a match won't wait."""
     with connect() as conn, open_engine(path) as engine:
         log.info("Ready: %s, depth %d then %d", engine.id["name"], *depths)
         waiting = False
         while True:
+            if opponents and check_opponent(conn, engine, depths):
+                waiting = False
+                continue
             game = jobs.claim_next(conn)
             if game:
                 waiting = False
@@ -117,14 +148,14 @@ def _start_logging() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
 
 
-def run(path: str, depths: tuple[int, int]) -> None:
+def run(path: str, depths: tuple[int, int], opponents: bool = True) -> None:
     """One worker process. Starts again after database and engine problems."""
     _on_stop(_stop)
     _start_logging()
     try:
         while True:
             try:
-                work(path, depths)
+                work(path, depths, opponents=opponents)
             except psycopg.OperationalError as error:
                 log.warning("Database problem, retrying in %ds: %s", RECONNECT_WAIT, error)
                 time.sleep(RECONNECT_WAIT)
@@ -144,7 +175,11 @@ def main() -> None:
         path, depths, count = stockfish_path(), (first_depth(), second_depth()), worker_count()
     except ConfigError as error:
         raise SystemExit(str(error)) from None
-    workers = [multiprocessing.Process(target=run, args=(path, depths)) for _ in range(count)]
+    # Only the first one checks opponents: nothing keeps two from taking the same one.
+    workers = [
+        multiprocessing.Process(target=run, args=(path, depths, number == 0))
+        for number in range(count)
+    ]
     _on_stop(_stop)
     try:
         for worker in workers:

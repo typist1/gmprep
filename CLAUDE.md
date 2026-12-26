@@ -204,7 +204,11 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - A game that didn't follow the saved move isn't called a mistake. Say what I played.
 
 ## Opponent prep
-- An opponent's games stay as JSON in `opponents`, never in `games`, so they are never analyzed or counted as mine. Everything in it is from the opponent's side.
+- An opponent's games stay as JSON in `opponents`, never in `games`, so they never count as mine. Everything in it is from the opponent's side.
+- Getting games runs in a server thread (`fetching.py`) and goes on without the page. The worker then checks their openings (`check.py`), before my own games. Only its first process does that, since nothing claims an opponent.
+- What the check finds is kept in the games as `bad`, once per position and move, and counts in every game that has it. A game without `checked` still has to be done. Saving must fail if `fetched_at` changed.
+- "Where they go wrong" needs a move played 2+ times that still loses 5+ points at pass 2 depth. Say how often they played it, never that it's a weakness of theirs. Say it fits my moves only if I have a move for every position on the way.
+- `players.py` looks up a name while I type. It never waits for a rate limit, and a similar name must never look like the exact one.
 - Never call an opening their weakness from its score alone. `stands_out` compares it with the ratings and needs 20 games.
 - "What to get ready" follows `saved`, then `usual_move`. The filters are for their games, never for mine.
 - Read only the first 15 moves. `chesscom.raw_games` and `lichess.raw_games` are the shared way to ask the sites, always one request at a time.
@@ -233,6 +237,9 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `playout/Moves.tsx` and `useSteps.ts` are the move list and arrow keys of both this and "Play it out".
 
 ## Data rules
+- The database is far away: every query costs about 0.2 s and downloading is the slow part. Ask few questions, and only for the columns and rows that are used.
+- `kept.py` keeps what was read from my games in memory and only downloads games that changed. It goes by the game's row, so anything that writes `moves` or `mistakes` must also update that row in `games`, in the same transaction. Never keep anything that changes when I practice, like which puzzles are due.
+- Insights, Train and Progress show what they loaded last (`useLast.ts`), dimmed, until the new answer is there.
 - `db.connect()` hands out connections that were used before, because opening one takes over half a second. Always use it in a `with`, and never change session settings on one.
 - `cp` and `mate` are from White's side. Only one is ever set.
 - A move is unanalyzed only when `cp_after` AND `mate_after` are both null. Checkmate is `mate_after = 0`, and stalemate is `cp_after = 0`.

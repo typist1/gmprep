@@ -252,6 +252,7 @@ def test_never_suggests_a_bad_or_unanalyzed_move(conn):
         add(conn, "1. e4 e5 2. Nf3 Nc6")
     assert suggested(conn) == {"King's Knight Opening": [(uci("e4 e5 Nf3"), 2)]}
     conn.execute("update public.moves set label = null, cp_after = null")
+    conn.execute("update public.games set claimed_at = null")  # like the worker, see kept.py
     assert suggested(conn) == {}
 
 

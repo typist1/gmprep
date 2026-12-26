@@ -78,6 +78,11 @@ AMOUNTS = {
     " where user_id = %(user_id)s group by 1",
 }
 
+ALL_AMOUNTS = " union all ".join(
+    f"select '{name}' as name, amount.* from ({query}) as amount(day, count)"
+    for name, query in AMOUNTS.items()
+)
+
 # For each game: how often it happened, out of how many times it could have.
 Pairs = list[tuple[int, int]]
 
@@ -250,9 +255,8 @@ def practice(conn: Connection, user_id: UUID, day: Day) -> dict:
     days = [row["day"] for row in conn.execute(PRACTICED_DAYS, values)]
     monday = lambda at: at - timedelta(at.weekday())  # noqa: E731
     amounts = {name: Counter() for name in AMOUNTS}
-    for name, query in AMOUNTS.items():
-        for row in conn.execute(query, values):
-            amounts[name][monday(row["day"])] += row["count"]
+    for row in conn.execute(ALL_AMOUNTS, values):
+        amounts[row["name"]][monday(row["day"])] += row["count"]
     per_week = Counter(monday(at) for at in days)
     weeks = []
     if days:

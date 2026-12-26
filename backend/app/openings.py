@@ -18,6 +18,7 @@ from psycopg import Connection
 
 from .config import current_user_id
 from .db import connect
+from .kept import ByGame
 from .store import OUTCOME
 
 router = APIRouter()
@@ -50,19 +51,25 @@ where {MATCHES}
 order by g.date_played desc nulls last, g.id desc
 """
 
+# Of all games, whatever the filters are, so another filter downloads nothing.
 MOVES = f"""
-select m.game_id, m.ply, m.color, m.san, m.uci,
+select m.id, m.game_id, m.ply, m.color, m.san, m.uci,
   array_to_string((string_to_array(m.fen_before, ' '))[1:4], ' ') as position,
   m.cp_before, m.mate_before, m.win_before, m.cp_after, m.mate_after, m.best_move, m.label,
-  coalesce(mi.is_puzzle, false) and (pp.next_due is null
-    or pp.next_due <= coalesce(%(today)s::date, current_date)) as ready_puzzle, mi.top_moves -> 0 as better
+  case when mi.is_puzzle then mi.id end as puzzle, mi.top_moves -> 0 as better
 from public.user_games ug
 join public.games g on g.id = ug.game_id
 join public.moves m on m.game_id = g.id
 left join public.mistakes mi on mi.move_id = m.id and m.color = ug.color
-left join public.puzzle_progress pp on pp.mistake_id = mi.id and pp.user_id = ug.user_id
-where {MATCHES} and m.ply <= {MAX_PLY}
+where ug.user_id = %(user_id)s and ug.game_id = any(%(games)s) and m.ply <= {MAX_PLY}
 order by m.game_id, m.ply
+"""
+_moves = ByGame(MOVES, lambda row: row)
+
+# Changes with every answer, so it's never kept.
+RESTING = """
+select mistake_id from public.puzzle_progress
+where user_id = %(user_id)s and next_due > coalesce(%(today)s::date, current_date)
 """
 
 LIBRARY = """
@@ -114,14 +121,18 @@ def load_games(
     since: date | None = None,
     today: date | None = None,
 ) -> list[dict]:
-    """The matching games, newest first, each with its first moves."""
+    """The matching games, newest first, each with its first moves. `ready_puzzle` says if a
+    move is a puzzle that is due or new."""
     values = {
         "user_id": user_id, "color": color, "time_class": time_class, "since": since, "today": today,
     }
     games = conn.execute(GAMES, values).fetchall()
-    moves = defaultdict(list)
-    for move in conn.execute(MOVES, values):
-        moves[move["game_id"]].append(move)
+    resting = {row["mistake_id"] for row in conn.execute(RESTING, values)}
+    matching, moves = {game["id"] for game in games}, defaultdict(list)
+    for move in _moves.load(conn, user_id).values():
+        if move["game_id"] in matching:
+            ready = move["puzzle"] is not None and move["puzzle"] not in resting
+            moves[move["game_id"]].append({**move, "ready_puzzle": ready})
     for game in games:
         game["moves"] = moves[game["id"]]
     return games

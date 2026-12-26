@@ -9,6 +9,8 @@ from uuid import UUID
 import chess
 from psycopg import Connection
 
+from .kept import ByGame
+
 Clarity = Literal["obvious", "subtle"]
 
 # Depths where a quick look or a longer think would find it. Stockfish's evals jump
@@ -30,13 +32,13 @@ def _gap_sql(depths: range) -> str:
 
 
 MISTAKES = f"""
-select mi.id, m.fen_before, m.uci, m.win_lost, m.mate_before, m.mate_after,
+select mi.id, m.game_id, m.fen_before, m.uci, m.win_lost, m.mate_before, m.mate_after,
   mi.top_moves #> '{{0,line}}' as best_line, mi.punishing_line,
   {_gap_sql(EARLY)} as early, {_gap_sql(LATE)} as late
 from public.user_games ug
 join public.moves m on m.game_id = ug.game_id and m.color = ug.color
 join public.mistakes mi on mi.move_id = m.id
-where ug.user_id = %s
+where ug.user_id = %(user_id)s and ug.game_id = any(%(games)s)
 """
 
 
@@ -72,20 +74,7 @@ def classify(
 
 def for_user(conn: Connection, user_id: UUID) -> dict[int, Clarity | None]:
     """Every checked mistake of this user by its id, inaccuracies included."""
-    return {
-        row["id"]: _classify(
-            row["fen_before"],
-            row["uci"],
-            row["win_lost"],
-            row["mate_before"],
-            row["mate_after"],
-            tuple(row["best_line"] or ()),
-            tuple(row["punishing_line"]),
-            row["early"],
-            row["late"],
-        )
-        for row in conn.execute(MISTAKES, (user_id,))
-    }
+    return _kept.load(conn, user_id)
 
 
 def ids_of(conn: Connection, user_id: UUID, wanted: Clarity) -> list[int]:
@@ -125,6 +114,23 @@ def _classify(
     if damage or late is None or late >= needed:
         return None
     return "subtle"
+
+
+def _of_row(row: dict) -> Clarity | None:
+    return _classify(
+        row["fen_before"],
+        row["uci"],
+        row["win_lost"],
+        row["mate_before"],
+        row["mate_after"],
+        tuple(row["best_line"] or ()),
+        tuple(row["punishing_line"]),
+        row["early"],
+        row["late"],
+    )
+
+
+_kept = ByGame(MISTAKES, _of_row)
 
 
 def _quick_mate(mover: chess.Color, before: int | None, after: int | None) -> bool:

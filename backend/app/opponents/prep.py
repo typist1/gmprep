@@ -14,6 +14,7 @@ import chess
 from ..openings import BAD, eval_of, family_of, moves_from, name_of, roots, visits_to
 from ..repertoire.games import split, usual_move
 from ..repertoire.lines import START, after_move, is_mine
+from .exploits import exploits, found_in, in_games, mistakes, tactics
 
 ENOUGH = 3  # fewer of their games in a position can't say what comes next
 LEAST_CHANCE = 0.03  # about 1 in 33 games
@@ -249,14 +250,22 @@ def _against_ratings(visits: list[tuple[dict, int]]) -> str | None:
     return "better" if gap > 0 else "worse"
 
 
-def openings(visits: Visits) -> list[dict]:
+def openings(visits: Visits, found: dict) -> list[dict]:
     rows = []
     for name, at in roots(visits, family_of).items():
         here = visits[at]
         if len(here) >= ENOUGH:
             game, index = here[0]
             line = [move["uci"] for move in game["moves"][:index]]
-            rows.append({"name": name, "line": line, **results(here), "stands_out": _against_ratings(here)})
+            rows.append(
+                {
+                    "name": name,
+                    "line": line,
+                    **results(here),
+                    **in_games([game for game, _ in here], found),
+                    "stands_out": _against_ratings(here),
+                }
+            )
     return sorted(rows, key=lambda row: (-row["games"], row["name"]))
 
 
@@ -288,17 +297,26 @@ def report(
     theirs = matching(with_moves(games), other, time_class, since)
     both = [game for side in ("white", "black") for game in matching(games, side, time_class, since)]
     visits, mine = visits_to(theirs), visits_to(own)
-    usual = usual_moves(mine, color)
+    usual, found = usual_moves(mine, color), found_in(games)
+    answers = {**usual, **saved}
+    wrong, after_wrong = exploits(visits, found, answers, color)
     shown = {at: here for at, here in visits.items() if len(here) > 1 or at == START}
     positions = {at: position(here, mine.get(at, [])) for at, here in shown.items()}
     linked = {game for found in positions.values() for game in found["newest"]}
     return {
         "total": len(theirs),
         "time_classes": [kind for kind, _ in Counter(g["time_class"] for g in games).most_common()],
-        "likely": likely_line(visits, {**usual, **saved}, color),
+        "likely": likely_line(visits, answers, color),
         "prepare": to_prepare(visits, mine, saved, usual, color),
         "changes": changes(visits, color)[:3],
-        "openings": openings(visits),
+        "exploits": wrong,
+        "after_mistake": after_wrong,
+        "tactics": {
+            **in_games(theirs, found),
+            "kinds": tactics(theirs, found),
+            "mistakes": mistakes(theirs, found),
+        },
+        "openings": openings(visits, found),
         "on_time": on_time(both),
         "positions": positions,
         "usual": usual,

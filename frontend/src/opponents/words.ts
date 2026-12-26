@@ -2,8 +2,9 @@ import type { Color } from '../api'
 import type { SavedMoves } from '../repertoire/api'
 import { named } from '../repertoire/choices'
 import { describeLine } from '../review/tree'
+import { LATER, explain } from '../review/words'
 import { START, moveNumber, positionOf } from '../openings/walk'
-import type { Prep, Tally, ToPrepare } from './api'
+import type { Exploit, Prep, Tally, TheirMistake, ToPrepare } from './api'
 
 export const count = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`
 
@@ -59,4 +60,28 @@ export function opener(data: Prep, color: Color, saved: SavedMoves): string | nu
   if (!position || !most) return null
   const then = second ? `, and ${unbroken(ply, second.san)} in ${second.games}` : ''
   return `${before} ${unbroken(ply, most.san)} in ${most.games} of ${count(position.games, 'game')}${then}.`
+}
+
+/** How often they went wrong here. */
+export const often = ({ times, games }: TheirMistake): string =>
+  times === games
+    ? `${times === 2 ? 'Both' : `All ${times}`} times they were here`
+    : `${times} of the ${games} times they were here`
+
+/** What it takes to get there. */
+export function plan({ chance, other_plan, fits }: Exploit): string {
+  const comes = odds(chance)
+  if (fits) return `${comes}. Fits the moves you play.`
+  if (!other_plan) return `${comes} if you play for it.`
+  return `${comes} if you play ${unbroken(other_plan.ply, other_plan.san)}, which isn't your usual move.`
+}
+
+/** What their move let me do, or what they didn't see. Empty if there's nothing to name. */
+export function tacticText({ allowed, missed }: TheirMistake, side?: 'allowed' | 'missed'): string {
+  const which = side ?? (allowed ? 'allowed' : 'missed')
+  const tactic = which === 'allowed' ? allowed : missed
+  if (!tactic) return ''
+  const [name, how] = explain(tactic)
+  const start = which === 'allowed' ? 'It allows' : 'They missed'
+  return `${start} ${name}${LATER[tactic.later]}: ${tactic.san} ${how}.`
 }

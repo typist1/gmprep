@@ -69,7 +69,7 @@ function named(pieces: string[]): string {
   return all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`
 }
 
-const LATER = ['', ' one move later', ' two moves later']
+export const LATER = ['', ' one move later', ' two moves later']
 
 /** Names the tactic and says how it works. Give it the move's `missed` or `allowed` one. */
 export function tacticNote(move: ReviewMove, which: 'missed' | 'allowed'): string {
@@ -80,7 +80,8 @@ export function tacticNote(move: ReviewMove, which: 'missed' | 'allowed'): strin
   return `${start} ${name}${LATER[tactic.later]}: ${tactic.san} ${how}.`
 }
 
-function explain(tactic: Tactic): [name: string, how: string] {
+/** What a tactic is called and how it works: "a fork", "attacks the king and the rook". */
+export function explain(tactic: Tactic): [name: string, how: string] {
   const { pieces } = tactic
   const [first, second] = pieces
   switch (tactic.kind) {

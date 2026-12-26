@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { START, addressOf, placeFrom, positionOf } from '../openings/walk'
 import { describeLine } from '../review/tree'
-import type { Prep, PrepMove, ToPrepare } from './api'
-import { inWords, odds, opener, reason } from './words'
+import type { Exploit, Prep, PrepMove, TheirMistake, ToPrepare } from './api'
+import { inWords, odds, often, opener, plan, reason, tacticText } from './words'
 
 const START_KEY = positionOf(START)
 const move = (uci: string, san: string, games: number): PrepMove => ({
@@ -52,4 +52,22 @@ test('the address keeps the opponent, the color and the line', () => {
   expect(place).toMatchObject({ color: 'black', moves: ['e2e4', 'c7c5'], type: 'rapid' })
   expect(addressOf(place, 'opponents/12')).toBe('#/opponents/12/black/e2e4-c7c5?type=rapid')
   expect(placeFrom('#/opponents/12')).toMatchObject({ color: 'white', moves: [] })
+})
+
+test('how often they go wrong, and what it takes to get there', () => {
+  expect(often({ times: 4, games: 4 } as TheirMistake)).toBe('All 4 times they were here')
+  expect(often({ times: 2, games: 5 } as TheirMistake)).toBe('2 of the 5 times they were here')
+  expect(plan({ chance: 0.2, other_plan: null, fits: true } as Exploit)).toBe('About 1 in 5 games. Fits the moves you play.')
+  expect(plan({ chance: 0.2, other_plan: null, fits: false } as Exploit)).toBe('About 1 in 5 games if you play for it.')
+  expect(often({ times: 2, games: 2 } as TheirMistake)).toBe('Both times they were here')
+  expect(plan({ chance: 0.2, other_plan: { ply: 3, san: 'Nf3' } } as Exploit).replaceAll('\u00a0', ' ')).toBe(
+    "About 1 in 5 games if you play 2. Nf3, which isn't your usual move.",
+  )
+})
+
+test('names what a bad move allowed', () => {
+  const allowed = { kind: 'fork', san: 'Nc7+', later: 0, pieces: ['king', 'rook'] } as const
+  const mistake = { allowed: { ...allowed, pieces: ['king', 'rook'] }, missed: null } as unknown as TheirMistake
+  expect(tacticText(mistake)).toBe('It allows a fork: Nc7+ attacks the king and the rook.')
+  expect(tacticText(mistake, 'missed')).toBe('')
 })

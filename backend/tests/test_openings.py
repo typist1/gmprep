@@ -94,6 +94,7 @@ def test_what_moves_cost(conn):
     assert (move["san"], move["label"], move["cost"]) == ("Nf3", "mistake", 1.5)
     # Losing value with Stockfish's own favorite is noise.
     conn.execute("update public.moves set best_move = uci where game_id = %s", (game,))
+    conn.execute("update public.games set claimed_at = null")  # like the worker, see kept.py
     move = openings.explore(conn, USER_A, "white")["positions"][after("e4 c5")]["moves"][0]
     assert (move["label"], move["cost"]) == ("good", 0)
 

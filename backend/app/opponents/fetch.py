@@ -20,6 +20,7 @@ from ..openings import MAX_PLY
 from ..parse import SkipGame, side_of
 from ..shared import DATABASE_DOWN
 from ..sites import ImportFailed, Notice, PlayerFound, check_username
+from .check import keep_checks
 
 log = logging.getLogger("uvicorn.error")
 
@@ -35,6 +36,10 @@ values (%s, %s, %s, %s, %s)
 on conflict (user_id, site, username)
   do update set name = excluded.name, games = excluded.games, fetched_at = now()
 returning id
+"""
+
+OLD = """
+select games from public.opponents where user_id = %s and site = %s and username = %s for update
 """
 
 
@@ -119,6 +124,15 @@ SITES = {
 }
 
 
+def _part(site: str, kind: str, played: str, counts: Counter) -> float:
+    """About how much is done, from 0 to 1. The sites don't say how many games there are, but
+    they come newest first, so a game's age says how far back it is."""
+    age = (datetime.now(timezone.utc) - datetime.fromisoformat(played)) / NOT_OLDER
+    if site == "lichess":  # one type after the other
+        return (TYPES.index(kind) + min(1, max(age, counts[kind] / MOST))) / len(TYPES)
+    return min(1, max(0, age))
+
+
 def fetch(site: str, username: str) -> Generator[dict, None, tuple[str, list[dict]]]:
     """Yields progress, then returns the player's name and games, newest first."""
     source, read = SITES[site]
@@ -127,7 +141,7 @@ def fetch(site: str, username: str) -> Generator[dict, None, tuple[str, list[dic
         for item in source(username, datetime.now(timezone.utc) - NOT_OLDER):
             match item:
                 case PlayerFound():
-                    yield {"type": "progress", "games": len(games)}
+                    yield {"type": "progress", "games": len(games), "part": 0}
                     continue
                 case Notice(message):
                     yield {"type": "notice", "message": message}
@@ -142,7 +156,8 @@ def fetch(site: str, username: str) -> Generator[dict, None, tuple[str, list[dic
             games.append(game)
             counts[kind] += 1
             if len(games) % SAY_EVERY == 0:
-                yield {"type": "progress", "games": len(games)}
+                part = _part(site, kind, game["played"], counts)
+                yield {"type": "progress", "games": len(games), "part": part}
             if all(counts[kind] == MOST for kind in TYPES):
                 break
     except (requests.RequestException, ValueError):
@@ -151,8 +166,14 @@ def fetch(site: str, username: str) -> Generator[dict, None, tuple[str, list[dic
 
 
 def save(conn: Connection, user_id: UUID, site: str, username: str, name: str, games: list[dict]) -> int:
-    values = (user_id, site, username, name, Jsonb(games))
-    return conn.execute(SAVE, values).fetchone()["id"]
+    """Replaces the games from last time, but keeps what the worker found in them."""
+    with conn.transaction():
+        # Locked, so the worker can't save a check of the old games in between.
+        old = conn.execute(OLD, (user_id, site, username)).fetchone()
+        if old:
+            keep_checks(old["games"], games)
+        values = (user_id, site, username, name, Jsonb(games))
+        return conn.execute(SAVE, values).fetchone()["id"]
 
 
 def run_fetch(user_id: UUID, site: str, name: str) -> Generator[dict]:

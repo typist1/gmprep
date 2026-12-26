@@ -1,5 +1,5 @@
-import { readLines, request } from '../api'
-import type { Color, Label, Site, TimeClass } from '../api'
+import { request } from '../api'
+import type { Color, Label, Site, Tactic, TimeClass } from '../api'
 import type { Position } from '../openings/api'
 
 export interface Opponent {
@@ -10,6 +10,47 @@ export interface Opponent {
   name: string
   fetched_at: string
   games: number
+  /** How many of those games the worker is done with. */
+  checked: number
+}
+
+/** Someone whose games are on their way. */
+export interface Fetching {
+  id: number
+  site: Site
+  username: string
+  games: number
+  /** How far it is, from 0 to 1. */
+  part: number
+  /** Why it takes longer. */
+  message: string | null
+  /** Set once it failed. */
+  error: string | null
+}
+
+export interface Everyone {
+  opponents: Opponent[]
+  fetching: Fetching[]
+}
+
+/** Who has a username, before getting their games. */
+export interface Player {
+  site: Site
+  username: string
+  name: string
+  real_name: string | null
+  title: string | null
+  picture: string | null
+  ratings: { [type in 'bullet' | 'blitz' | 'rapid']?: number }
+  last_seen: string | null
+  closed: boolean
+}
+
+export interface Found {
+  site: Site
+  /** The exact name first. Lichess adds others that start with it. */
+  players: Player[]
+  error: string | null
 }
 
 /** Always from the side of whoever's games they are. */
@@ -62,7 +103,49 @@ export interface Change {
   older: number
 }
 
-export interface TheirOpening extends Tally {
+/** A bad opening move of theirs. */
+export interface TheirMistake {
+  /** From the start, ending with the bad move. */
+  line: string[]
+  san: string
+  label: Exclude<Label, 'good'>
+  /** How often they played it, out of their games that got here. */
+  times: number
+  games: number
+  /** After the move, from White's side. */
+  cp: number | null
+  mate: number | null
+  better: string[]
+  /** How to answer it, starting with my move. */
+  punish: string[]
+  missed: Tactic | null
+  allowed: Tactic | null
+}
+
+/** One they played more than once. */
+export interface Exploit extends TheirMistake {
+  /** How often it should come up if I play for it, from 0 to 1. */
+  chance: number
+  /** My first move on the way that isn't what I usually play. */
+  other_plan: { ply: number; san: string } | null
+  /** All of my moves on the way are the ones I play anyway. */
+  fits: boolean
+}
+
+export interface TacticKind {
+  name: string
+  missed: number
+  allowed: number
+  examples: { line: string[]; side: 'missed' | 'allowed'; label: Exclude<Label, 'good'> }[]
+}
+
+/** How many of the games where every move was checked had a mistake or blunder of theirs. */
+interface Checked {
+  checked: number
+  with_mistake: number
+}
+
+export interface TheirOpening extends Tally, Checked {
   name: string
   line: string[]
   /** Only if it's clearly more than chance. */
@@ -84,6 +167,14 @@ export interface Prep {
   likely: { line: string[]; games: number } | null
   prepare: ToPrepare[]
   changes: Change[]
+  exploits: Exploit[]
+  /** Every bad move of theirs, by the position after it. */
+  after_mistake: { [position: string]: TheirMistake | undefined }
+  tactics: Checked & {
+    kinds: TacticKind[]
+    /** Newest first. */
+    mistakes: { line: string[]; label: Exclude<Label, 'good'>; name: string | null }[]
+  }
   openings: TheirOpening[]
   on_time: { time_class: TimeClass; lost: number; on_time: number }[]
   /** By their first four FEN fields. */
@@ -101,7 +192,7 @@ export interface Prep {
   }
 }
 
-export async function getOpponents(): Promise<Opponent[]> {
+export async function getOpponents(): Promise<Everyone> {
   return (await request('/api/opponents')).json()
 }
 
@@ -113,31 +204,16 @@ export async function getPrep(path: string): Promise<Prep> {
   return (await request(path)).json()
 }
 
-type FetchEvent =
-  | { type: 'progress'; games: number }
-  | { type: 'notice'; message: string }
-  | { type: 'error'; message: string }
-  | { type: 'done'; id: number }
+/** Looks on both sites. */
+export async function findPlayers(username: string): Promise<Found[]> {
+  return (await request(`/api/players?${new URLSearchParams({ username })}`)).json()
+}
 
-/** Gets a player's games, new or again. Resolves to the opponent's id. */
-export async function fetchOpponent(
-  site: Site,
-  username: string,
-  onProgress: (text: string) => void,
-): Promise<number> {
-  const response = await request('/api/opponents', { site, username })
-  let id = 0
-  let failure = 'Getting their games was cut off. Try again.'
-  try {
-    await readLines<FetchEvent>(response, (event) => {
-      if (event.type === 'progress') onProgress(`Getting their games: ${event.games} so far`)
-      else if (event.type === 'notice') onProgress(event.message)
-      else if (event.type === 'error') failure = event.message
-      else id = event.id
-    })
-  } catch {
-    // The message above says it.
-  }
-  if (!id) throw new Error(failure)
-  return id
+/** Starts getting a player's games, new or again. It goes on without the page. */
+export async function fetchOpponent(site: Site, username: string): Promise<void> {
+  await request('/api/opponents', { site, username })
+}
+
+export async function forgetFetching(id: number): Promise<void> {
+  await request(`/api/opponents/fetching/${id}/forget`, {})
 }

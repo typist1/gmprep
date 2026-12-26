@@ -130,7 +130,11 @@ def cards(conn: Connection, user_id: UUID, color: str) -> list[dict]:
 
     `position` and `move` together are the stable key. See docs/features/repertoire.md.
     """
-    lines = lines_of(conn, user_id, color)
+    return cards_of(lines_of(conn, user_id, color))
+
+
+def cards_of(lines: Lines) -> list[dict]:
+    color = lines.color
     return [
         {
             "color": color,

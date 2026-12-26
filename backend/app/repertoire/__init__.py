@@ -5,7 +5,7 @@ the same position share one answer. A saved move that can't be reached that way 
 aside": it stays saved but counts for nothing until the lines lead there again.
 """
 
-from .lines import cards
+from .lines import cards, cards_of
 from .routes import router
 
-__all__ = ["cards", "router"]
+__all__ = ["cards", "cards_of", "router"]

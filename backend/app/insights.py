@@ -17,6 +17,7 @@ from psycopg import Connection
 from . import clarity, motifs, openings
 from .config import current_user_id
 from .db import connect
+from .kept import Newest
 from .puzzles import MINE, PRACTICE, PRACTICE_IDS, TIME_LEFT, PuzzleFilter
 from .store import OUTCOME
 
@@ -435,7 +436,7 @@ MIN_CHANCES = 20  # before saying how many were found
 
 
 def tactics_section(
-    puzzles: list[int], tactics: dict[int, dict], found: dict[str, dict], counts: dict[str, dict]
+    puzzles: list[int], tactics: dict[int, dict], found: dict[str, dict]
 ) -> dict:
     """Plain counts. Some kinds are just more common than others, so they aren't compared."""
     missed, allowed = (
@@ -471,7 +472,7 @@ def tactics_section(
         tactics=sorted(
             (
                 {"name": name, "missed": missed[family], "allowed": allowed[family]}
-                | {"practice": counts[family]}
+                | {"practice": family}
                 for family, name in TACTICS.items()
                 if missed[family] or allowed[family]
             ),
@@ -525,6 +526,9 @@ def puzzle_ids(conn: Connection, user_id: UUID, only: PuzzleFilter) -> list[int]
     return [row["id"] for row in rows]
 
 
+_kept = Newest()
+
+
 def build(
     conn: Connection,
     user_id: UUID,
@@ -533,15 +537,38 @@ def build(
     color: str | None = None,
     since: date | None = None,
 ) -> dict:
-    """`time_class` is the most played one if it's left out, or "all"."""
+    """`time_class` is the most played one if it's left out, or "all".
+
+    Only the puzzle counts change without a change in the games. The rest is kept."""
+    about = (time_class, color, since)
+    found, only, known = _kept.get(
+        conn, user_id, about, lambda: from_games(conn, user_id, *about)
+    )
+    if not found["sections"]:
+        return found
+    counts = practice_counts(conn, user_id, only, today, known)
+    return found | {"sections": [
+        section | {
+            "practice": [counts[name] for name in section["practice"] if name in counts],
+            "tactics": [row | {"practice": counts[row["practice"]]} for row in section["tactics"]],
+        }
+        for section in found["sections"]
+    ]}
+
+
+def from_games(
+    conn: Connection, user_id: UUID, time_class: str | None, color: str | None, since: date | None
+) -> tuple[dict, PuzzleFilter, dict[str, list[int]]]:
+    """The page with only the names of its puzzle sets, its filter, and the mistakes in the
+    sets that are worked out in Python."""
     types = conn.execute(
         "select g.time_class, count(*) filter (where g.status = 'second') as checked,"
         f" count(*) as games {FROM_GAMES} group by g.time_class"
         " order by checked desc, games desc, g.time_class",
         {"user_id": user_id},
     ).fetchall()
-    known = [row["time_class"] for row in types if row["time_class"]]
-    chosen = time_class or (known[0] if known else "all")
+    played = [row["time_class"] for row in types if row["time_class"]]
+    chosen = time_class or (played[0] if played else "all")
     only = PuzzleFilter(
         time_class=None if chosen == "all" else chosen, color=color, since=since
     )
@@ -558,13 +585,13 @@ def build(
     result = {
         "all_games": sum(row["games"] for row in types),
         "time_class": chosen,
-        "time_classes": known,
+        "time_classes": played,
         "games": count,
         "clock": "ok",
         "sections": [],
     }
     if count["checked"] == 0:
-        return result
+        return result, only, {}
 
     clock, think = CLOCK_STEPS.get(chosen), THINK_STEPS.get(chosen)
     values |= {f"c{i}": clock[i] if clock else None for i in range(4)}
@@ -587,9 +614,11 @@ def build(
     puzzles, kinds = puzzle_ids(conn, user_id, only), clarity.for_user(conn, user_id)
     sections.insert(-1, clarity_section(Counter(kinds.get(id) for id in puzzles)))
     tactics = motifs.for_user(conn, user_id)
-    counts = practice_counts(conn, user_id, only, today, motifs.by_family(tactics))
+    known = motifs.by_family(tactics) | {
+        name: [id for id, kind in kinds.items() if kind == name] for name in ("obvious", "subtle")
+    }
     found = motifs.chances(conn, where, values)
-    sections.insert(-1, tactics_section(puzzles, tactics, found, counts))
+    sections.insert(-1, tactics_section(puzzles, tactics, found))
 
     # The clear weakness with the most bad moves to win back leads the page.
     lead = max(sections, key=lambda section: section["extra"])
@@ -598,8 +627,6 @@ def build(
         sections.remove(lead)
         sections.insert(0, lead)
 
-    for section in sections:
-        section["practice"] = [counts[name] for name in section["practice"] if name in counts]
     if summary := getattr(openings, "summary", None):
         rows = [
             {name: row[name] for name in ("color", "name", "games", "won", "lost", "draw", "line")}
@@ -608,7 +635,7 @@ def build(
         ]
         if rows:
             sections.append(openings_section(rows))
-    return result | {"sections": sections}
+    return result | {"sections": sections}, only, known
 
 
 @router.get("/api/insights")

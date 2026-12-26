@@ -5,6 +5,7 @@ import type { GameFilters, ImportResult } from './api'
 import { filtersFrom, listLink } from './components/filters'
 import { GameList } from './components/GameList'
 import { ImportDialog } from './components/ImportDialog'
+import { OpponentNotes } from './opponents/OpponentNotes'
 import { MENU, PAGES } from './pages'
 import { ReviewPage } from './review/ReviewPage'
 import { useSync } from './sync/useSync'
@@ -143,6 +144,7 @@ function App() {
       </main>
       {shown && <shown.component />}
       {!onList && !shown && <ReviewPage key={page} id={Number(page)} onReviewed={countReview} />}
+      <OpponentNotes />
     </>
   )
 }

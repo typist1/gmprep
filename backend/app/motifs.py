@@ -13,6 +13,7 @@ import chess
 from psycopg import Connection
 
 from .clarity import VALUES
+from .kept import ByGame
 
 # The kinds as Insights counts them, and the names of their puzzle sets.
 FAMILIES = {
@@ -35,12 +36,13 @@ SLIDERS = (chess.BISHOP, chess.ROOK, chess.QUEEN)
 QUICK_MATE = 3  # moves, as long as the saved lines get
 
 MISTAKES = """
-select mi.id, m.fen_before, m.uci, mi.top_moves, mi.punishing_line, p.fen_before as fen_earlier
+select mi.id, m.game_id, m.fen_before, m.uci, mi.top_moves #> '{0,line}' as best_line,
+  mi.punishing_line, p.fen_before as fen_earlier
 from public.user_games ug
 join public.moves m on m.game_id = ug.game_id and m.color = ug.color
 join public.mistakes mi on mi.move_id = m.id
 left join public.moves p on p.game_id = m.game_id and p.ply = m.ply - 1
-where ug.user_id = %s
+where ug.user_id = %(user_id)s and ug.game_id = any(%(games)s)
 """
 
 # The columns tactics() reads, in its order.
@@ -90,12 +92,18 @@ def tactics(
     return {"missed": missed, "allowed": allowed}
 
 
+def _of_row(row: dict) -> dict:
+    """Only the best move's line is read, to download less."""
+    top_moves = [{"line": row["best_line"]}] if row["best_line"] else None
+    return tactics(row["fen_before"], row["uci"], top_moves, row["punishing_line"], row["fen_earlier"])
+
+
+_kept = ByGame(MISTAKES, _of_row)
+
+
 def for_user(conn: Connection, user_id: UUID) -> dict[int, dict]:
     """The tactics of every checked mistake of this user by its id, inaccuracies included."""
-    return {
-        row["id"]: tactics(*(row[name] for name in INPUTS))
-        for row in conn.execute(MISTAKES, (user_id,))
-    }
+    return _kept.load(conn, user_id)
 
 
 def by_family(found: dict[int, dict]) -> dict[str, list[int]]:

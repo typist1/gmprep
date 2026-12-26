@@ -94,6 +94,11 @@ def set_evals(conn, puzzle_id, evals):
         "update public.mistakes set eval_by_depth = %s where id = %s",
         (json.dumps(evals), puzzle_id),
     )
+    # The worker always saves something on the game too, which is how a change is noticed.
+    conn.execute(
+        "update public.games set claimed_at = null"
+        " where id = (select game_id from public.mistakes where id = %s)", (puzzle_id,)
+    )
 
 
 @pytest.fixture
