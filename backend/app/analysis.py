@@ -64,7 +64,7 @@ def analyze_game(
     moves: list[dict],
     depth: int,
     save: Callable[[list[dict]], None],
-    batch_size: int = 10,
+    batch_size: int = 20,
 ) -> tuple[float | None, float | None]:
     """`moves` are the saved rows in order. Continues from the first one with no eval.
 
