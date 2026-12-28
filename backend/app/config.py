@@ -30,7 +30,7 @@ def database_password() -> str | None:
 
 def stockfish_path() -> str:
     wanted = os.environ.get("STOCKFISH_PATH", "").strip() or "stockfish"
-    found = shutil.which(wanted)
+    found = shutil.which(wanted) #which stockfish to find stockfish path with terminal
     if not found:
         raise ConfigError(
             f"Stockfish not found ({wanted}). Install it with `brew install stockfish`"
