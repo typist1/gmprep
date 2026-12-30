@@ -70,6 +70,8 @@ def analyze_game(
 
     Calls `save` with small groups of finished moves. Returns both sides' accuracy.
     """
+
+    #builds all the boards first
     board = chess.Board()
     boards = [board.copy()]
     for move in moves:
@@ -79,6 +81,7 @@ def analyze_game(
 
     done = 0
     while done < len(moves) and (
+        #Find where to continue if the game was partly analyzed (e.g. connection dropped)
         moves[done]["cp_after"] is not None or moves[done]["mate_after"] is not None
     ):
         done += 1
