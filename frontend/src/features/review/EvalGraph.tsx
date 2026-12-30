@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import type { ReviewGame } from '../../api'
 import { evalText, phaseStarts, savedEval } from '../../lib/evals'
 import { SYMBOLS } from '../../lib/labels'
+import type { ReviewGame } from './api'
 
 interface Props {
   game: ReviewGame

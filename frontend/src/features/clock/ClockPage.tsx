@@ -5,8 +5,8 @@ import { inSession } from '../../lib/session'
 import { getRound } from './api'
 import type { Round } from './api'
 import { Deciding } from './Deciding'
-import { RoundOver } from './RoundOver'
 import type { Decided } from './round'
+import { RoundOver } from './RoundOver'
 import './clock.css'
 
 /** Rounds of positions the user once thought long about. Today's session asks for one. */

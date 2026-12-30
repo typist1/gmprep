@@ -24,7 +24,7 @@ out. A feature that isn't worth building gets a page saying why instead.
 ## Adding to Train
 Two lists, no framework. `docs/features/session.md` has the reasons.
 
-**A practice mode** is one entry in `MODES` in `src/features/train/steps.ts`: its name, one line about it and
+**A practice mode** is one entry in `MODES` in `src/features/training/steps.ts`: its name, one line about it and
 its address.
 
 **A step in today's session** is two entries:
@@ -37,8 +37,8 @@ its address.
    `day.today` is the user's date. For timestamps use `(at at time zone %(zone)s)::date`.
    `total=0` hides the step. Work out `done` from what you already save. `Day` and `Step` are in
    `shared.py`, so your module never imports `training`.
-2. Frontend: its type in the `Step` union in `src/features/train/api.ts`, and its words and address in
-   `STEPS` in `src/features/train/steps.ts`. TypeScript complains until both are there.
+2. Frontend: its type in the `Step` union in `src/features/training/api.ts`, and its words and address in
+   `STEPS` in `src/features/training/steps.ts`. TypeScript complains until both are there.
 
 If it saves tries with a timestamp, add them to `PRACTICED` in `training.py` so they count for the
 streak.

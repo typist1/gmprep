@@ -1,6 +1,7 @@
-import type { Walk } from '../openings/useWalk'
+import { myPlies, named, sanOf } from '../../lib/choices'
 import { positionOf } from '../../lib/walk'
-import { changesTo, myPlies, named, sanOf } from '../../lib/choices'
+import type { Walk } from '../openings/useWalk'
+import { changesTo } from './changes'
 import type { Saved } from './useSaved'
 import './repertoire.css'
 

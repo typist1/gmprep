@@ -1,6 +1,7 @@
-import type { ReviewGame, ReviewMove, TimeClass } from '../../api'
+import type { ReviewMove, TimeClass } from '../../api'
 import { clockAt } from '../../lib/evals'
 import { severity, standing } from '../../lib/words'
+import type { ReviewGame } from '../review/api'
 
 /** Parts of the starting time, so 20 seconds and 3 seconds in 3+2. The first is the same as
  * LONG_THINK in the server's clock.py. */

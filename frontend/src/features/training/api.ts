@@ -1,6 +1,7 @@
 import { request } from '../../api'
-import type { Color, NextPuzzle } from '../../api'
+import type { Color } from '../../api'
 import { toDateInput } from '../../lib/format'
+import type { NextPuzzle } from '../puzzles/api'
 
 interface StepOf<Key extends string, About> {
   key: Key

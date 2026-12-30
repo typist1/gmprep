@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { messageOf } from '../../lib/format'
 import { IN_SESSION, inSession } from '../../lib/session'
-import '../train/train.css'
 import { checkOne, getEndgames } from './api'
 import type { Endgame, Endgames } from './api'
-import './endgames.css'
 import { Playing } from './Playing'
 import { isKnown, noteOf, titleOf } from './words'
+import '../training/train.css'
+import './endgames.css'
 
 /** Of my own ones. There are more every week. */
 const FIRST = 8

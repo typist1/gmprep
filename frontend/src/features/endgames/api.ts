@@ -1,7 +1,7 @@
 import { request } from '../../api'
 import type { Color, TimeClass } from '../../api'
 import type { Ended as EndedByRule } from '../playout/api'
-import { day } from '../train/api'
+import { day } from '../training/api'
 
 export type Result = 'win' | 'draw' | 'loss'
 

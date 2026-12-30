@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NO_NOTE, noteAfter, progressText } from './notes'
+import { NO_NOTE, noteAfter, progressText } from './news'
 
 const done = { type: 'done', saved: 0, checked: 1, behind: false, problems: [] as string[] } as const
 

@@ -24,7 +24,12 @@ Starting with one user (me), but others may join later, so keep everything tied 
   - `app/analysis/`: judging moves with Stockfish. `app/sites/`: getting games from Chess.com and Lichess.
   - `app/`: only what everything uses. `errors.py` has the errors a user should read: raise `NotFound`, `Invalid`, `Conflict` or `Unavailable`, never `HTTPException`. `shared.py` has the live engine, `Day` and `Step`.
 - `frontend/src/pages.tsx` lists the pages and the menu.
-- Where frontend files go: `src/features/` has one folder per feature. What 3 or more of them use goes in `src/components/` if you can see it (`Board`, `EvalBar`) and in `src/lib/` if not (`tree.ts`, `words.ts`). Paths like `clock/story.ts` below are inside `src/features/`.
+- Where frontend files go (ESLint checks the imports). Paths like `clock/story.ts` below are inside `src/features/`:
+  - `src/features/`: one folder per feature, named like its backend module, with its page, its requests in `api.ts` and its own css. Sentences go in `words.ts`.
+  - `src/components/`: what you can see and 3 or more features use, like `Board`. `board.css` has the look of every page with a board.
+  - `src/lib/`: shared logic you can't see, like `tree.ts`. Neither of these two may import a feature.
+  - `src/api.ts`: only `request` and what most features need. `src/App.css`: only what the whole app shares.
+  - Imports go in this order: packages, `api`, `components`, `lib`, other features, own files, css.
 - `docs/features/` has the plan for training and prep, and the decisions behind each feature.
 - Everything runs locally except the database. Stockfish path, database URL and my `user_id` go in `.env`.
 
@@ -161,7 +166,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - The eval graph has dots for all my inaccuracies, mistakes and blunders, and lines where the middlegame and endgame start.
 - Other moves show a green arrow when Stockfish preferred something else.
 - Describe moves in plain words ("a big blunder", "You went from winning to about even"), never with win percentages. The wording is in `lib/words.ts`.
-- Its tokens are in `src/index.css` and used from plain CSS in `src/App.css`. Tailwind and shadcn aren't installed.
+- Its tokens are in `src/index.css` and used from plain CSS. Tailwind and shadcn aren't installed.
 
 ## Game list
 - The address holds the filters (`games/filters.ts`): `#/?search=caro&result=lost-on-time`. `App.tsx` keeps the last one while another page is open, so Back and the menu both return to it. Reasons: `docs/features/search.md`.

@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import type { Account, TimeClass } from '../../api'
+import type { TimeClass } from '../../api'
 import { messageOf } from '../../lib/format'
+import type { Account } from './api'
 import { setAutoImport } from './api'
-import './sync.css'
+import './importing.css'
 
 const SITE_NAMES = { 'chess.com': 'Chess.com', lichess: 'Lichess' }
 

@@ -1,14 +1,17 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+// First, so the css of each page can change what these say.
 import './App.css'
+import './components/board.css'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { AnalysisBar } from './features/games/AnalysisBar'
-import type { GameFilters, ImportResult } from './api'
+import type { GameFilters } from './features/games/api'
 import { filtersFrom, listLink } from './features/games/filters'
 import { GameList } from './features/games/GameList'
+import type { ImportResult } from './features/importing/api'
 import { ImportDialog } from './features/importing/ImportDialog'
-import { OpponentNotes } from './features/opponents/OpponentNotes'
-import { MENU, PAGES } from './pages'
-import { ReviewPage } from './features/review/ReviewPage'
 import { useSync } from './features/importing/useSync'
+import { OpponentNotes } from './features/opponents/OpponentNotes'
+import { ReviewPage } from './features/review/ReviewPage'
+import { MENU, PAGES } from './pages'
 
 function subscribe(onChange: () => void) {
   window.addEventListener('hashchange', onChange)

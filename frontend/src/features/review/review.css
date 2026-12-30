@@ -1,0 +1,86 @@
+/* What only a review has: the eval graph and tried moves in the list */
+
+.branch {
+  padding: 4px 8px 4px 38px;
+}
+
+.branch .inner {
+  color: var(--muted-foreground);
+}
+
+.graph {
+  position: relative;
+  flex: none;
+  height: 80px;
+  cursor: pointer;
+}
+
+.graph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.graph polygon {
+  fill: var(--board-light);
+  opacity: 0.16;
+}
+
+.graph polyline,
+.graph line {
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 1.5;
+  stroke-linejoin: round; /* pointed peaks would reach past the dots */
+  vector-effect: non-scaling-stroke;
+}
+
+.graph .middle {
+  stroke: var(--input);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.graph .here {
+  stroke: var(--primary);
+}
+
+.graph .phase {
+  stroke: var(--input);
+  stroke-width: 1;
+  opacity: 0.5;
+}
+
+.graph .dot {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.graph .dot.blunder {
+  stroke: var(--blunder);
+}
+
+.graph .dot.mistake {
+  stroke: var(--mistake);
+}
+
+.graph .dot.inaccuracy {
+  stroke: var(--inaccuracy);
+}
+
+.phase-name {
+  position: absolute;
+  top: 0;
+  writing-mode: vertical-rl;
+  color: var(--muted-foreground);
+  font-size: 9px; /* smaller than the style guide's 13px on purpose */
+  line-height: 12px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.phase-name::first-letter {
+  text-transform: uppercase;
+}

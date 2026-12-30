@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { START, addressOf, placeFrom, positionOf } from '../../lib/walk'
 import { describeLine } from '../../lib/tree'
+import { START, addressOf, placeFrom, positionOf } from '../../lib/walk'
 import type { Exploit, Prep, PrepMove, TheirMistake, ToPrepare } from './api'
 import { inWords, odds, often, opener, plan, reason, tacticText } from './words'
 

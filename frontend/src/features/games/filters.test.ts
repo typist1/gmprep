@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { GameFilters } from '../../api'
+import type { GameFilters } from './api'
 import { filtersFrom, isFiltered, listLink, NO_FILTERS } from './filters'
 
 describe('game list filters', () => {

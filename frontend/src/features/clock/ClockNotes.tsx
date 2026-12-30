@@ -1,7 +1,8 @@
-import type { ReviewGame, ReviewMove } from '../../api'
-import { moveNumber } from '../../lib/walk'
+import type { ReviewMove } from '../../api'
 import { clockText, spentText } from '../../lib/evals'
+import { moveNumber } from '../../lib/walk'
 import { severity } from '../../lib/words'
+import type { ReviewGame } from '../review/api'
 import { badAfter, clockStory, turnedOut } from './story'
 import './clock.css'
 

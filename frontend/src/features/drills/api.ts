@@ -1,6 +1,6 @@
 import { request } from '../../api'
 import type { Color } from '../../api'
-import { day } from '../train/api'
+import { day } from '../training/api'
 
 /** One of my positions to ask the move of. */
 export interface Ask {

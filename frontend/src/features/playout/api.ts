@@ -1,7 +1,7 @@
 import { request } from '../../api'
 import type { Color, Label, TimeClass } from '../../api'
-import { toDateInput } from '../../lib/format'
 import type { Eval } from '../../lib/evals'
+import { toDateInput } from '../../lib/format'
 
 /** A winning position from a game the user didn't win. */
 export interface Exercise {

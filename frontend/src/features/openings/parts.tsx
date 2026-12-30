@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Color } from '../../api'
-import { shortDate } from '../../lib/format'
-import { evalText } from '../../lib/evals'
-import { SYMBOLS } from '../../lib/labels'
 import { Line } from '../../components/Line'
+import { evalText } from '../../lib/evals'
+import { shortDate } from '../../lib/format'
+import { SYMBOLS } from '../../lib/labels'
 import type { LineMove } from '../../lib/tree'
-import type { Opening, Openings, PlayedMove, Position, Repeat, Results } from './api'
 import { moveNumber, pawns } from '../../lib/walk'
+import type { Opening, Openings, PlayedMove, Position, Repeat, Results } from './api'
 
 const FIRST = 5
 const count = (number: number, one: string, many = `${one}s`) =>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getAnalysis } from '../../api'
-import type { AnalysisProgress } from '../../api'
+import { getAnalysis } from './api'
+import type { AnalysisProgress } from './api'
 
 const POLL_MS = 3000
 

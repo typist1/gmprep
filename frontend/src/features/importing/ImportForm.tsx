@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { getAccounts, importGames } from '../../api'
-import type { Account, ImportEvent, ImportResult, Site, TimeClass } from '../../api'
-import { messageOf, oneMonthBefore, startOfDay, summarize, toDateInput } from '../../lib/format'
+import type { Site, TimeClass } from '../../api'
+import { messageOf, oneMonthBefore, startOfDay, toDateInput } from '../../lib/format'
+import { getAccounts, importGames } from './api'
+import type { Account, ImportEvent, ImportResult } from './api'
 import { AutoImport } from './AutoImport'
+import { summarize } from './news'
 
 const SITES: { value: Site; label: string }[] = [
   { value: 'chess.com', label: 'Chess.com' },

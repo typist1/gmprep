@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { importPgn, previewPgn } from '../../api'
-import type { Color, PgnPreview } from '../../api'
-import { formatDate, messageOf, summarize } from '../../lib/format'
+import type { Color } from '../../api'
+import { formatDate, messageOf } from '../../lib/format'
+import { importPgn, previewPgn } from './api'
+import type { PgnPreview } from './api'
+import { summarize } from './news'
 
 export function PgnImport({ onImported }: { onImported: () => void }) {
   const [text, setText] = useState('')

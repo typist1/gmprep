@@ -1,4 +1,4 @@
-import type { SyncDone } from './api'
+import type { ImportCounts, SyncDone } from './api'
 
 export interface SyncNote {
   found: string
@@ -23,4 +23,13 @@ export function noteAfter(old: SyncNote, { saved, checked, behind, problems }: S
     if (behind) found += ' There are more. They follow once these are analyzed.'
   }
   return { found, problem: problems.join(' ') }
+}
+
+/** What an import by hand did so far: "3 new, 2 already saved". */
+export function summarize({ saved, already_had, skipped }: ImportCounts): string {
+  const parts = [`${saved} new`, `${already_had} already saved`]
+  for (const [reason, count] of Object.entries(skipped)) {
+    parts.push(`${count} skipped (${reason})`)
+  }
+  return parts.join(', ')
 }

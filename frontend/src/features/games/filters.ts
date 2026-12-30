@@ -1,4 +1,5 @@
-import type { GameFilters, TimeClass } from '../../api'
+import type { TimeClass } from '../../api'
+import type { GameFilters } from './api'
 
 /** In the order they're shown. */
 export const TYPES: TimeClass[] = ['bullet', 'blitz', 'rapid', 'classical', 'daily']

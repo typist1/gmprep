@@ -1,9 +1,9 @@
 import type { Color } from '../../api'
-import type { SavedMoves } from '../repertoire/api'
 import { named } from '../../lib/choices'
 import { describeLine } from '../../lib/tree'
-import { LATER, explain } from '../../lib/words'
 import { START, moveNumber, positionOf } from '../../lib/walk'
+import { LATER, explain } from '../../lib/words'
+import type { SavedMoves } from '../repertoire/api'
 import type { Exploit, Prep, Tally, TheirMistake, ToPrepare } from './api'
 
 export const count = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`

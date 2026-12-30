@@ -1,18 +1,18 @@
 import type { ComponentType } from 'react'
 import { CalculatePage } from './features/calculate/CalculatePage'
-import { DrillsPage } from './features/drills/DrillsPage'
 import { ClockPage } from './features/clock/ClockPage'
+import { DrillsPage } from './features/drills/DrillsPage'
 import { EndgamesPage } from './features/endgames/EndgamesPage'
 import { InsightsPage } from './features/insights/InsightsPage'
 import { NotesPage } from './features/notes/NotesPage'
-import { OpponentsPage } from './features/opponents/OpponentsPage'
 import { OpeningsPage } from './features/openings/OpeningsPage'
+import { OpponentsPage } from './features/opponents/OpponentsPage'
 import { PlayoutPage } from './features/playout/PlayoutPage'
 import { ProgressPage } from './features/progress/ProgressPage'
 import { PuzzlePage } from './features/puzzles/PuzzlePage'
-import { SpotPage } from './features/spotting/SpotPage'
-import { TrainPage } from './features/train/TrainPage'
 import { RepertoirePage } from './features/repertoire/RepertoirePage'
+import { SpotPage } from './features/spotting/SpotPage'
+import { TrainPage } from './features/training/TrainPage'
 
 /** The menu, in order. `to` is the page it opens. */
 export const MENU = [

@@ -1,8 +1,8 @@
 import { Check } from 'lucide-react'
-import type { Puzzle } from '../../api'
-import { shortDate } from '../../lib/format'
 import { clockText } from '../../lib/evals'
+import { shortDate } from '../../lib/format'
 import { describeLine, pieceOn } from '../../lib/tree'
+import type { Puzzle } from './api'
 
 function spent(seconds: number): string {
   if (seconds < 1) return 'less than a second'

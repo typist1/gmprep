@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Color } from '../../api'
-import { messageOf } from '../../lib/format'
 import { lastMoves } from '../../lib/choices'
+import { messageOf } from '../../lib/format'
 import { getAnswer, getUnmet, queryOf } from './api'
 import type { Unmet } from './api'
 import { OthersSwitch, Problem } from './parts'

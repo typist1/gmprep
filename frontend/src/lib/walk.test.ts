@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Openings } from '../features/openings/api'
-import { START, addressOf, leftAt, moveNumber, pawns, placeFrom, positionOf, sinceDay } from './walk'
+import { START, addressOf, moveNumber, pawns, placeFrom, positionOf, sinceDay } from './walk'
 
 describe('address', () => {
   it('survives a round trip', () => {
@@ -26,13 +25,6 @@ describe('address', () => {
 
 it('compares positions without move counters', () => {
   expect(positionOf(START)).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -')
-})
-
-it('finds where a line leaves the games', () => {
-  const e4 = { uci: 'e2e4', games: 2 }
-  const data = { positions: { [positionOf(START)]: { moves: [e4] } } } as unknown as Openings
-  expect(leftAt(data, [START, 'a b c d', 'e f g h'], ['e2e4', 'c7c5'])).toEqual({ at: 0, move: e4 })
-  expect(leftAt(data, [START, 'a b c d'], ['d2d4'])).toEqual({ at: 0, move: null })
 })
 
 it('writes numbers, dates and costs', () => {

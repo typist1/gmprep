@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
-import { getGames } from '../../api'
-import type { Game, GameFilters, GamePage } from '../../api'
 import { messageOf, outcome, shortDate } from '../../lib/format'
+import { getGames } from './api'
+import type { Game, GameFilters, GamePage } from './api'
 import { isFiltered, NO_FILTERS, TYPES } from './filters'
 import { SearchBox } from './SearchBox'
+import './games.css'
 
 const RESULTS = [
   { value: '', name: 'Any result' },

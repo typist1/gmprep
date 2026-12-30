@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { PuzzleStep, ReviewStep } from './api'
 import { inSession } from '../../lib/session'
+import type { PuzzleStep, ReviewStep } from './api'
 import { STEPS } from './steps'
 
 const step = (about: Partial<PuzzleStep['about']>, done = 0, total = 8): PuzzleStep => ({

@@ -1,6 +1,6 @@
 import { daysAway, shortDate } from '../../lib/format'
-import type { Step } from './api'
 import { IN_SESSION } from '../../lib/session'
+import type { Step } from './api'
 
 interface StepText<S extends Step> {
   title: (step: S) => string

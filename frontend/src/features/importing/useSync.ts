@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { syncGames } from './api'
-import { NO_NOTE, noteAfter, progressText } from './notes'
+import { NO_NOTE, noteAfter, progressText } from './news'
 
 /** The server only looks every half hour. Asking more often picks up what a closed tab
  * left, and games that wait for the analysis. */

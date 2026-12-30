@@ -1,7 +1,7 @@
 import type { Color } from '../../api'
+import { moveNumber } from '../../lib/walk'
 import type { PlayedMove } from '../openings/api'
 import { Moves } from '../openings/parts'
-import { moveNumber } from '../../lib/walk'
 import type { Others } from './useOthers'
 import { gamesText, percent, played, resultsFor } from './words'
 import './explorer.css'

@@ -1,4 +1,4 @@
-import type { Puzzle, PuzzleAnswer } from '../../api'
+import type { Puzzle, PuzzleAnswer } from '../puzzles/api'
 import { MoveNote } from './MoveNote'
 import { useNotes } from './useNotes'
 

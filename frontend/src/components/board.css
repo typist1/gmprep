@@ -1,0 +1,475 @@
+/* The page with a board and a panel next to it, for reviews, puzzles and all practice */
+
+.review {
+  --bar: 28px;
+  --board: min(100dvh - 176px, 100vw - 480px - var(--bar));
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  padding: 0 24px 24px;
+}
+
+.board-side {
+  display: grid;
+  grid-template-columns: var(--bar) var(--board);
+  column-gap: 8px;
+  align-content: start;
+}
+
+.player {
+  grid-column: 2;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.player span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player .icon {
+  width: 32px;
+  height: 32px;
+}
+
+.player time {
+  margin-left: auto;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.player time.unknown {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.eval-bar {
+  position: relative;
+  display: flex;
+  align-items: end;
+  background: var(--board-ink);
+}
+
+.eval-bar.flipped {
+  align-items: start;
+}
+
+.eval-bar i {
+  width: 100%;
+  background: var(--board-light);
+}
+
+.board {
+  position: relative;
+  width: var(--board);
+  height: var(--board);
+}
+
+.tag {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 4px 0 0 -4px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  color: var(--board-ink);
+  font-weight: 700;
+  pointer-events: none;
+  z-index: 25; /* above the arrows, below the promotion picker */
+}
+
+.promotion {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 8px;
+  background: color-mix(in srgb, var(--board-ink) 60%, transparent);
+}
+
+.promotion button:not(:last-child) {
+  width: 64px;
+  height: 64px;
+  padding: 4px;
+  background: var(--board-dark);
+}
+
+.promotion button:last-child {
+  height: 64px;
+}
+
+.panel {
+  width: 400px;
+  height: calc(var(--board) + 80px);
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.verdict {
+  flex: none;
+  min-height: 212px;
+}
+
+.verdict h1 {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.verdict h2 {
+  margin: 16px 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  padding: 2px 0;
+}
+
+.line b {
+  font-weight: 600;
+}
+
+.line span {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.line-move {
+  height: auto;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.line-move:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.line .line-move:first-child {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.moves {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 24px -8px 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.move-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 1fr;
+  align-items: center;
+  height: 32px;
+}
+
+.number {
+  padding-right: 8px;
+  text-align: right;
+  color: var(--muted-foreground);
+}
+
+.move {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: none;
+  font-weight: 400;
+}
+
+.move b {
+  margin-left: 4px;
+  font-weight: 600;
+}
+
+.move i {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--input);
+}
+
+.move:focus-visible,
+.line-move:focus-visible {
+  outline-offset: -2px;
+}
+
+.moves [aria-current] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+}
+
+.moves [aria-current] b {
+  color: inherit;
+}
+
+.moves [aria-current] i {
+  background: var(--primary-foreground);
+}
+
+.line-preview {
+  position: fixed;
+  z-index: 40;
+  width: 224px;
+  height: 224px;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px var(--board-ink);
+  pointer-events: none;
+}
+
+.nav {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.nav a {
+  height: 36px;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  background: color-mix(in srgb, var(--secondary), var(--foreground) 10%);
+}
+
+.nav a,
+.nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+.nav a.go {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.nav a.go:hover {
+  background: color-mix(in srgb, var(--primary), var(--foreground) 15%);
+}
+
+.nav .go,
+.nav .wide {
+  flex: 1;
+  width: auto;
+}
+
+.practicing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -8px 0 16px;
+}
+
+.practicing a {
+  font-size: 13px;
+}
+
+.practicing button {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.panel .solved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--best);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 8px;
+  margin-top: 24px;
+}
+
+.facts dt {
+  color: var(--muted-foreground);
+}
+
+.facts dd {
+  margin: 0;
+  text-align: right;
+}
+
+.facts dd::first-letter {
+  text-transform: uppercase;
+}
+
+.comes-back,
+.nav.at-end {
+  margin-top: auto;
+}
+
+.comes-back {
+  padding-top: 8px;
+  color: var(--muted-foreground);
+}
+
+.verdict .afterword {
+  margin-top: 8px;
+}
+
+/* Sits at White's end, so it doesn't move with every eval */
+.eval-bar span {
+  position: absolute;
+  inset: auto 0 2px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  color: var(--board-ink);
+}
+
+.eval-bar.flipped span {
+  inset: 2px 0 auto;
+}
+
+.eval-bar .outside {
+  bottom: calc(4% + 2px);
+  color: var(--board-light);
+}
+
+.eval-bar.flipped .outside {
+  top: calc(4% + 2px);
+  bottom: auto;
+}
+
+/* Only this part scrolls, so the buttons stay put on short screens */
+.answered {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-right: -12px;
+  padding-right: 12px;
+  overflow-y: auto;
+}
+
+.answered .verdict {
+  min-height: 0;
+}
+
+.explore {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.explore h2 {
+  margin: 8px 0 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
+.explore-top {
+  display: flex;
+  align-items: center;
+}
+
+.explore-top h2 {
+  margin: 0 auto 0 0;
+}
+
+.your-line .line-move[aria-current] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.eval-bar.empty {
+  background: none;
+}
+
+@media (max-width: 767px) {
+  /* Like all buttons on a phone, see App.css */
+  .nav a,
+  .practicing button {
+    height: 44px;
+  }
+
+  /* Easier to tap without pushing the rest down */
+  .practicing a {
+    margin: -13px 0;
+    padding: 13px 0;
+  }
+
+  .review {
+    --bar: 26px;
+    --board: calc(100vw - 34px);
+    flex-direction: column;
+    gap: 8px;
+    padding: 0;
+  }
+
+  .board-side {
+    column-gap: 4px;
+  }
+
+  .player .icon {
+    width: 44px;
+    height: 40px;
+  }
+
+  .panel {
+    width: 100%;
+    height: auto;
+    padding: 16px 16px 80px;
+    border-radius: 0;
+  }
+
+  .moves {
+    flex: none;
+    max-height: 320px;
+  }
+
+  .nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    padding: 8px 16px 12px;
+    background: var(--card);
+  }
+}

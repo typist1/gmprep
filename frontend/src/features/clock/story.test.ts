@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ReviewGame, ReviewMove } from '../../api'
+import type { ReviewMove } from '../../api'
+import type { ReviewGame } from '../review/api'
 import { badAfter, clockStory, turnedOut } from './story'
 import type { ClockStory } from './story'
 

@@ -7,8 +7,8 @@ import type { Color, Label, TimeClass } from '../../api'
 import { Board } from '../../components/Board'
 import type { BoardArrow } from '../../components/Board'
 import { EvalBar } from '../../components/EvalBar'
-import type { Walk, useWalkEval } from './useWalk'
 import { addressOf } from '../../lib/walk'
+import type { Walk, useWalkEval } from './useWalk'
 
 const PERIODS = [30, 90, 365]
 const TABS = [

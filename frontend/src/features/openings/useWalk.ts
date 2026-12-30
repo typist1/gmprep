@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Color } from '../../api'
 import { describeLine } from '../../lib/tree'
 import { useLiveEval } from '../../lib/useLiveEval'
-import type { Position } from './api'
 import { START, addressOf, placeFrom, positionOf, sinceDay } from '../../lib/walk'
 import type { Place, WalkPageName } from '../../lib/walk'
+import type { Position } from './api'
 
 const SLIDE_MS = 150
 

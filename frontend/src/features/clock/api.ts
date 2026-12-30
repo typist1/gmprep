@@ -1,6 +1,6 @@
 import { request } from '../../api'
 import type { Color, EngineLine, Judgement, Label, TimeClass } from '../../api'
-import { day } from '../train/api'
+import { day } from '../training/api'
 
 /** Where the user once thought long. Holds nothing about how it turned out. */
 export interface Position {

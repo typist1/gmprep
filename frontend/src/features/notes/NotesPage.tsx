@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { messageOf, outcome, shortDate } from '../../lib/format'
-import { moveNumber } from '../../lib/walk'
 import { describeLine } from '../../lib/tree'
+import { moveNumber } from '../../lib/walk'
 import { getAllNotes } from './api'
 import type { ListedNote } from './api'
 import './notes.css'

@@ -1,6 +1,6 @@
 import type { Color, LiveEval } from '../api'
-import { evalText } from '../lib/evals'
 import { Line } from './Line'
+import { evalText } from '../lib/evals'
 
 interface Props {
   live: { result: LiveEval | null; error: string }

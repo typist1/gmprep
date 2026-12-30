@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react'
-import type { EngineLine, Puzzle, PuzzleAnswer } from '../../api'
+import type { EngineLine } from '../../api'
 import { Line } from '../../components/Line'
 import { evalText } from '../../lib/evals'
 import { describeLine } from '../../lib/tree'
 import { clarityNote, consequence, severity, tacticNote } from '../../lib/words'
+import type { Puzzle, PuzzleAnswer } from './api'
 import type { Tried } from './Solving'
 
 /** The result, the best moves, and what went wrong in the game. */

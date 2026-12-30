@@ -1,7 +1,7 @@
 import { BookmarkPlus } from 'lucide-react'
 import type { Color } from '../../api'
-import { moveNumber } from '../../lib/walk'
 import type { Tree } from '../../lib/tree'
+import { moveNumber } from '../../lib/walk'
 import { LONGEST_LINE } from './api'
 import { lineAt } from './lines'
 import { NoteProblem } from './MoveNote'

@@ -1,5 +1,5 @@
 import { request } from '../../api'
-import { day } from '../train/api'
+import { day } from '../training/api'
 
 /** Games with one time control, on one account. */
 export interface Kind {

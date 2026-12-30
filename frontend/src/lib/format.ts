@@ -1,12 +1,4 @@
-import type { Color, ImportCounts } from '../api'
-
-export function summarize({ saved, already_had, skipped }: ImportCounts): string {
-  const parts = [`${saved} new`, `${already_had} already saved`]
-  for (const [reason, count] of Object.entries(skipped)) {
-    parts.push(`${count} skipped (${reason})`)
-  }
-  return parts.join(', ')
-}
+import type { Color } from '../api'
 
 export function formatDate(iso: string | null): string {
   if (!iso) return 'Unknown'

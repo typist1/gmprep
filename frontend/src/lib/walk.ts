@@ -2,7 +2,6 @@ import { Chess } from 'chess.js'
 import type { Color, TimeClass } from '../api'
 import { toDateInput } from './format'
 import { describeLine } from './tree'
-import type { Openings, Position } from '../features/openings/api'
 
 export const START = new Chess().fen()
 /** The server covers this much of each game: 15 moves by both sides. */
@@ -66,16 +65,6 @@ export const positionOf = (fen: string): string => fen.split(' ').slice(0, 4).jo
 /** "4. " before White's move and "4... " before Black's. The first move is ply 1. */
 export const moveNumber = (ply: number): string =>
   `${Math.ceil(ply / 2)}${ply % 2 ? '. ' : '... '}`
-
-/** Where a line leaves the user's games: the last position that several of them
- * reached, and the move that was played from there on this line. */
-export function leftAt(data: Openings, fens: string[], moves: string[]) {
-  for (let at = moves.length - 1; at >= 0; at--) {
-    const from: Position | undefined = data.positions[positionOf(fens[at])]
-    if (from) return { at, move: from.moves.find(({ uci }) => uci === moves[at]) ?? null }
-  }
-  return { at: 0, move: null }
-}
 
 /** "about 1 pawn", "about 0.6 pawns" */
 export function pawns(cost: number): string {

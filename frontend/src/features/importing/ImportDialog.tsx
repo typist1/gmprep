@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
-import type { ImportResult } from '../../api'
+import type { ImportResult } from './api'
 import { ImportForm } from './ImportForm'
 import { PgnImport } from './PgnImport'
+import './importing.css'
 
 interface Props {
   ref: React.Ref<HTMLDialogElement>
