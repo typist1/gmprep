@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from . import (
+    calculate,
     clock,
     drills,
     endgames,
@@ -47,6 +48,7 @@ ROUTERS = [
     endgames.router,
     notes.router,
     spotting.router,
+    calculate.router,
 ]
 
 

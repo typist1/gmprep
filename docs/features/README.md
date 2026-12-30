@@ -70,6 +70,7 @@ days, or take time from another step.
 | 14 | Notes and saved lines | `notes.py` | review, puzzles, `#/notes` | `20261225140000` |
 | 15 | Finding a game | `store.py` | Games | none |
 | 16 | Defending | `insights.py`, `puzzles.py` | Insights, puzzles | none |
+| 17 | Calculate | `calculate/` | `#/calculate` | `20261230010000` |
 
 Not built, and why:
 - **A plain-English "why" for each mistake:** tactic tags cover the clear cases. The rest would need a language model, which can be confidently wrong.

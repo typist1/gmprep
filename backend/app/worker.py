@@ -11,6 +11,7 @@ import psycopg
 
 from . import jobs
 from .analysis import analyze_game, examine_move, open_engine
+from .calculate import finding
 from .config import ConfigError, first_depth, second_depth, stockfish_path, worker_count
 from .db import connect
 from .opponents import check
@@ -106,16 +107,38 @@ def check_opponent(conn: psycopg.Connection, engine, depths: tuple[int, int]) ->
     return True
 
 
+def find_hard_positions(conn: psycopg.Connection, engine, depth: int) -> bool:
+    """Searches one game for positions to calculate. False if every game was searched."""
+    side = finding.next_to_search(conn)
+    if side is None:
+        return False
+    started = time.monotonic()
+    try:
+        count = finding.search(conn, engine, side, depth)
+    except psycopg.OperationalError:
+        raise
+    except Exception as error:
+        log.exception("Could not look for hard positions in game %d", side["game_id"])
+        finding.mark_searched(conn, side)
+        if isinstance(error, chess.engine.EngineTerminatedError):
+            raise
+        return True
+    seconds = time.monotonic() - started
+    log.info("Hard positions in game %d: %d in %.0fs", side["game_id"], count, seconds)
+    return True
+
+
 def work(
-    path: str, depths: tuple[int, int], stop_when_idle: bool = False, opponents: bool = True
+    path: str, depths: tuple[int, int], stop_when_idle: bool = False, first: bool = True
 ) -> None:
     """Works through the queue with one engine and one connection. An opponent goes before the
-    user's own games, since a match won't wait."""
+    user's own games, since a match won't wait. Hard positions are only looked for when no game
+    waits. Only the first worker does either, since nothing claims them."""
     with connect() as conn, open_engine(path) as engine:
         log.info("Ready: %s, depth %d then %d", engine.id["name"], *depths)
         waiting = False
         while True:
-            if opponents and check_opponent(conn, engine, depths):
+            if first and check_opponent(conn, engine, depths):
                 waiting = False
                 continue
             game = jobs.claim_next(conn)
@@ -148,14 +171,14 @@ def _start_logging() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
 
 
-def run(path: str, depths: tuple[int, int], opponents: bool = True) -> None:
+def run(path: str, depths: tuple[int, int], first: bool = True) -> None:
     """One worker process. Starts again after database and engine problems."""
     _on_stop(_stop)
     _start_logging()
     try:
         while True:
             try:
-                work(path, depths, opponents=opponents)
+                work(path, depths, first=first)
             except psycopg.OperationalError as error:
                 log.warning("Database problem, retrying in %ds: %s", RECONNECT_WAIT, error)
                 time.sleep(RECONNECT_WAIT)
@@ -175,7 +198,8 @@ def main() -> None:
         path, depths, count = stockfish_path(), (first_depth(), second_depth()), worker_count()
     except ConfigError as error:
         raise SystemExit(str(error)) from None
-    # Only the first one checks opponents: nothing keeps two from taking the same one.
+    # Only the first one checks opponents and looks for hard positions: nothing keeps two
+    # from taking the same one.
     workers = [
         multiprocessing.Process(target=run, args=(path, depths, number == 0))
         for number in range(count)

@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { CalculatePage } from './calculate/CalculatePage'
 import { DrillsPage } from './drills/DrillsPage'
 import { ClockPage } from './clock/ClockPage'
 import { EndgamesPage } from './endgames/EndgamesPage'
@@ -37,6 +38,7 @@ export const PAGES: Record<string, Page> = {
   playout: { component: PlayoutPage, menu: 'Train' },
   drills: { component: DrillsPage, menu: 'Train' },
   clock: { component: ClockPage, menu: 'Train' },
+  calculate: { component: CalculatePage, menu: 'Train' },
   spot: { component: SpotPage, menu: 'Train' },
   endgames: { component: EndgamesPage, menu: 'Train' },
   insights: { component: InsightsPage, menu: 'Insights' },

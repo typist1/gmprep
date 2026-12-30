@@ -228,6 +228,13 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Never send how many are unsafe, or anything that hints at it, like the clock.
 - Its tries go in `spot_tries`, never in `attempts` or `puzzle_progress`. The answer never shows the better move, because that's still a puzzle.
 
+## Calculate
+- `#/calculate` (`calculate/`): a hard position, and I write down my whole line before Stockfish shows anything. Reasons and numbers: `docs/features/calculate.md`.
+- The worker finds the positions (`finding.py`) when no game waits. Never pick them by how the game went on, and never say or hint that it went wrong there.
+- The board never moves before the answer.
+- `grading.py` stops at the first move that breaks the line. Compare evals only with ones from the same kind of search.
+- Its tries go in `calculations`, never in `attempts` or `puzzle_progress`.
+
 ## Endgames
 - `endgames/` asks Lichess's tablebase, only through `look_up`, one request at a time. Only positions are sent. `tablebase_positions` is shared by all users.
 - The tablebase alone decides if a move is right. Never let Stockfish or a label stand in for it: Stockfish only picks the other side's move among drawing ones.

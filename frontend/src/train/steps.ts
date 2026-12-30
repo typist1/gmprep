@@ -69,6 +69,7 @@ export const textOf = (step: Step) => STEPS[step.key] as StepText<Step>
 /** Ways to practice for as long as the user likes. */
 export const MODES = [
   { name: 'Puzzles', about: 'Every mistake from your games, one after another', to: '#/puzzles' },
+  { name: 'Calculate', about: 'Hard positions from your games: write down your whole line, then see where it breaks', to: '#/calculate' },
   { name: 'Play it out', about: "Win the winning positions you didn't, against Stockfish", to: '#/playout' },
   { name: 'Opening drills', about: 'The moves of your repertoire, asked along your lines', to: '#/drills' },
   { name: 'Decide now', about: 'Positions you once thought long about, with only seconds to choose', to: '#/clock' },

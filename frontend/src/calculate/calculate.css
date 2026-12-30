@@ -1,0 +1,61 @@
+/* Room for the focus rings, which the scrolling part would cut off */
+.calculation {
+  margin-left: -4px;
+  padding-left: 4px;
+}
+
+.calculation h1 {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.written {
+  display: block;
+  margin-top: 16px;
+}
+
+.written textarea {
+  display: block;
+  margin: 4px 0;
+  resize: none;
+}
+
+.written small {
+  display: block;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.standing {
+  gap: 0;
+  margin: 8px 0 4px;
+  padding: 0;
+  border: 0;
+}
+
+.standing legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.standing label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.standing input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.calculation-actions {
+  align-items: center;
+  gap: 16px;
+  min-height: 36px;
+}
