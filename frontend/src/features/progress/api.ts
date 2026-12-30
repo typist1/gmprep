@@ -68,5 +68,5 @@ export interface Progress {
 export async function getProgress(kind: string): Promise<Progress> {
   const query = day()
   if (kind) query.set('kind', kind)
-  return (await request(`/api/trends?${query}`)).json()
+  return (await request(`/api/progress?${query}`)).json()
 }

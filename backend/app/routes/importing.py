@@ -1,24 +1,40 @@
-"""Importing games, by username or from a pasted PGN."""
+"""Linked accounts and importing. The logic is in `app/features/importing/`."""
 
-from collections import Counter
-from collections.abc import Generator
-from datetime import datetime, timezone
 from typing import Literal
-from uuid import UUID
 
 from fastapi import APIRouter
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
-from .. import store
 from ..config import current_user_id
 from ..db import connect
-from ..features import importing
-from ..shared import Color, TimeClass
-from ..sites import chesscom
+from ..features.importing import accounts, by_username, pasted, syncing
 from ..sites.common import Filters
-from ..sites.parse import SkipGame, parse_pasted, split_pgn
+from .inputs import Color, TimeClass
+from .streaming import stream
 
 router = APIRouter()
+
+
+@router.get("/api/accounts")
+def list_accounts():
+    with connect() as conn:
+        return accounts.list_accounts(conn, current_user_id())
+
+
+class AutoImport(BaseModel):
+    on: bool
+    types: set[TimeClass] = Field(min_length=1)
+
+
+@router.post("/api/accounts/{account_id}/auto", status_code=204)
+def set_auto_import(account_id: int, body: AutoImport):
+    with connect() as conn:
+        accounts.set_auto_import(conn, current_user_id(), account_id, body.on, body.types)
+
+
+@router.post("/api/sync")
+def sync():
+    return stream(syncing.run_sync(current_user_id()))
 
 
 class ImportRequest(BaseModel):
@@ -49,15 +65,12 @@ class ImportRequest(BaseModel):
         return Filters(self.time_classes, since=self.since, until=self.until)
 
 
-def import_by_hand(body: ImportRequest, user_id: UUID) -> Generator[dict]:
-    """Waits for an import that's already running instead of refusing."""
-    with importing.import_lock(user_id):
-        yield from importing.run_import(user_id, body.site, body.username, body.filters())
-
-
 @router.post("/api/import")
 def import_games(body: ImportRequest):
-    return importing.stream(import_by_hand(body, current_user_id()))
+    events = by_username.import_by_hand(
+        current_user_id(), body.site, body.username, body.filters()
+    )
+    return stream(events)
 
 
 class PgnText(BaseModel):
@@ -72,59 +85,14 @@ class PgnImport(BaseModel):
     games: list[PgnChoice] = Field(min_length=1, max_length=1000)
 
 
-def _known(name: str | None) -> str | None:
-    return None if name in (None, "", "?") else name
-
-
 @router.post("/api/pgn/preview")
 def preview_pgn(body: PgnText):
     with connect() as conn:
-        accounts = store.list_accounts(conn, current_user_id())
-    mine = {(account["site"], account["username"]) for account in accounts}
-    games = []
-    for pasted in split_pgn(body.pgn):
-        game = pasted.game
-        suggested = None
-        if game:
-            sides = [
-                color
-                for color in ("white", "black")
-                if (game.source, (getattr(game, color) or "").lower()) in mine
-            ]
-            suggested = sides[0] if len(sides) == 1 else None
-        games.append(
-            {
-                "pgn": pasted.pgn,
-                "white": game.white if game else _known(pasted.headers.get("White")),
-                "black": game.black if game else _known(pasted.headers.get("Black")),
-                "date_played": game.date_played if game else None,
-                "result": game.result if game else None,
-                "ply_count": game.ply_count if game else None,
-                "error": pasted.error,
-                "suggested_color": suggested,
-            }
-        )
-    return {"games": games}
+        return {"games": pasted.preview(conn, current_user_id(), body.pgn)}
 
 
 @router.post("/api/pgn/import")
 def import_pgn(body: PgnImport):
-    user_id = current_user_id()
-    saved = already_had = 0
-    skipped: Counter[str] = Counter()
-    lookups: dict = {}
-    started = datetime.now(timezone.utc)
+    games = [(choice.pgn, choice.color) for choice in body.games]
     with connect() as conn:
-        for choice in body.games:
-            try:
-                game = parse_pasted(choice.pgn)
-            except SkipGame as reason:
-                skipped[str(reason)] += 1
-                continue
-            if game.source == "chess.com":
-                game.url = chesscom.resolve_uuid_link(game, lookups)
-            if store.save_game(conn, user_id, game, choice.color, imported_at=started):
-                saved += 1
-            else:
-                already_had += 1
-    return {"saved": saved, "already_had": already_had, "skipped": skipped}
+        return pasted.import_pasted(conn, current_user_id(), games)

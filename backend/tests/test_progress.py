@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main
-from app.features import trends
+from app.features import progress
 from app.shared import Day
 
 from .conftest import USER_A, USER_B
@@ -22,7 +22,7 @@ def client(conn):
 
 
 def load(client, **only):
-    response = client.get("/api/trends", params={"today": str(TODAY), "zone": ZONE} | only)
+    response = client.get("/api/progress", params={"today": str(TODAY), "zone": ZONE} | only)
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -63,28 +63,28 @@ def part(found, key):
 
 def test_a_change_has_to_beat_luck():
     often, half, rarely = ([(int(n < hits), 1) for n in range(100)] for hits in (30, 22, 8))
-    assert trends.change(often, half)[0] == "same"
-    assert trends.change(often, rarely)[0] == "down"
-    assert trends.change(rarely, often)[0] == "up"
+    assert progress.change(often, half)[0] == "same"
+    assert progress.change(often, rarely)[0] == "down"
+    assert progress.change(rarely, often)[0] == "up"
 
 
 def test_moves_of_one_game_are_not_separate_evidence():
     even = [(2, 20)] * 100
     wild = [(20, 20)] * 14 + [(1, 20)] * 86  # as many bad moves as 0.18 each, in a few games
-    assert trends.change(even, [(4, 20)] * 100)[0] == "up"
-    assert trends.change(even, wild)[0] == "same"
+    assert progress.change(even, [(4, 20)] * 100)[0] == "up"
+    assert progress.change(even, wild)[0] == "same"
 
 
 def test_nothing_happening_is_not_certain():
-    rate, error = trends.spread([(0, 1)] * 100)
+    rate, error = progress.spread([(0, 1)] * 100)
     assert rate == 0 and error > 0
-    assert trends.change([(0, 1)] * 100, [(int(n < 3), 1) for n in range(100)])[0] == "same"
+    assert progress.change([(0, 1)] * 100, [(int(n < 3), 1) for n in range(100)])[0] == "same"
 
 
 def test_luck_alone_rarely_counts_as_a_change():
     dice = random.Random(1)
     games = lambda: [(int(dice.random() < 0.22), 1) for _ in range(100)]
-    assert sum(trends.change(games(), games())[0] != "same" for _ in range(1000)) < 25
+    assert sum(progress.change(games(), games())[0] != "same" for _ in range(1000)) < 25
 
 
 # --- Groups ---
@@ -218,7 +218,7 @@ def test_long_practice_shows_the_last_weeks(conn, client):
     add_games(conn, 1)
     conn.execute("update public.user_games set reviewed_at = now() - interval '300 days'")
     found = load(client)["practice"]
-    assert len(found["weeks"]) == trends.SHOWN and found["days"] == 1 and found["last_28"] == 0
+    assert len(found["weeks"]) == progress.SHOWN and found["days"] == 1 and found["last_28"] == 0
 
 
 def test_every_kind_of_practice_is_counted(conn):
@@ -241,5 +241,5 @@ def test_every_kind_of_practice_is_counted(conn):
     }.items():
         places = ", ".join(["%s"] * (len(values) + 1))
         conn.execute(f"insert into public.{table} values ({places})", (USER_A, *values))
-    week = trends.practice(conn, USER_A, Day(TODAY, ZONE))["weeks"][-1]
-    assert week["amounts"] == dict.fromkeys(trends.AMOUNTS, 1)
+    week = progress.practice(conn, USER_A, Day(TODAY, ZONE))["weeks"][-1]
+    assert week["amounts"] == dict.fromkeys(progress.AMOUNTS, 1)

@@ -8,8 +8,10 @@ import time
 import psycopg
 import pytest
 
-from app import db, store, worker
+from app import db, worker
 from app.analysis import jobs
+from app.features import games
+from app.features.importing import saving
 from app.sites import chesscom
 
 from . import samples
@@ -27,7 +29,7 @@ def engine():
 def add_game(conn, number=1, **changes):
     url = f"https://www.chess.com/game/live/{number}"
     game = chesscom.to_game(samples.chesscom(url=url, **changes), "me")
-    store.save_game(conn, USER_A, game, "white")
+    saving.save_game(conn, USER_A, game, "white")
     return conn.execute("select id from public.games where url = %s", (url,)).fetchone()["id"]
 
 
@@ -41,7 +43,7 @@ def run_next(conn, engine, depths=DEPTHS):
 
 def test_first_pass(conn, engine):
     game_id = add_game(conn)
-    assert store.analysis_progress(conn, USER_A) == {
+    assert games.analysis_progress(conn, USER_A) == {
         "pending": 1, "analyzed": 0, "checked": 0, "failed": 0,
         "moves_total": 4, "moves_done": 0, "working": False,
     }
@@ -52,7 +54,7 @@ def test_first_pass(conn, engine):
     moves = conn.execute("select * from public.moves order by ply").fetchall()
     assert all(m["label"] and m["phase"] and m["best_move"] for m in moves)
     assert (moves[-1]["mate_after"], moves[-1]["cp_after"]) == (0, None)
-    progress = store.analysis_progress(conn, USER_A)
+    progress = games.analysis_progress(conn, USER_A)
     assert (progress["analyzed"], progress["moves_done"]) == (1, 4)
 
 
@@ -111,7 +113,7 @@ def test_stopping_keeps_progress(conn, engine, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         worker.process(conn, engine, jobs.claim_next(conn), DEPTHS)
     assert get(conn, game_id)["claimed_at"] is None
-    assert store.analysis_progress(conn, USER_A)["moves_done"] == 2
+    assert games.analysis_progress(conn, USER_A)["moves_done"] == 2
 
     monkeypatch.setattr(worker, "analyze_game", real)
     worker.process(conn, engine, jobs.claim_next(conn), DEPTHS)
@@ -161,8 +163,8 @@ def test_second_pass_checks_only_the_users_moves(conn):
     assert (game["status"], game["second_depth"], game["claimed_at"]) == ("second", 3, None)
     assert game["white_accuracy"] == accuracy
     assert jobs.claim_next(conn) is None
-    assert store.analysis_progress(conn, USER_A)["checked"] == 1
-    listed = store.list_games(conn, USER_A, 50, 0)
+    assert games.analysis_progress(conn, USER_A)["checked"] == 1
+    listed = games.list_games(conn, USER_A, 50, 0)
     assert (listed["games"][0]["blunders"], listed["games"][0]["mistakes"]) == (2, 0)
 
 
@@ -243,7 +245,7 @@ def test_opponent_joining_midway(conn, monkeypatch):
         game = chesscom.to_game(
             samples.chesscom(url="https://www.chess.com/game/live/1"), "rival"
         )
-        store.save_game(conn, USER_B, game, "black")
+        saving.save_game(conn, USER_B, game, "black")
         return real(*args)
 
     monkeypatch.setattr(worker, "examine_move", join_then_examine)
@@ -253,8 +255,8 @@ def test_opponent_joining_midway(conn, monkeypatch):
     assert get(conn, game_id)["status"] == "second"
     assert {r["color"] for r in mistakes(conn)} == {"white", "black"}
     # Each user only sees counts for their own side.
-    assert store.list_games(conn, USER_A, 50, 0)["games"][0]["blunders"] == 2
-    assert store.list_games(conn, USER_B, 50, 0)["games"][0]["blunders"] == 1
+    assert games.list_games(conn, USER_A, 50, 0)["games"][0]["blunders"] == 2
+    assert games.list_games(conn, USER_B, 50, 0)["games"][0]["blunders"] == 1
 
 
 def test_lost_claim_in_second_pass(conn):
@@ -303,7 +305,7 @@ def test_real_workers_finish_the_queue(conn, real_worker):
     for number in range(4):
         add_game(conn, number)
     real_worker("6")
-    wait_until(lambda: store.analysis_progress(conn, USER_A)["checked"] == 4)
+    wait_until(lambda: games.analysis_progress(conn, USER_A)["checked"] == 4)
 
 
 @pytest.mark.parametrize("ctrl_c", [True, False])  # Ctrl-C reaches every process at once

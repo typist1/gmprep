@@ -1,10 +1,14 @@
 """The user's games against their lines, and the lines they already play."""
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from collections.abc import Iterator
+from uuid import UUID
 
-from ..openings import family_of, moves_from, name_of
-from .lines import START, Lines, after_move, is_mine, is_over, san_of
+from psycopg import Connection
+
+from ...errors import NotFound
+from ..openings import MAX_PLY, family_of, moves_from, name_of
+from .lines import FIRST_FIELDS, START, Lines, after_move, is_mine, is_over, load, san_of
 
 # A move is only suggested if the user played it this often, and it costs less than this
 # many pawns. See docs/features/repertoire.md for what other numbers gave.
@@ -12,6 +16,13 @@ SUGGEST_GAMES = 3
 SUGGEST_COST = 0.5
 LOW_SCORE = 0.35  # results this poor rule a move out, but only over enough games
 LOW_SCORE_GAMES = 20
+
+GAME = f"""
+select ug.color as mine, m.color, m.ply, m.san, m.uci, {FIRST_FIELDS} as position
+from public.user_games ug join public.moves m on m.game_id = ug.game_id
+where ug.user_id = %s and ug.game_id = %s and m.ply <= {MAX_PLY}
+order by m.ply
+"""
 
 
 def left_at(moves: list[dict], lines: Lines) -> dict | None:
@@ -171,3 +182,12 @@ def suggest(visits: dict, saved: dict[str, str], color: str) -> list[dict]:
     for row in openings.values():
         row["new"] = len(row["new"])
     return list(openings.values())
+
+
+def where_left(conn: Connection, user_id: UUID, game_id: int) -> dict:
+    """Where one game left the lines. `left` is null if it didn't, or there are no lines."""
+    moves = conn.execute(GAME, (user_id, game_id)).fetchall()
+    if not moves:
+        raise NotFound("Game not found.")
+    lines = Lines(load(conn, user_id), moves[0]["mine"])
+    return {"moves": len(lines.mine), "left": left_at(moves, lines) if lines.mine else None}

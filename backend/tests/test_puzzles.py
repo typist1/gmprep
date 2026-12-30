@@ -4,8 +4,9 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, store
-from app.features import lines, puzzles
+from app import main
+from app.features import games, puzzles
+from app.features.puzzles import lines
 
 from .conftest import USER_A, USER_B
 from .test_evaluation import FakeEngine
@@ -190,7 +191,7 @@ def test_puzzles_belong_to_their_user(conn, client, monkeypatch):
     conn.execute(
         "insert into public.user_games (user_id, game_id, color) values (%s, %s, 'black')",
         (USER_B, game_id))
-    assert store.list_games(conn, USER_B, 50, 0)["total"] == 1
+    assert games.list_games(conn, USER_B, 50, 0)["total"] == 1
     assert next_puzzle(client)["total"] == 0
 
 

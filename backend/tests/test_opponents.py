@@ -16,7 +16,7 @@ from app.sites.parse import SkipGame
 from . import samples
 from .conftest import USER_A, USER_B
 from .test_evaluation import FakeEngine
-from .test_fetch import FakeResponse, web  # noqa: F401
+from .test_sites import FakeResponse, web  # noqa: F401
 from .test_openings import add, after
 from .test_repertoire import uci
 

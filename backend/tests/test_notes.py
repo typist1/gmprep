@@ -3,8 +3,9 @@ from datetime import datetime, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, store
+from app import main
 from app.features import puzzles
+from app.features.importing import saving
 from app.sites import chesscom
 
 from . import samples
@@ -81,7 +82,7 @@ def test_notes_are_private_in_a_shared_game(conn, client, game_id, monkeypatch):
     monkeypatch.setenv("user_id", USER_B)
     write(client, game_id, 1, "Not their game yet", status=404)
     rival = chesscom.to_game(samples.chesscom(url="https://www.chess.com/game/live/1"), "rival")
-    store.save_game(conn, USER_B, rival, "black")
+    saving.save_game(conn, USER_B, rival, "black")
     assert read(client, game_id) == {} and client.get("/api/notes").json() == []
     write(client, game_id, 1, "Theirs")
     write(client, game_id, 1)

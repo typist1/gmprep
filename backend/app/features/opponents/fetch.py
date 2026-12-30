@@ -15,7 +15,7 @@ from psycopg.types.json import Jsonb
 
 from ...config import ConfigError
 from ...db import connect
-from ...shared import DATABASE_DOWN
+from ...errors import DATABASE_DOWN
 from ...sites import chesscom, lichess
 from ...sites.common import ImportFailed, Notice, PlayerFound, check_username
 from ...sites.parse import SkipGame, side_of

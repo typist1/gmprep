@@ -15,10 +15,11 @@ import requests
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
-from ..config import current_user_id, lichess_token
+from ..config import lichess_token
 from ..db import connect
+from ..errors import Unavailable
 from ..sites.common import RATE_LIMIT_WAIT, USER_AGENT
-from .repertoire.lines import START, Lines, after_move, is_over, replies, san_of
+from .repertoire.lines import START, Lines, after_move, is_over, lines_of, replies, san_of
 
 API = "https://explorer.lichess.org"
 KEEP_DAYS = 30  # their databases grow by a month at a time
@@ -128,10 +129,6 @@ def group_of(
     return similar_to(games)
 
 
-class Refused(Exception):
-    """The message is shown to the user."""
-
-
 class Lichess:
     """One request at a time for the whole app, and none for a while after it says stop."""
 
@@ -143,9 +140,9 @@ class Lichess:
     def ask(self, position: str, group: Group) -> dict:
         token = lichess_token()
         if group != MASTERS and not token:
-            raise Refused(NEEDS_TOKEN)
+            raise Unavailable(NEEDS_TOKEN)
         if token and not re.fullmatch(r"\w+", token, re.ASCII):
-            raise Refused(BAD_TOKEN)
+            raise Unavailable(BAD_TOKEN)
         # Always in the same order, because Lichess caches answers by address.
         params = {"variant": "standard", "fen": f"{position} 0 1"}
         if group != MASTERS:
@@ -160,27 +157,27 @@ class Lichess:
         path = "masters" if group == MASTERS else "lichess"
         with self.lock:
             if time.monotonic() < self.limited_until:
-                raise Refused("Lichess asked us to slow down. Try again in a minute.")
+                raise Unavailable("Lichess asked us to slow down. Try again in a minute.")
             time.sleep(max(0.0, self.not_before - time.monotonic()))
             try:
                 response = requests.get(
                     f"{API}/{path}", params=params, headers=headers, timeout=(5, 15)
                 )
             except requests.RequestException:
-                raise Refused("Could not reach Lichess. Check your connection.") from None
+                raise Unavailable("Could not reach Lichess. Check your connection.") from None
             finally:
                 self.not_before = time.monotonic() + PAUSE
             if response.status_code == 429:
                 self.limited_until = time.monotonic() + RATE_LIMIT_WAIT
-                raise Refused("Lichess asked us to slow down. Try again in a minute.")
+                raise Unavailable("Lichess asked us to slow down. Try again in a minute.")
         if response.status_code in (401, 403):
-            raise Refused(BAD_TOKEN if token else NEEDS_TOKEN)
+            raise Unavailable(BAD_TOKEN if token else NEEDS_TOKEN)
         if not response.ok:
-            raise Refused(f"Lichess returned an error ({response.status_code}).")
+            raise Unavailable(f"Lichess returned an error ({response.status_code}).")
         try:
             return read(position, response.json())
         except (ValueError, KeyError, TypeError):
-            raise Refused("Lichess answered with something we can't read.") from None
+            raise Unavailable("Lichess answered with something we can't read.") from None
 
 
 lichess = Lichess()
@@ -212,16 +209,16 @@ def kept(conn: Connection, positions: list[str], group: Group) -> dict[str, dict
     return {row["position"]: row for row in rows}
 
 
-def look_up(position: str, players: str, time_class: str | None) -> dict:
+def look_up(user_id: UUID, position: str, players: str, time_class: str | None) -> dict:
     """No database connection stays open while Lichess is thinking."""
     with connect() as conn:
-        group = group_of(conn, current_user_id(), players, time_class)
+        group = group_of(conn, user_id, players, time_class)
         old = kept(conn, [position], group).get(position)
     if old and old["fresh"]:
         return {"who": group.name, **old["answer"]}
     try:
         answer = lichess.ask(position, group)
-    except Refused:
+    except Unavailable:
         if old:  # last month's numbers are better than none
             return {"who": group.name, **old["answer"]}
         raise
@@ -284,3 +281,16 @@ def unmet(
                 "one_in": max(1, round(1 / often)), "met": lines.met[after],
             })
     return sorted(rows, key=lambda row: row["one_in"]), missing
+
+
+def unmet_so_far(
+    conn: Connection, user_id: UUID, color: str, players: str, time_class: str | None
+) -> dict:
+    """From what is kept already. The page looks up `missing` one by one and asks again."""
+    lines = lines_of(conn, user_id, color)
+    group = group_of(conn, user_id, players, time_class)
+    found = kept(conn, list(lines.theirs), group)
+    answers = {position: row["answer"] for position, row in found.items()}
+    old = frozenset(position for position, row in found.items() if not row["fresh"])
+    rows, missing = unmet(lines, answers, old)
+    return {"who": group.name, "replies": rows, "missing": missing}

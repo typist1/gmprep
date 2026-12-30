@@ -6,13 +6,14 @@ Nothing here touches the puzzle schedule. The reasons are in docs/features/clock
 from datetime import timedelta
 from uuid import UUID
 
-from fastapi import HTTPException
 from psycopg import Connection
 
 from ..analysis.judging import judge_move
 from ..config import first_depth, second_depth
+from ..errors import NotFound
 from ..shared import Day, Step, live
-from .puzzles import TIME_LEFT, moves_before
+from .games import moves_before
+from .puzzles import TIME_LEFT
 
 SIZE = 10  # positions in one round, about 5 minutes
 SESSION_EVERY = 3  # days
@@ -91,8 +92,8 @@ def load(conn: Connection, user_id: UUID, move_id: int) -> dict:
         f"select * from ({FOUND}) as found where id = %(id)s", {"user_id": user_id, "id": move_id}
     ).fetchone()
     if found is None:
-        raise HTTPException(404, "That position isn't there anymore.")
-    return {**found, "moves_before": moves_before(conn, found)}
+        raise NotFound("That position isn't there anymore.")
+    return {**found, "moves_before": moves_before(conn, found["game_id"], found["ply"])}
 
 
 def best_lines(found: dict) -> list[dict]:
@@ -142,3 +143,26 @@ def step(conn: Connection, user_id: UUID, day: Day) -> Step:
     if not rested or found["today"] + positions_left(conn, user_id)["count"] < SIZE:
         return Step("clock", 0, 0)
     return Step("clock", found["today"], SIZE)
+
+
+def next_round(conn: Connection, user_id: UUID, day: Day) -> dict:
+    """The positions of a new round, without anything about how they went."""
+    left = positions_left(conn, user_id)
+    values = {"user_id": user_id, "time_class": left["time_class"]}
+    positions = conn.execute(ROUND, values).fetchall()
+    values = {"user_id": user_id, "today": day.today, "zone": day.zone}
+    return {
+        "positions": [{name: found[name] for name in QUESTION} for found in positions],
+        "size": SIZE,
+        "done_today": conn.execute(ROUND_DAYS, values).fetchone()["today"],
+        "left": left["count"],
+    }
+
+
+def so_far(conn: Connection, user_id: UUID, time_class: str) -> dict:
+    """Every try in this kind of game, next to what the user played in those games."""
+    return conn.execute(SO_FAR, {"user_id": user_id, "time_class": time_class}).fetchone()
+
+
+def answer(found: dict) -> dict:
+    return {**{name: found[name] for name in ANSWER}, "best": best_lines(found)[0]}

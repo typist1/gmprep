@@ -7,11 +7,13 @@ from uuid import UUID
 
 from psycopg import Connection
 
+from ...db import connect
+from ...errors import NotFound
 from ...shared import Day, Step
 from ..puzzles import TIME_LEFT
 from ..repertoire.lines import FIRST_FIELDS
-from .tablebase import MOST_PIECES, WORTH
-from .theory import THEORY
+from .tablebase import MOST_PIECES, WORTH, look_up
+from .theory import BY_KEY, THEORY
 
 SIZE = 3  # a session, about 5 minutes
 SESSION_EVERY = 7  # days
@@ -152,3 +154,53 @@ def step(conn: Connection, user_id: UUID, day: Day) -> Step:
     if day.today - before < timedelta(SESSION_EVERY) and found["done"] < SIZE:
         return Step("endgames", 0, 0)
     return Step("endgames", **found)
+
+
+def load(conn: Connection, user_id: UUID, key: str) -> Exercise:
+    exercises = known_ones() if key in BY_KEY else own_ones(conn, user_id)[0]
+    for exercise in exercises:
+        if exercise.key == key:
+            return exercise
+    raise NotFound("That endgame isn't there anymore.")
+
+
+def for_page(exercise: Exercise) -> dict:
+    """Nothing that gives the answer away."""
+    return {
+        "key": exercise.key, "goal": exercise.goal, "ply": exercise.ply,
+        "color": "white" if exercise.ply % 2 else "black",
+        "fen": f"{exercise.position} 0 {(exercise.ply + 1) // 2}",
+        **exercise.about,
+    }
+
+
+def page(conn: Connection, user_id: UUID, day: Day) -> dict:
+    """All of them with how they went, the one to play next, and how many positions from the
+    user's games still have to be looked up."""
+    mine, unsure = own_ones(conn, user_id)
+    known = memories(conn, user_id)
+    exercises = mine + known_ones()
+    left = waiting(exercises, known, day.today)
+    rows = []
+    for exercise in exercises:
+        memory = known[exercise.position]
+        rows.append({**for_page(exercise), "next_due": memory.due, "kept": memory.kept})
+    return {
+        "endgames": rows,
+        "next": left[0].key if left else None,
+        "to_check": len(unsure),
+        "session": progress(known, len(left), day.today),
+    }
+
+
+def check_one(user_id: UUID) -> int:
+    """Looks up one more position from the user's games, and says how many are left. No
+    database connection stays open while Lichess is thinking."""
+    def unsure() -> list[str]:
+        with connect() as conn:
+            return own_ones(conn, user_id)[1]
+
+    if left := unsure():
+        look_up(left[0])
+        left = unsure()  # the same game can have another one
+    return len(left)

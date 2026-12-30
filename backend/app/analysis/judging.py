@@ -1,16 +1,27 @@
-"""Judges a move the user tried instead of one of their mistakes."""
+"""Judges a move the user tried, against the best one."""
 
 import logging
 
 import chess
 import chess.engine
-from fastapi import HTTPException
 
 from ..config import second_depth
+from ..errors import Conflict, Invalid, Unavailable
 from .evaluation import clearly_worse, judge
 from .live import LiveEngine
 
 log = logging.getLogger("uvicorn.error")
+
+
+def board_after(moves: list[str], start: str = chess.STARTING_FEN) -> chess.Board:
+    """The board after moves that came from the page, so they can be anything."""
+    board = chess.Board(start)
+    try:
+        for uci in moves:
+            board.push_uci(uci)
+    except ValueError:
+        raise Invalid("That move isn't legal.") from None
+    return board
 
 
 async def check(live: LiveEngine, board: chess.Board, *how, **more) -> dict:
@@ -19,9 +30,9 @@ async def check(live: LiveEngine, board: chess.Board, *how, **more) -> dict:
         result = await live.check(board, *how, **more)
     except chess.engine.EngineError as error:
         log.error("Could not check a move", exc_info=error)
-        raise HTTPException(503, "Stockfish stopped working. Try again.") from None
+        raise Unavailable("Stockfish stopped working. Try again.") from None
     if result is None:
-        raise HTTPException(409, "Stockfish was busy with something else. Try again.")
+        raise Conflict("Stockfish was busy with something else. Try again.")
     return result
 
 
@@ -46,13 +57,7 @@ async def judge_move(
         if known:
             cp, mate, win, reply = known["cp"], known["mate"], known["win"], known["line"][1:]
         else:
-            board = chess.Board()
-            for uci in mistake["moves_before"]:
-                board.push_uci(uci)
-            try:
-                board.push_uci(uci_move)
-            except ValueError:
-                raise HTTPException(422, "That move isn't legal.") from None
+            board = board_after([*mistake["moves_before"], uci_move])
             result = await check(
                 live,
                 board,

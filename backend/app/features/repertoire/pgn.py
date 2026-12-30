@@ -2,11 +2,14 @@
 
 import io
 from collections import Counter
+from uuid import UUID
 
 import chess
 import chess.pgn
+from psycopg import Connection
 
-from .lines import MAX_MOVES, Lines, is_mine
+from ...errors import Invalid
+from .lines import MAX_MOVES, Lines, is_mine, load, save
 
 MAX_LINE = 60  # plies read from each line
 
@@ -59,3 +62,22 @@ def from_pgn(text: str, color: str) -> tuple[dict[str, str], dict[str, int]]:
         if len(moves) > MAX_MOVES:
             break
     return moves, skipped
+
+
+def add_pgn(conn: Connection, user_id: UUID, text: str, color: str) -> dict:
+    """Adds the lines of a PGN. Never changes a move the user already chose, and leaves out
+    the moves that could only follow a different choice."""
+    moves, skipped = from_pgn(text, color)
+    if not moves:
+        raise Invalid("There are no lines from the start of a game in this text.")
+    saved = load(conn, user_id)
+    new = {at: move for at, move in moves.items() if at not in saved}
+    reached = Lines({**new, **saved}, color).mine
+    before = save(conn, user_id, {at: move for at, move in new.items() if at in reached})
+    return {
+        "before": before,
+        "different": sum(saved.get(at, move) != move for at, move in moves.items()),
+        "left_out": len(new) - len(before),
+        "others": skipped["others"],
+        "unreadable": skipped["starts"] + skipped["broken"],
+    }

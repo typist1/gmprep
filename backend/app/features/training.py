@@ -4,14 +4,16 @@ Nothing is stored for it. The steps come from what the puzzles and reviews alrea
 """
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from uuid import UUID
 
 from psycopg import Connection
 
+from ..db import MOST_IDLE, connect
 from ..shared import Day, Step
-from ..store import OUTCOME
 from . import clock, drills, endgames, playout, puzzles
+from .games import OUTCOME
 
 SIZE = 8  # puzzles a day, about 10 minutes
 
@@ -140,3 +142,29 @@ def streak(days: list[date], today: date) -> int:
 def practiced_days(conn: Connection, user_id: UUID, day: Day) -> list[date]:
     rows = conn.execute(PRACTICED_DAYS, {"user_id": user_id, "zone": day.zone})
     return [row["day"] for row in rows]
+
+
+# The steps mostly wait for the database, so they do it side by side. No more than db.py
+# keeps open, or some would have to connect again every time.
+_side_by_side = ThreadPoolExecutor(MOST_IDLE, thread_name_prefix="training")
+
+
+def session(user_id: UUID, day: Day) -> dict:
+    """Today's steps and the streak. Each part gets its own connection."""
+    def ask(what: Callable):
+        with connect() as conn:
+            return what(conn, user_id, day)
+
+    *steps, days = _side_by_side.map(ask, [*STEPS, practiced_days])
+    return {"steps": fit(steps), "streak": streak(days, day.today)}
+
+
+def next_puzzle(conn: Connection, user_id: UUID, day: Day) -> dict:
+    """Like puzzles.pick, but in the session's order. It ends when the step is done."""
+    found = todays_puzzles(conn, user_id, day)
+    step = progress(found)
+    puzzle = None
+    if step["done"] < step["total"]:
+        puzzle = puzzles.question(puzzles.load(conn, user_id, found["id"]))
+    counts = {name: found[name] for name in ("total", "due", "fresh", "next_due")}
+    return {**counts, "puzzle": puzzle, "session": step}

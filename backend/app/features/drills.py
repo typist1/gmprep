@@ -10,11 +10,11 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from uuid import UUID
 
-from fastapi import HTTPException
 from psycopg import Connection
 
+from ..errors import Conflict, Invalid
 from ..shared import Day, Step
-from .openings import MAX_PLY
+from .openings import MAX_PLY, family_of
 from .repertoire import cards_of
 from .repertoire.lines import FIRST_FIELDS, START, Lines, after_move, replies
 from .repertoire.lines import load as load_saved
@@ -127,7 +127,7 @@ def inside(deck: list[dict], line: list[str]) -> list[dict]:
     position, found = START, {START}
     for move in line:
         if move not in replies(position):
-            raise HTTPException(422, "That line can't be played.")
+            raise Invalid("That line can't be played.")
         position = after_move(position, move)
         found.add(position)
     todo = [position]
@@ -211,3 +211,94 @@ def step(conn: Connection, user_id: UUID, day: Day) -> Step:
     asks = chosen[: left["total"] - left["done"]]
     fresh = sum(known[card["position"]].fresh for card in asks)
     return Step("drills", **left, about={"fresh": fresh})
+
+
+def _good(games: list[dict]) -> list[str]:
+    """Moves the analyzed games say are fine here, so a good one isn't called wrong."""
+    labels = defaultdict(Counter)
+    for game in games:
+        if game["label"]:
+            labels[game["uci"]][game["label"]] += 1
+    good = {uci for uci, found in labels.items() if found.most_common(1)[0][0] == "good"}
+    return sorted(good | {game["best_move"] for game in games if game["best_move"]})
+
+
+def _ask(card: dict, memory: Memory, games: list[dict]) -> dict:
+    """`slip` is the newest game, if something else was played there."""
+    last = next((game for game in reversed(games) if game["counts"]), None)
+    slipped = last and last["uci"] != card["move"]
+    return {
+        "ply": len(card["line"]),
+        "position": card["position"],
+        "move": card["move"],
+        "san": card["san"],
+        "fresh": memory.fresh,
+        "good": _good(games),
+        "slip": {"id": last["game_id"], **{key: last[key] for key in ("ply", "san", "at")}}
+        if slipped
+        else None,
+    }
+
+
+def _openings(deck: list[dict]) -> list[dict]:
+    """What the filter offers: each opening, by the first position that has its name."""
+    rows = {}
+    for card in deck:
+        family = card["name"] and family_of(card["name"])
+        if family:
+            key = card["color"], family
+            rows.setdefault(key, {"color": card["color"], "name": family, "line": card["line"]})
+    return list(rows.values())
+
+
+def page(
+    conn: Connection, user_id: UUID, day: Day, color: str | None, at: str, more: bool,
+    session: bool,
+) -> dict:
+    """The lines to play through now. `at` is a line like e2e4-c7c5: only its moves and what
+    comes after, due or not. `session` asks no more than today's session still needs."""
+    if at and color is None:
+        raise Invalid("A line needs a color.")
+    deck, known, games = load(conn, user_id, day)
+    mine = [card for card in deck if color is None or card["color"] == color]
+    if at:
+        mine = inside(mine, at.split("-"))
+    chosen = choose(mine, known, day.today, anyway=more or bool(at))
+    left = progress(known, chosen, day.today)
+    if session:
+        chosen = chosen[: left["total"] - left["done"]]
+    order = [card["position"] for card in deck]
+    chosen.sort(key=lambda card: order.index(card["position"]))
+    asks = {
+        card["position"]: _ask(card, known[card["position"]], games.get(card["position"], []))
+        for card in chosen
+    }
+    here = [known[card["position"]] for card in mine]
+    later = [memory.due for memory in here if not memory.fresh and memory.due > day.today]
+    return {
+        "all": len(deck),
+        "total": len(mine),
+        "due": sum(is_due(memory, day.today) for memory in here),
+        "fresh": sum(memory.fresh for memory in here),
+        "next_due": min(later, default=None),
+        "openings": _openings(deck),
+        "session": left,
+        "runs": [{**run, "asks": [asks[at] for at in run["asks"]]} for run in runs(chosen)],
+    }
+
+
+def save_try(
+    conn: Connection, user_id: UUID, day: Day, position: str, move: str, played: str | None
+) -> dict:
+    """Keeps the first try of the day, and says when the move comes back."""
+    with conn.transaction():
+        saved = conn.execute(
+            "select 1 from public.repertoire where user_id = %s and position = %s and move = %s",
+            (user_id, position, move),
+        ).fetchone()
+        if saved is None:
+            raise Conflict("You changed this move in your repertoire. Reload the page.")
+        conn.execute(SAVE, (user_id, position, move, day.today, played))
+        games = load_games(conn, user_id, day, [position])
+        memory = memories(conn, user_id, {position: move}, games)[position]
+    return {"right": played == move, "next_due": memory.due}

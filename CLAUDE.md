@@ -18,8 +18,11 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `frontend/`: React. Talks only to FastAPI, never directly to Supabase.
 - `backend/`: FastAPI, plus a separate worker process that runs Stockfish through python-chess.
 - `supabase/`: Postgres. The migration in `supabase/migrations/` is the source of truth for tables.
-- `backend/app/main.py` only puts the app together. Every address is in `app/routes/`, one file per feature with its own `router`, listed in `ROUTERS`. `app/shared.py` has the live engine and request types.
-- Where backend files go: `app/sites/` gets games from Chess.com and Lichess, `app/analysis/` judges moves with Stockfish, and `app/features/` has the logic of each feature. Features never import from `app/routes/`. What everything uses (`db.py`, `store.py`, `kept.py`, `shared.py`) stays in `app/`.
+- `backend/app/main.py` only puts the app together. Where backend files go (`tests/test_structure.py` checks it):
+  - `app/routes/`: every address, one file per feature with a `router` that's listed in `ROUTERS`. A route checks what the page sent, opens the connection, calls the feature and sends the answer. No SQL and no rules of the feature. Types for what pages send are in `inputs.py`.
+  - `app/features/`: the rules and the SQL of each feature, with the same name as its route. Never FastAPI, Pydantic or `current_user_id()`: it takes `conn` and `user_id`.
+  - `app/analysis/`: judging moves with Stockfish. `app/sites/`: getting games from Chess.com and Lichess.
+  - `app/`: only what everything uses. `errors.py` has the errors a user should read: raise `NotFound`, `Invalid`, `Conflict` or `Unavailable`, never `HTTPException`. `shared.py` has the live engine, `Day` and `Step`.
 - `frontend/src/pages.tsx` lists the pages and the menu.
 - Where frontend files go: `src/features/` has one folder per feature. What 3 or more of them use goes in `src/components/` if you can see it (`Board`, `EvalBar`) and in `src/lib/` if not (`tree.ts`, `words.ts`). Paths like `clock/story.ts` below are inside `src/features/`.
 - `docs/features/` has the plan for training and prep, and the decisions behind each feature.
@@ -45,7 +48,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `time_spent = previous clock - current clock + increment`, using that player's own last clock (`base_time` on their first move). Never below 0. Null if there are no clocks.
 
 ## Automatic imports
-- `app/features/syncing.py` decides when to look for new games, never the page. Details: `docs/features/sync.md`.
+- `app/features/importing/syncing.py` decides when to look for new games, never the page. Details: `docs/features/sync.md`.
 - Start from `accounts.sync_from`, never `last_synced`: a hand import with narrow filters sets that too. Only a complete check may move `sync_from` forward.
 - Hold `import_lock(user_id)` around every `run_import`. Return its events through `stream()`, which frees the lock when the page is closed.
 - `tools/demo.py` turns this off and blocks other sites, so a real username is never sent from a check. Keep it that way.
@@ -85,11 +88,11 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `next_due` is in the user's own calendar days. The page sends its date as `today`.
 - Before an answer, only send the fields in `puzzles.QUESTION`. Obvious or subtle is part of the answer, in reviews too.
 - Once answered, I can play on from the puzzle with live Stockfish. That is never saved.
-- `PuzzleFilter` in `puzzles.py` picks which puzzles to serve, and `puzzles/filter.ts` mirrors it in the address. Named sets go in `PRACTICE` (SQL) or `PRACTICE_IDS` (Python). A name that hints at the answer shows as "from Insights" until answered.
+- `PuzzleFilter` in `puzzles/picking.py` picks which puzzles to serve, and `puzzles/filter.ts` mirrors it in the address. Named sets go in `PRACTICE` (SQL) or `PRACTICE_IDS` (Python). A name that hints at the answer shows as "from Insights" until answered.
 - The review and puzzles share `judging.py`.
 
 ## Puzzles that go on
-- After a right move, `lines.py` asks Stockfish if the next one is a real decision with one answer, up to 3 moves. Reasons: `docs/features/lines.md`.
+- After a right move, `puzzles/lines.py` asks Stockfish if the next one is a real decision with one answer, up to 3 moves. Reasons: `docs/features/lines.md`.
 - The schedule only moves at the first miss or once the whole line is found. A right first move and a wrong second one is a miss.
 - Until then only the opponent's reply is sent. Never say beforehand that a puzzle goes on.
 - `attempts.line` is what was played before the try. For tries at the puzzle's own position use `line = '{}'`, and never read `correct` there as "solved".
@@ -106,7 +109,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Never compare the user's bad moves with their opponents', whose moves only get pass 1. Comparing clocks is fine.
 
 ## Progress
-- `#/progress` (`trends.py`) answers "is it getting better?". Why each measure is in or out: `docs/features/trends.md`.
+- `#/progress` (`progress.py`) answers "is it getting better?". Why each measure is in or out: `docs/features/progress.md`.
 - Games are compared in full groups of 100, oldest first. Never compare a group that isn't full: testing after every game finds changes that aren't there.
 - A claim has to pass `change`: 99%, worked out per game. Never say practice caused it.
 - One time control on one account at a time, rated games only, never pasted ones.
@@ -162,8 +165,8 @@ Starting with one user (me), but others may join later, so keep everything tied 
 
 ## Game list
 - The address holds the filters (`games/filters.ts`): `#/?search=caro&result=lost-on-time`. `App.tsx` keeps the last one while another page is open, so Back and the menu both return to it. Reasons: `docs/features/search.md`.
-- The search only looks at what a row shows: the opponent and the opening. Every word has to match, in any order. `store.PLAIN` evens out hyphens, apostrophes and accents, because Chess.com and Lichess write names differently.
-- `MATCHES` in `store.py` is used for both the rows and the count. Put new filters there.
+- The search only looks at what a row shows: the opponent and the opening. Every word has to match, in any order. `games.PLAIN` evens out hyphens, apostrophes and accents, because Chess.com and Lichess write names differently.
+- `MATCHES` in `games.py` is used for both the rows and the count. Put new filters there.
 
 ## Review page
 - A game counts as reviewed (`user_games.reviewed_at`) once I reach its last move or have seen the answer to all my mistakes. The check button by the board changes it by hand.

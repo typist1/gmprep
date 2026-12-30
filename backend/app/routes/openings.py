@@ -7,7 +7,7 @@ from fastapi import APIRouter
 from ..config import current_user_id
 from ..db import connect
 from ..features import openings
-from ..shared import Color, TimeClass
+from .inputs import Color, TimeClass
 
 router = APIRouter()
 

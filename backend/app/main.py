@@ -8,11 +8,13 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .config import ConfigError
+from .errors import DATABASE_DOWN, Problem
 from .routes import (
     calculate,
     clock,
     drills,
     endgames,
+    evaluate,
     explorer,
     games,
     importing,
@@ -21,24 +23,23 @@ from .routes import (
     openings,
     opponents,
     playout,
+    progress,
     puzzles,
     repertoire,
     spotting,
-    syncing,
     training,
-    trends,
 )
-from .shared import DATABASE_DOWN, live
+from .shared import live
 
 log = logging.getLogger("uvicorn.error")
 
 ROUTERS = [
     importing.router,
-    syncing.router,
     games.router,
+    evaluate.router,
     puzzles.router,
     insights.router,
-    trends.router,
+    progress.router,
     openings.router,
     training.router,
     repertoire.router,
@@ -63,6 +64,11 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="gmPrep", lifespan=lifespan)
 for router in ROUTERS:
     app.include_router(router)
+
+
+@app.exception_handler(Problem)
+def problem(_: Request, error: Problem):
+    return JSONResponse({"detail": str(error)}, status_code=error.status)
 
 
 @app.exception_handler(ConfigError)

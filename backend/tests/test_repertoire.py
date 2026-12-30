@@ -6,7 +6,7 @@ from app import main
 from app.features.openings import load_games, visits_to
 from app.features.repertoire import cards, lines
 from app.features.repertoire.games import left_at, suggest
-from app.features.repertoire.lines import START, Lines
+from app.features.repertoire.lines import Lines, START
 from app.features.repertoire.overview import overview
 from app.features.repertoire.pgn import from_pgn, to_pgn
 

@@ -13,7 +13,9 @@ from psycopg import Connection
 
 from ..analysis import motifs
 from ..analysis.judging import judge_move
+from ..errors import NotFound
 from ..shared import live
+from .games import moves_before
 
 SIZE = 10  # moves in one round
 UNSAFE = (4, 5, 6)  # how many of them, so counting doesn't give the last ones away
@@ -170,3 +172,63 @@ def punishes(found: dict, judgement: dict) -> bool:
     missed something that the user sees."""
     mine = judgement["win"] if found["color"] == "white" else 100 - judgement["win"]
     return found["win_before"] - mine >= COSTS
+
+
+def next_round(conn: Connection, user_id: UUID) -> list[dict]:
+    """A round without the answers. Only full ones: with fewer unsafe moves left than a round
+    can have, their number would be known."""
+    unsafe = allowed(conn, user_id)
+    if len(unsafe) < max(UNSAFE):
+        return []
+    fine = conn.execute(FINE, {"user_id": user_id}).fetchall()
+    return [{name: found[name] for name in QUESTION} for found in pick(unsafe, fine)]
+
+
+def so_far(conn: Connection, user_id: UUID) -> dict:
+    return conn.execute(SO_FAR, (user_id,)).fetchone()
+
+
+def load(conn: Connection, user_id: UUID, move_id: int) -> dict:
+    """A move that can be asked. `tactic` is what it allowed, or None for a good move."""
+    found = conn.execute(
+        f"{FOUND} and m.id = %(id)s", {"user_id": user_id, "id": move_id}
+    ).fetchone()
+    # Bad moves without a tactic are never asked, since they have no clear answer.
+    good = found and found["label"] == "good"
+    tactic = None
+    if found and not good:
+        tactic = motifs.tactics(*(found[name] for name in motifs.INPUTS))["allowed"]
+    if not found or not (found["best_reply"] if good else tactic):
+        raise NotFound("That move isn't there anymore.")
+    before = moves_before(conn, found["game_id"], found["ply"])
+    return {**found, "moves_before": before, "tactic": tactic}
+
+
+async def answer(found: dict, reply: str | None) -> dict:
+    """Judges "it's safe" (None) or the reply that punishes the move, and explains it."""
+    judgement = await judge(found, reply) if reply else None
+    hit = bool(judgement and punishes(found, judgement))
+    tactic = found["tactic"]
+    return {
+        "unsafe": bool(tactic) or hit,
+        "found": hit,
+        "judgement": judgement,
+        "tactic": tactic,
+        "line": found["punishing_line"] if tactic else [],
+        "cp": found["cp_after"],
+        "mate": found["mate_after"],
+        "win": found["win_after"] if found["color"] == "white" else 100 - found["win_after"],
+        "game_id": found["game_id"],
+        "ply": found["ply"],
+    }
+
+
+def save(
+    conn: Connection, user_id: UUID, move_id: int, unsafe: bool, reply: str | None, found: bool
+) -> None:
+    """Only the first answer counts."""
+    conn.execute(
+        "insert into public.spot_tries (user_id, move_id, unsafe, reply, found)"
+        " values (%s, %s, %s, %s, %s) on conflict do nothing",
+        (user_id, move_id, unsafe, reply, found),
+    )

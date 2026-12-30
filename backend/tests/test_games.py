@@ -5,8 +5,9 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, store
-from app.features import importing
+from app import main
+from app.features import games
+from app.features.importing import accounts, by_username, saving
 from app.sites import chesscom
 from app.sites.common import PlayerFound, Skipped
 
@@ -19,8 +20,8 @@ def count(conn, table):
 
 def test_saving_twice_adds_nothing(conn):
     game = chesscom.to_game(samples.chesscom(), "me")
-    assert store.save_game(conn, USER_A, game, "white") is True
-    assert store.save_game(conn, USER_A, game, "white") is False
+    assert saving.save_game(conn, USER_A, game, "white") is True
+    assert saving.save_game(conn, USER_A, game, "white") is False
     assert (count(conn, "games"), count(conn, "user_games"), count(conn, "moves")) == (1, 1, 4)
     row = conn.execute("select * from public.moves where ply = 3").fetchone()
     assert (row["uci"], row["clock_seconds"], row["time_spent"]) == ("g2g4", 50, 12)
@@ -30,7 +31,7 @@ def test_failed_move_leaves_no_game(conn):
     game = chesscom.to_game(samples.chesscom(), "me")
     game.moves[2]["color"] = "black"  # breaks the ply/color check
     with pytest.raises(psycopg.errors.CheckViolation):
-        store.save_game(conn, USER_A, game, "white")
+        saving.save_game(conn, USER_A, game, "white")
     assert (count(conn, "games"), count(conn, "user_games"), count(conn, "moves")) == (0, 0, 0)
 
 
@@ -40,17 +41,17 @@ def test_failed_move_leaves_no_game(conn):
 )
 def test_second_user_shares_game(conn, status, color, expected):
     game = chesscom.to_game(samples.chesscom(), "me")
-    store.save_game(conn, USER_A, game, "white")
+    saving.save_game(conn, USER_A, game, "white")
     conn.execute("update public.games set status = %s", (status,))
-    assert store.save_game(conn, USER_B, game, color) is True
+    assert saving.save_game(conn, USER_B, game, color) is True
     assert (count(conn, "games"), count(conn, "user_games"), count(conn, "moves")) == (1, 2, 4)
     assert conn.execute("select status from public.games").fetchone()["status"] == expected
 
 
 def test_users_only_see_their_games(conn):
-    store.save_game(conn, USER_A, chesscom.to_game(samples.chesscom(), "me"), "white")
-    assert store.list_games(conn, USER_A, 50, 0)["total"] == 1
-    assert store.list_games(conn, USER_B, 50, 0) == {
+    saving.save_game(conn, USER_A, chesscom.to_game(samples.chesscom(), "me"), "white")
+    assert games.list_games(conn, USER_A, 50, 0)["total"] == 1
+    assert games.list_games(conn, USER_B, 50, 0) == {
         "all_games": 0, "total": 0, "time_classes": [], "games": [],
     }
 
@@ -63,7 +64,7 @@ def test_game_filters(conn, monkeypatch):
         )
         game = chesscom.to_game(data, "me")
         game.result = winner
-        store.save_game(conn, user, game, color)
+        saving.save_game(conn, user, game, color)
 
     add(1, "white", "white", "blitz")  # won
     add(2, "black", "white", "blitz")  # lost
@@ -99,7 +100,7 @@ def test_finding_a_game(conn):
         game.white, game.black = ("me", opponent) if color == "white" else (opponent, "me")
         game.opening_name, game.opening_code, game.ended = opening, code, ended
         game.result = "black" if color == "white" else "white"  # all lost
-        store.save_game(conn, USER_A, game, color)
+        saving.save_game(conn, USER_A, game, color)
 
     add(1, "tal_1960", "Caro Kann Defense Fantasy Variation", ended="timeout")
     add(2, "Botvinnik", "Caro-Kann Defense: Fantasy Variation", "black")
@@ -145,7 +146,7 @@ def test_import_route(conn, monkeypatch):
         yield Skipped("variant")
         yield chesscom.to_game(samples.chesscom(), username)
 
-    monkeypatch.setitem(importing.FETCHERS, "chess.com", fetch)
+    monkeypatch.setitem(by_username.FETCHERS, "chess.com", fetch)
     client = TestClient(main.app)
     last = run(client)[-1]
     assert last == {"type": "done", "saved": 1, "already_had": 0, "skipped": {"variant": 1},
@@ -173,7 +174,7 @@ def test_import_rejects_bad_filters(conn):
 
 def test_paste_route(conn):
     client = TestClient(main.app)
-    store.get_or_create_account(conn, USER_A, "lichess", "Me", {"blitz"})
+    accounts.get_or_create_account(conn, USER_A, "lichess", "Me", {"blitz"})
     good = ('[Site "https://lichess.org/abcd1234/black"]\n[White "Me"]\n[Black "X"]\n'
             '[Result "0-1"]\n\n1. f3 e5 2. g4 Qh4# 0-1')
     no_link = '[White "Y"]\n[Result "1-0"]\n\n1. e4 1-0'
@@ -197,19 +198,19 @@ def test_newest_import_comes_first(conn):
             url=f"https://www.chess.com/game/live/{number}", end_time=1_700_000_000 + number
         )
         game = chesscom.to_game(data, "me")
-        store.save_game(conn, USER_A, game, "white", imported_at=imported_at)
+        saving.save_game(conn, USER_A, game, "white", imported_at=imported_at)
 
     first, second = datetime(2026, 1, 1, tzinfo=UTC), datetime(2026, 1, 2, tzinfo=UTC)
     add(3, first), add(4, first)
     add(2, second), add(1, second)  # older games, imported later
-    listed = store.list_games(conn, USER_A, 50, 0)["games"]
+    listed = games.list_games(conn, USER_A, 50, 0)["games"]
     assert [game["url"][-1] for game in listed] == ["2", "1", "4", "3"]
 
 
 def test_marking_a_game_reviewed(conn, monkeypatch):
     game = chesscom.to_game(samples.chesscom(), "me")
-    store.save_game(conn, USER_A, game, "white")
-    store.save_game(conn, USER_B, game, "black")
+    saving.save_game(conn, USER_A, game, "white")
+    saving.save_game(conn, USER_B, game, "black")
     client = TestClient(main.app)
     game_id = client.get("/api/games").json()["games"][0]["id"]
 
@@ -234,7 +235,7 @@ def test_migration_groups_old_imports(conn):
     """Games saved before `imported_at` existed are grouped by when they were saved."""
     for number in range(4):
         url = f"https://www.chess.com/game/live/{number}"
-        store.save_game(conn, USER_A, chesscom.to_game(samples.chesscom(url=url), "me"), "white")
+        saving.save_game(conn, USER_A, chesscom.to_game(samples.chesscom(url=url), "me"), "white")
     conn.execute("alter table public.user_games drop column imported_at, drop column reviewed_at")
     conn.execute(
         "update public.games set created_at = '2026-01-01 10:00+00'::timestamptz"

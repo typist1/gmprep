@@ -11,6 +11,7 @@ import requests
 from psycopg.types.json import Jsonb
 
 from ...db import connect
+from ...errors import Unavailable
 from ...sites.common import RATE_LIMIT_WAIT, USER_AGENT
 
 URL = "https://tablebase.lichess.ovh/standard"
@@ -26,10 +27,6 @@ RESULTS = {
 }
 OTHER_SIDE = {"win": "loss", "draw": "draw", "loss": "win"}
 WORTH = {"loss": 0, "draw": 1, "win": 2}
-
-
-class Unavailable(Exception):
-    """The message is shown to the user."""
 
 
 def read(position: str, data: dict) -> dict:

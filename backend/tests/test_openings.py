@@ -4,8 +4,9 @@ import chess
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, store
+from app import main
 from app.features import openings, puzzles
+from app.features.importing import saving
 from app.sites.parse import parse_pasted
 
 from .conftest import USER_A, USER_B
@@ -21,7 +22,7 @@ def add(conn, moves, color="white", result="1-0", checked=True, bad=None, user=U
     game = parse_pasted(f'[Link "{link}"]\n[Result "{result}"]\n\n{moves} {result}\n')
     game.time_class = values.get("time_class", "blitz")
     game.date_played = values.get("played", datetime(2026, 12, 1, tzinfo=timezone.utc))
-    store.save_game(conn, user, game, color)
+    saving.save_game(conn, user, game, color)
     game_id = conn.execute("select max(id) as id from public.games").fetchone()["id"]
     if checked:
         conn.execute("update public.games set status = 'second' where id = %s", (game_id,))

@@ -14,8 +14,8 @@ from psycopg import Connection
 
 from ..analysis import clarity, motifs
 from ..kept import Newest
-from ..store import OUTCOME
 from . import openings
+from .games import OUTCOME
 from .puzzles import MINE, PRACTICE, PRACTICE_IDS, TIME_LEFT, PuzzleFilter
 
 # What a group of moves needs before the page says anything about it.

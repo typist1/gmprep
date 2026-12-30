@@ -47,8 +47,9 @@ def load_copies(conn, folder: Path) -> str:
 
 
 def add_samples(conn) -> str:
-    from app import store, worker
+    from app import worker
     from app.analysis import jobs
+    from app.features.importing import saving
     from app.sites import chesscom
     from tests import samples
     from tests.conftest import USER_A
@@ -58,7 +59,7 @@ def add_samples(conn) -> str:
     conn.execute("insert into auth.users values (%s)", (USER_A,))
     for number in range(4):
         url = f"https://www.chess.com/game/live/{number}"
-        store.save_game(conn, USER_A, chesscom.to_game(samples.chesscom(url=url), "me"), "white")
+        saving.save_game(conn, USER_A, chesscom.to_game(samples.chesscom(url=url), "me"), "white")
     engine = FakeEngine(cp=0, scores=BAD_MOVES)
     while game := jobs.claim_next(conn):
         worker.process(conn, engine, game, (12, 3))

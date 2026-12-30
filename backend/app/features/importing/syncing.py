@@ -7,13 +7,15 @@ from uuid import UUID
 
 from psycopg import Connection
 
-from ..db import connect
-from ..sites.common import Filters
-from .importing import import_lock, run_import
+from ...db import connect
+from ...sites.common import Filters
+from .by_username import import_lock, run_import
 
 CHECK_EVERY = timedelta(minutes=30)
+
 # Chess.com can share a game a day late, so each check looks back a bit further.
 LOOK_BACK = timedelta(days=2)
+
 # About two busy days of games. Each one takes minutes to analyze.
 MOST_AT_ONCE = 50
 

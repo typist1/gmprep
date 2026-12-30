@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from ..config import current_user_id
 from ..db import connect
 from ..features import insights
+from .inputs import Color, TimeClass
 
 router = APIRouter()
 
@@ -15,8 +16,8 @@ router = APIRouter()
 @router.get("/api/insights")
 def show(
     today: date,
-    time_class: Literal["all", "bullet", "blitz", "rapid", "classical", "daily"] | None = None,
-    color: Literal["white", "black"] | None = None,
+    time_class: TimeClass | Literal["all"] | None = None,
+    color: Color | None = None,
     since: date | None = None,
 ):
     with connect() as conn:

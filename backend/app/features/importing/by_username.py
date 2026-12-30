@@ -1,6 +1,5 @@
-"""Getting games from the sites into the database, one import at a time for each user."""
+"""Gets games from the sites into the database, one import at a time for each user."""
 
-import json
 import logging
 from collections import Counter, defaultdict
 from collections.abc import Generator
@@ -9,19 +8,17 @@ from threading import Lock
 from uuid import UUID
 
 import psycopg
-from fastapi.concurrency import iterate_in_threadpool
-from fastapi.responses import StreamingResponse
 
-from .. import store
-from ..config import ConfigError
-from ..db import connect
-from ..shared import DATABASE_DOWN
-from ..sites import chesscom, lichess
-from ..sites.common import Filters, ImportFailed, Notice, PlayerFound, Skipped, check_username
-from ..sites.parse import ParsedGame
+from ...config import ConfigError
+from ...db import connect
+from ...errors import DATABASE_DOWN
+from ...sites import chesscom, lichess
+from ...sites.common import Filters, ImportFailed, Notice, PlayerFound, Skipped, check_username
+from ...sites.parse import ParsedGame
+from .accounts import get_or_create_account, mark_synced
+from .saving import save_game, saved_urls
 
 log = logging.getLogger("uvicorn.error")
-
 FETCHERS = {"chess.com": chesscom.fetch_games, "lichess": lichess.fetch_games}
 
 # One import at a time for each user, by hand or automatic. The server is one process.
@@ -51,12 +48,12 @@ def run_import(
     try:
         username = check_username(name)
         with connect() as conn:
-            known = store.saved_urls(conn, user_id)
+            known = saved_urls(conn, user_id)
             account_id = None
             for item in FETCHERS[site](username, filters):
                 match item:
                     case PlayerFound():
-                        account_id = store.get_or_create_account(
+                        account_id = get_or_create_account(
                             conn, user_id, site, username, filters.time_classes
                         )
                     case Notice(message):
@@ -68,14 +65,14 @@ def run_import(
                         if item.url not in known and saved == most:
                             more = True
                             break
-                        if item.url not in known and store.save_game(
+                        if item.url not in known and save_game(
                             conn, user_id, item, item.color, account_id, started
                         ):
                             saved += 1
                         else:
                             already_had += 1
                 yield update("progress")
-            store.mark_synced(conn, user_id, account_id)
+            mark_synced(conn, user_id, account_id)
         yield update("done", more=more)
     except (ImportFailed, ConfigError) as error:
         yield update("error", message=str(error))
@@ -87,14 +84,7 @@ def run_import(
         yield update("error", message="Something went wrong during the import.")
 
 
-def stream(events: Generator[dict]) -> StreamingResponse:
-    """One line of JSON for each event."""
-
-    async def lines():
-        try:
-            async for event in iterate_in_threadpool(events):
-                yield json.dumps(event) + "\n"
-        finally:
-            events.close()  # frees the lock right away when the page is closed halfway
-
-    return StreamingResponse(lines(), media_type="application/x-ndjson")
+def import_by_hand(user_id: UUID, site: str, name: str, filters: Filters) -> Generator[dict]:
+    """Waits for an import that's already running instead of refusing."""
+    with import_lock(user_id):
+        yield from run_import(user_id, site, name, filters)

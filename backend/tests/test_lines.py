@@ -8,7 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main
-from app.features import lines, puzzles
+from app.features import puzzles
+from app.features.puzzles import lines
 
 from .conftest import USER_A
 from .test_evaluation import FakeEngine
@@ -168,5 +169,5 @@ def test_impossible_lines_are_refused(conn, client, stockfish):
 
 def test_black_to_move_sees_its_own_side(stockfish):
     """`win` comes from White's side, and best_two turns it around."""
-    found = asyncio.run(lines.best_two(main.live, ["e2e4"]))
+    found = asyncio.run(lines.best_two(["e2e4"]))
     assert [top["win"] for top in found] == [50, 80]

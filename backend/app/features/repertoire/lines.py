@@ -5,9 +5,9 @@ from functools import lru_cache
 from uuid import UUID
 
 import chess
-from fastapi import HTTPException
 from psycopg import Connection
 
+from ...errors import Invalid
 from ..openings import MAX_PLY, name_of
 
 START = chess.Board().epd()
@@ -169,7 +169,7 @@ def save(conn: Connection, user_id: UUID, moves: dict[str, str | None]) -> list[
         changed = {at: move for at, move in moves.items() if saved.get(at) != move}
         kept = {at: move for at, move in changed.items() if move}
         if len(saved) + len(kept) > MAX_MOVES:
-            raise HTTPException(422, f"A repertoire can have up to {MAX_MOVES} moves.")
+            raise Invalid(f"A repertoire can have up to {MAX_MOVES} moves.")
         conn.execute(
             "delete from public.repertoire where user_id = %s and position = any(%s)",
             (user_id, [at for at, move in changed.items() if not move]),

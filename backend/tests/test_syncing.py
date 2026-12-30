@@ -5,8 +5,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, store
-from app.features import importing, syncing
+from app import main
+from app.features.importing import accounts, by_username, saving, syncing
 from app.sites import chesscom
 from app.sites.common import Filters, ImportFailed, PlayerFound
 
@@ -51,12 +51,12 @@ class Site:
 @pytest.fixture
 def site(conn, monkeypatch):
     site = Site()
-    monkeypatch.setitem(importing.FETCHERS, "chess.com", site.fetch)
+    monkeypatch.setitem(by_username.FETCHERS, "chess.com", site.fetch)
     return site
 
 
 def by_hand(kinds=("blitz",), user=USER_A, **filters):
-    events = importing.run_import(user, "chess.com", "me", Filters(set(kinds), **filters))
+    events = by_username.run_import(user, "chess.com", "me", Filters(set(kinds), **filters))
     assert list(events)[-1]["type"] == "done"
 
 
@@ -131,7 +131,7 @@ def test_never_two_at_once(conn, site):
     assert next(first)["type"] == "progress"
     wait(conn)
     assert sync()["checked"] == 0  # another tab
-    with importing.import_lock(USER_B):  # someone else's import doesn't matter
+    with by_username.import_lock(USER_B):  # someone else's import doesn't matter
         first.close()
     assert sync() | {"saved": 0} == {
         "type": "done", "saved": 0, "checked": 1, "behind": False, "problems": [],
@@ -225,14 +225,14 @@ def test_settings(conn, site, monkeypatch):
 
 
 def test_migration_goes_on_from_the_newest_saved_game(conn):
-    account = store.get_or_create_account(conn, USER_A, "chess.com", "me", {"daily"})
-    store.get_or_create_account(conn, USER_A, "lichess", "me", {"daily"})
+    account = accounts.get_or_create_account(conn, USER_A, "chess.com", "me", {"daily"})
+    accounts.get_or_create_account(conn, USER_A, "lichess", "me", {"daily"})
     for days, kind in ((30, "blitz"), (20, "rapid")):
         stamp = int(ago(days=days).timestamp())
         data = samples.chesscom(
             url=f"https://www.chess.com/game/live/{stamp}", end_time=stamp, time_class=kind
         )
-        store.save_game(conn, USER_A, chesscom.to_game(data, "me"), "white", account)
+        saving.save_game(conn, USER_A, chesscom.to_game(data, "me"), "white", account)
     conn.execute(
         "alter table public.accounts drop column auto_import, drop column auto_types,"
         " drop column sync_from, drop column checked_at, drop column behind"

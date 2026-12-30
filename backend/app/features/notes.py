@@ -5,12 +5,10 @@ A note can give away the answer to a puzzle, so nothing here may be sent with a 
 
 from uuid import UUID
 
-import chess
-from fastapi import HTTPException
 from psycopg import Connection
-from pydantic import BaseModel, Field, field_validator
 
-from ..shared import UciMove
+from ..analysis.judging import board_after
+from ..errors import Invalid, NotFound
 
 LONGEST = 500  # characters
 LONGEST_LINE = 60  # moves by either side
@@ -45,40 +43,38 @@ order by n.updated_at desc, n.game_id desc, n.ply
 """
 
 
-class Note(BaseModel):
-    text: str = Field(max_length=LONGEST)
-    # From the position before the move the note is on.
-    line: list[UciMove] = Field([], max_length=LONGEST_LINE)
-
-    @field_validator("text")
-    @classmethod
-    def clean(cls, text: str) -> str:
-        return text.replace("\x00", "").strip()  # Postgres can't store that character
-
-
-def can_be_played(fen: str, line: list[str]) -> bool:
-    board = chess.Board(fen)
-    try:
-        for uci in line:
-            board.push_uci(uci)
-    except ValueError:
-        return False
-    return True
-
-
-def save(conn: Connection, user_id: UUID, game_id: int, ply: int, note: Note) -> None:
+def save(
+    conn: Connection, user_id: UUID, game_id: int, ply: int, text: str, line: list[str]
+) -> None:
     """Replaces the note there. An empty one is deleted."""
     values = {"user_id": user_id, "game_id": game_id, "ply": ply}
     place = conn.execute(PLACE, values).fetchone()
     if place is None:
-        raise HTTPException(404, "There is no such move in your games.")
-    if note.line and not (place["fen_before"] and can_be_played(place["fen_before"], note.line)):
-        raise HTTPException(422, "That line can't be played there.")
-    if note.text or note.line:
-        conn.execute(SAVE, {**values, "text": note.text, "line": note.line})
+        raise NotFound("There is no such move in your games.")
+    if line and not place["fen_before"]:
+        raise Invalid("That line can't be played there.")
+    if line:
+        try:
+            board_after(line, place["fen_before"])
+        except Invalid:
+            raise Invalid("That line can't be played there.") from None
+    if text or line:
+        conn.execute(SAVE, {**values, "text": text, "line": line})
     else:
         conn.execute(
             "delete from public.notes"
             " where user_id = %(user_id)s and game_id = %(game_id)s and ply = %(ply)s",
             values,
         )
+
+
+def all_notes(conn: Connection, user_id: UUID) -> list[dict]:
+    return conn.execute(ALL, (user_id,)).fetchall()
+
+
+def of_game(conn: Connection, user_id: UUID, game_id: int) -> list[dict]:
+    return conn.execute(
+        "select ply, text, line from public.notes"
+        " where user_id = %s and game_id = %s order by ply",
+        (user_id, game_id),
+    ).fetchall()

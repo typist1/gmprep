@@ -1,7 +1,7 @@
 """Is it getting better? The user's games in groups of 100, oldest first, and their practice.
 
 Only full groups count, so a result doesn't change with every new game. Only games with the
-same time control are put together. Reasons and numbers: docs/features/trends.md.
+same time control are put together. Reasons and numbers: docs/features/progress.md.
 """
 
 from collections import Counter
@@ -14,7 +14,7 @@ from uuid import UUID
 from psycopg import Connection
 
 from ..shared import Day
-from ..store import OUTCOME
+from .games import OUTCOME
 from .insights import MIN_GAMES, WINNING
 from .training import PRACTICED_DAYS
 

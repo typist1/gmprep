@@ -15,7 +15,7 @@ from uuid import UUID
 from psycopg import Connection
 
 from ..kept import ByGame
-from ..store import OUTCOME
+from .games import OUTCOME
 
 MAX_PLY = 30
 NAMES = Path(__file__).with_name("opening_names.tsv")

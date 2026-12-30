@@ -2,29 +2,20 @@
 
 from datetime import date
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from ..config import current_user_id
 from ..db import connect
-from ..features.openings import MAX_PLY
-from ..features.repertoire.games import left_at
-from ..features.repertoire.lines import (
-    FIRST_FIELDS, MAX_MOVES, Lines, checked, lines_of, load, remove, save,
-)
+from ..errors import Invalid
+from ..features.repertoire.games import where_left
+from ..features.repertoire.lines import MAX_MOVES, checked, lines_of, load, remove, save
 from ..features.repertoire.overview import overview
-from ..features.repertoire.pgn import from_pgn, to_pgn
-from ..shared import Color, TimeClass, UciMove
+from ..features.repertoire.pgn import add_pgn, to_pgn
+from .inputs import Color, TimeClass, UciMove
 
 router = APIRouter()
-
-GAME = f"""
-select ug.color as mine, m.color, m.ply, m.san, m.uci, {FIRST_FIELDS} as position
-from public.user_games ug join public.moves m on m.game_id = ug.game_id
-where ug.user_id = %s and ug.game_id = %s and m.ply <= {MAX_PLY}
-order by m.ply
-"""
 
 
 @router.get("/api/repertoire")
@@ -55,7 +46,7 @@ def save_moves(body: Choices):
     try:
         moves = dict(checked(choice.position, choice.move) for choice in body.moves)
     except ValueError:
-        raise HTTPException(422, "That move can't be played there.") from None
+        raise Invalid("That move can't be played there.") from None
     with connect() as conn:
         return {"before": save(conn, current_user_id(), moves)}
 
@@ -72,14 +63,8 @@ def remove_move(body: Place):
 
 @router.get("/api/repertoire/games/{game_id}")
 def show_game(game_id: int):
-    """Where one game left the lines. `left` is null if it didn't, or there are no lines."""
     with connect() as conn:
-        user_id = current_user_id()
-        moves = conn.execute(GAME, (user_id, game_id)).fetchall()
-        if not moves:
-            raise HTTPException(404, "Game not found.")
-        lines = Lines(load(conn, user_id), moves[0]["mine"])
-    return {"moves": len(lines.mine), "left": left_at(moves, lines) if lines.mine else None}
+        return where_left(conn, current_user_id(), game_id)
 
 
 @router.get("/api/repertoire/pgn")
@@ -99,21 +84,5 @@ class Pgn(BaseModel):
 
 @router.post("/api/repertoire/pgn")
 def import_pgn(body: Pgn):
-    """Adds the lines of a PGN. Never changes a move the user already chose, and leaves out
-    the moves that could only follow a different choice."""
-    moves, skipped = from_pgn(body.pgn, body.color)
-    if not moves:
-        raise HTTPException(422, "There are no lines from the start of a game in this text.")
     with connect() as conn:
-        user_id = current_user_id()
-        saved = load(conn, user_id)
-        new = {at: move for at, move in moves.items() if at not in saved}
-        reached = Lines({**new, **saved}, body.color).mine
-        before = save(conn, user_id, {at: move for at, move in new.items() if at in reached})
-    return {
-        "before": before,
-        "different": sum(saved.get(at, move) != move for at, move in moves.items()),
-        "left_out": len(new) - len(before),
-        "others": skipped["others"],
-        "unreadable": skipped["starts"] + skipped["broken"],
-    }
+        return add_pgn(conn, current_user_id(), body.pgn, body.color)

@@ -11,14 +11,15 @@ import requests
 from fastapi.testclient import TestClient
 
 from app import main
+from app.errors import Unavailable
 from app.features import training
 from app.features.endgames import exercises, tablebase
 from app.features.endgames.exercises import remember
-from app.features.endgames.tablebase import Unavailable, keeping, read
+from app.features.endgames.tablebase import keeping, read
 from app.features.endgames.theory import THEORY
 
 from .conftest import USER_A, USER_B
-from .test_fetch import FakeResponse
+from .test_sites import FakeResponse
 from .test_worker import add_game
 
 FACTS = json.loads((Path(__file__).parent / "endgame_facts.json").read_text())

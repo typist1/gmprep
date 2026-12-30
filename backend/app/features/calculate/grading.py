@@ -1,13 +1,13 @@
 """Checks a line the user worked out in their head, move by move."""
 
 import chess
-from fastapi import HTTPException
 
 from ...analysis.evaluation import CLOSE_ENOUGH
 from ...analysis.judging import check
-from ...analysis.live import LiveEngine
 from ...config import second_depth
-from ..lines import worth_asking
+from ...errors import Invalid
+from ...shared import live
+from ..puzzles.lines import worth_asking
 
 SECONDS = 3  # for one position. The user is waiting for all of them
 BREAKS = 10  # win % a later move has to give away. A mistake by our own labels
@@ -42,16 +42,16 @@ def play(board: chess.Board, moves: list[str]) -> None:
         for uci in moves:
             board.push_uci(uci)
     except ValueError:
-        raise HTTPException(422, "Your line has a move that isn't legal.") from None
+        raise Invalid("Your line has a move that isn't legal.") from None
 
 
-async def _look(live: LiveEngine, board: chess.Board, mover: chess.Color, count: int) -> dict:
+async def _look(board: chess.Board, mover: chess.Color, count: int) -> dict:
     """The eval of a position, with the user's win % as `mine`."""
     result = await check(live, board, second_depth(), seconds=SECONDS, count=count)
     return {**result, "mine": result["win"] if mover == chess.WHITE else 100 - result["win"]}
 
 
-async def grade(live: LiveEngine, before: list[str], top_moves: list[dict], line: list[str]) -> dict:
+async def grade(before: list[str], top_moves: list[dict], line: list[str]) -> dict:
     """`before` has the moves of the game up to the position.
 
     Stops at the first move that breaks the line. What comes after it, and the verdict on
@@ -70,7 +70,7 @@ async def grade(live: LiveEngine, before: list[str], top_moves: list[dict], line
         better = expected
         board.push_uci(uci)
         # Two moves only at the end, to see whether there was still a decision to make.
-        now = await _look(live, board, mover, 2 if index == len(line) - 1 else 1)
+        now = await _look(board, mover, 2 if index == len(line) - 1 else 1)
         after = known["win"] if index == 0 and known else now["mine"]
         reply = now["lines"][0]["line"] if now["lines"] else []
         lost = mine - after if mine_to_move else after - mine
@@ -97,4 +97,15 @@ async def grade(live: LiveEngine, before: list[str], top_moves: list[dict], line
         "ends": verdict_for(now["mine"]) if broke is None else None,
         "end_win": now["mine"],
         "unfinished": unfinished,
+    }
+
+
+async def mark(found: dict, candidates: list[str], line: list[str], verdict: str) -> dict:
+    """Everything there is to say about what the user wrote down for a position."""
+    result = await grade(found["moves_before"], found["top_moves"], line)
+    win = result.pop("end_win")
+    return {
+        **result,
+        "agrees": result["held"] and agrees(verdict, win),
+        "missed": missed(found["top_moves"], [*candidates, line[0]]),
     }

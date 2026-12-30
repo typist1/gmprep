@@ -7,19 +7,18 @@ when it's over and saves it then. The reasons are in docs/features/playout.md.
 import asyncio
 import logging
 from datetime import date, timedelta
-from typing import Annotated
 from uuid import UUID
 
 import chess
 import chess.engine
-from fastapi import HTTPException
 from psycopg import Connection
-from pydantic import BaseModel, Field
 
-from ..config import current_user_id
-from ..db import connect
-from ..shared import Day, Step, UciMove, check_today, live
-from ..store import OUTCOME
+from ..analysis.engine import score_values
+from ..analysis.evaluation import label_for
+from ..analysis.judging import board_after
+from ..errors import Conflict, Invalid, NotFound, Unavailable
+from ..shared import Day, Step, live
+from .games import OUTCOME, moves_before
 from .puzzles import TIME_LEFT
 
 log = logging.getLogger("uvicorn.error")
@@ -85,28 +84,20 @@ def pick(conn: Connection, user_id: UUID, today: date, skip: list[int] | None = 
     return conn.execute(PICK, values).fetchone()
 
 
-def moves_until(conn: Connection, game_id: int, ply: int) -> list[str]:
-    rows = conn.execute(
-        "select uci from public.moves where game_id = %s and ply < %s order by ply",
-        (game_id, ply),
-    )
-    return [row["uci"] for row in rows]
-
-
-def load(conn: Connection, user_id: UUID, game_id: int) -> dict | None:
+def load(conn: Connection, user_id: UUID, game_id: int) -> dict:
     values = {"user_id": user_id, "game_id": game_id}
     found = conn.execute(
         f"select * from ({FOUND}) as found where game_id = %(game_id)s", values
     ).fetchone()
     if found is None:
-        return None
+        raise NotFound("There's no position to play out in this game.")
     win = found.pop("win_before")
     start = {
         "cp": found.pop("cp_before"),
         "mate": found.pop("mate_before"),
         "win": win if found["color"] == "white" else 100 - win,  # White's side
     }
-    return {**found, "start": start, "moves_before": moves_until(conn, game_id, found["ply"])}
+    return {**found, "start": start, "moves_before": moves_before(conn, game_id, found["ply"])}
 
 
 def days_until_next(streak: int) -> int:
@@ -191,50 +182,71 @@ async def search(board: chess.Board) -> dict:
                     return result
     except chess.engine.EngineError as error:
         log.error("Could not answer a move", exc_info=error)
-        raise HTTPException(503, "Stockfish stopped working. Your move is still here.") from None
-    raise HTTPException(409, "Stockfish is busy in another tab. Your move is still here.")
+        raise Unavailable("Stockfish stopped working. Your move is still here.") from None
+    raise Conflict("Stockfish is busy in another tab. Your move is still here.")
 
 
-class Played(BaseModel):
-    """Every move from the start of the game, so repetitions count. The user's turn to
-    move was at `ply`."""
-
-    ply: int = Field(ge=1)
-    moves: list[UciMove] = Field(max_length=1000)
-    today: date
-    practice: bool = False  # a retry from the middle, which isn't saved
-
-    def board(self) -> chess.Board:
-        board = chess.Board()
-        try:
-            for uci in self.moves:
-                board.push_uci(uci)
-        except ValueError:
-            raise HTTPException(422, "That move isn't legal.") from None
-        return board
+def next_one(conn: Connection, user_id: UUID, today: date, skip: list[int]) -> dict:
+    """The position to play next, and how many are waiting."""
+    picked = pick(conn, user_id, today, skip)
+    game_id = picked.pop("game_id")
+    return {**picked, "exercise": load(conn, user_id, game_id) if game_id else None}
 
 
-class PlayedMove(Played):
-    # After each of the user's moves so far, from their side. Starts with the first position.
-    wins: list[Annotated[float, Field(ge=0, le=100)]] = Field(min_length=1, max_length=500)
+async def respond(moves: list[str], ply: int, wins: list[float]) -> dict:
+    """Judges the user's last move and answers it, or says how it ended in `ended`. `moves`
+    is the whole game, and the user's turn to move was at `ply`."""
+    board = board_after(moves)
+    mine = not board.turn
+    if len(moves) < ply or mine != (ply % 2 == 1):
+        raise Invalid("It isn't Stockfish's turn.")
+
+    reply, best = None, None
+    ended = ended_by_rule(board)
+    if ended:
+        cp, mate = (None, 0) if ended == "checkmate" else (0, None)
+        found = score_values(cp, mate, board.turn, chess.WHITE)
+    else:
+        found = await search(board)
+    win = found["win"] if mine == chess.WHITE else 100 - found["win"]
+
+    if not ended:
+        ended = ended_by_eval([*wins, win])
+    if not ended:
+        line = found["lines"][0]["line"]
+        reply, best = line[0], line[1] if len(line) > 1 else None
+        board.push_uci(reply)
+        ended = ended_by_rule(board)
+        if ended == "checkmate":
+            ended = "checkmated"
+    return {
+        "eval": {name: found[name] for name in ("cp", "mate", "win")},  # White's side
+        "label": label_for(max(0.0, wins[-1] - win)),
+        "reply": reply,
+        "best": best,  # the user's best move after the reply. Only shown at the end
+        "ended": ended,
+    }
 
 
-def save(game_id: int, body: Played, ended: str, converted: bool) -> date | None:
-    """Keeps a finished one. Returns the day it comes back."""
-    check_today(body.today)
-    user_id = current_user_id()
-    with connect() as conn, conn.transaction():
-        if load(conn, user_id, game_id) is None:
-            raise HTTPException(404, "That position isn't there anymore.")
+def save(
+    conn: Connection, user_id: UUID, game_id: int, moves: list[str], ply: int, ended: str,
+    today: date, practice: bool,
+) -> dict:
+    """Keeps a finished one, unless it's a retry from the middle. Returns how it went and the
+    day it comes back."""
+    converted = ended in CONVERTED
+    over = {"ended": ended, "converted": converted, "next_due": None}
+    with conn.transaction():
+        load(conn, user_id, game_id)  # it has to be theirs
         # The page can be older than a new analysis, so it says where it started.
-        started = body.moves[: body.ply - 1]
-        if len(started) < body.ply - 1 or started != moves_until(conn, game_id, body.ply):
-            raise HTTPException(422, "These moves don't start from your game.")
-        if body.practice:
-            return None
+        started = moves[: ply - 1]
+        if len(started) < ply - 1 or started != moves_before(conn, game_id, ply):
+            raise Invalid("These moves don't start from your game.")
+        if practice:
+            return over
         conn.execute(
             "insert into public.playouts (user_id, game_id, ply, moves, ended, converted)"
             " values (%s, %s, %s, %s, %s, %s)",
-            (user_id, game_id, body.ply, body.moves[body.ply - 1 :], ended, converted),
+            (user_id, game_id, ply, moves[ply - 1 :], ended, converted),
         )
-        return record(conn, user_id, game_id, body.ply, converted, body.today)
+        return {**over, "next_due": record(conn, user_id, game_id, ply, converted, today)}

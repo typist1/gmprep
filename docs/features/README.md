@@ -9,9 +9,10 @@ out. A feature that isn't worth building gets a page saying why instead.
 
 ## Where things go
 - **Backend:** one module per feature in `app/features/`, with its rules and its SQL. Past about
-  500 lines, make it a folder. Its addresses go in `app/routes/<feature>.py` with their own `router`,
-  which is added to `ROUTERS` in `main.py`. Shared request types, the date check and the live engine
-  are in `shared.py`. Never import `main`, and never import a route from a feature.
+  500 lines, or with parts that stand alone, make it a folder. Its addresses go in
+  `app/routes/<feature>.py` with their own `router`, which is added to `ROUTERS` in `main.py`.
+  Request types and the date check are in `routes/inputs.py`, the live engine is in `shared.py`.
+  `tests/test_structure.py` fails when SQL is in a route or web code is in a feature.
 - **Frontend:** one folder per feature in `src/features/` with its page, `api.ts` and css. Add the page to `PAGES` in
   `pages.tsx`. Its requests go in its own `api.ts`, not the shared one.
 - **Menu:** Games, Train, Openings, Insights, Opponents. Everything I practice is reached from
@@ -50,27 +51,27 @@ The whole session should stay around 15 minutes. A new step has to be short, onl
 days, or take time from another step.
 
 **Counting it as practice:** add the table to `PRACTICED` in `training.py` for the days, and to
-`AMOUNTS` in `trends.py` for how much was done each week.
+`AMOUNTS` in `progress.py` for how much was done each week.
 
 ## Order
 | # | Feature | Module | Page | Migration |
 |---|---|---|---|---|
 | 1 | Daily session | `training.py` | `#/train` | none |
-| 2 | Import new games by itself | `syncing.py` | Games | `20261225020000` |
+| 2 | Import new games by itself | `importing/syncing.py` | Games | `20261225020000` |
 | 3 | Play it out | `playout.py` | `#/playout` | `20261225030000` |
 | 4 | Clock training | `clock.py` | `#/clock`, review | `20261225040000` |
 | 5 | My repertoire | `repertoire/` | `#/repertoire` | `20261225050000` |
 | 6 | Opening drills | `drills.py` | `#/drills` | `20261225060000` |
 | 7 | Opponent prep | `opponents/` | `#/opponents` | `20261225070000` |
 | 8 | Moves other players choose | `explorer.py` | Openings | `20261225080000` |
-| 9 | Full-line puzzles | `lines.py` | puzzles | `20261225090000` |
+| 9 | Full-line puzzles | `puzzles/lines.py` | puzzles | `20261225090000` |
 | 10 | Tactic tags | `motifs.py` | puzzles, review, insights | none |
-| 11 | Progress over time | `trends.py` | `#/progress`, under Insights | none |
+| 11 | Progress over time | `progress.py` | `#/progress`, under Insights | none |
 | 12 | Endgame trainer | `endgames/` | `#/endgames` | `20261225120000` |
 | 13 | Is it safe? | `spotting.py` | `#/spot` | `20261225130000` |
 | 14 | Notes and saved lines | `notes.py` | review, puzzles, `#/notes` | `20261225140000` |
-| 15 | Finding a game | `store.py` | Games | none |
-| 16 | Defending | `insights.py`, `puzzles.py` | Insights, puzzles | none |
+| 15 | Finding a game | `games.py` | Games | none |
+| 16 | Defending | `insights.py`, `puzzles/` | Insights, puzzles | none |
 | 17 | Calculate | `calculate/` | `#/calculate` | `20261230010000` |
 
 Not built, and why:

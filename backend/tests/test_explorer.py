@@ -10,7 +10,7 @@ from app.features.explorer import Group, rating_groups, read, similar_to
 from app.features.repertoire import lines
 
 from .conftest import USER_A, USER_B
-from .test_fetch import FakeResponse
+from .test_sites import FakeResponse
 from .test_openings import add, after
 from .test_repertoire import book, uci
 

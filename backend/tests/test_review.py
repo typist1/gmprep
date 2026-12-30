@@ -5,10 +5,11 @@ import chess
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, store
+from app import main
 from app.analysis import jobs
 from app.analysis.evaluation import judge
 from app.analysis.live import LiveEngine
+from app.features.importing import saving
 from app.sites import chesscom
 
 from . import samples
@@ -74,7 +75,7 @@ needs_stockfish = pytest.mark.skipif(not shutil.which("stockfish"), reason="no S
 def test_game_shows_only_the_users_mistakes(conn, monkeypatch):
     game_id = add_game(conn)
     rival = chesscom.to_game(samples.chesscom(url="https://www.chess.com/game/live/1"), "rival")
-    store.save_game(conn, USER_B, rival, "black")
+    saving.save_game(conn, USER_B, rival, "black")
     engine = FakeEngine(cp=0, scores=BAD_MOVES)
     run_next(conn, engine), run_next(conn, engine)  # covers both sides
 
