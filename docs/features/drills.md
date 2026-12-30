@@ -2,7 +2,7 @@
 
 Asks for the moves of my repertoire along their lines, spaced out over time. `#/drills`, a practice
 mode under Train and a short step of the daily session.
-Code: `backend/app/features/drills.py`, `frontend/src/drills/`. It gets its positions from
+Code: `backend/app/features/drills.py`, `frontend/src/features/drills/`. It gets its positions from
 `repertoire.cards()` (`repertoire.md`).
 
 ## Is it worth it?

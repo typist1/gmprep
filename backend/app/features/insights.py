@@ -35,7 +35,7 @@ THINK_STEPS = {"bullet": (1, 3), "blitz": (3, 8), "rapid": (5, 20), "classical":
 
 PACE_MOVE = 20  # where the two clocks are compared
 WINNING = 80  # win % that counts as having had a won game, and 20 as a lost one
-LOSING = 25  # the same as "losing" in review/words.ts
+LOSING = 25  # the same as "losing" in lib/words.ts
 
 # Which moves each bar covers, as conditions on the `mine` rows below.
 LATER = "phase <> 'opening'"

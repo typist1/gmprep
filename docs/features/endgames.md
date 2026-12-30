@@ -3,7 +3,7 @@
 I play endgames with 7 pieces or fewer against Lichess's tablebase, which knows the result of every
 move. A move that gives the result away is stopped right there, with what punishes it, and I try
 again. The page is `#/endgames`, opened from Train.
-Code: `backend/app/features/endgames/`, `frontend/src/endgames/`.
+Code: `backend/app/features/endgames/`, `frontend/src/features/endgames/`.
 
 ## Is it worth it?
 Yes, as a mix of two kinds. My own games alone are too few.

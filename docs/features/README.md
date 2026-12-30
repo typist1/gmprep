@@ -12,18 +12,18 @@ out. A feature that isn't worth building gets a page saying why instead.
   500 lines, make it a folder. Its addresses go in `app/routes/<feature>.py` with their own `router`,
   which is added to `ROUTERS` in `main.py`. Shared request types, the date check and the live engine
   are in `shared.py`. Never import `main`, and never import a route from a feature.
-- **Frontend:** one folder per feature with its page, `api.ts` and css. Add the page to `PAGES` in
+- **Frontend:** one folder per feature in `src/features/` with its page, `api.ts` and css. Add the page to `PAGES` in
   `pages.tsx`. Its requests go in its own `api.ts`, not the shared one.
 - **Menu:** Games, Train, Openings, Insights, Opponents. Everything I practice is reached from
   Train. New practice modes add a row there, not a menu entry.
 - **Tests:** `tests/test_<feature>.py`, and `*.test.ts` next to the logic.
 - **Migrations:** one per feature that needs it, with the number below. RLS on, no policies.
-- Reuse `Board`, `EvalBar`, `Line`, `LiveLines`, `useLiveEval` and `tree.ts` before writing new ones.
+- Reuse `Board`, `EvalBar`, `Line`, `LiveLines`, `useLiveEval` and `tree.ts` before writing new ones. They are in `src/components/` and `src/lib/`.
 
 ## Adding to Train
 Two lists, no framework. `docs/features/session.md` has the reasons.
 
-**A practice mode** is one entry in `MODES` in `src/train/steps.ts`: its name, one line about it and
+**A practice mode** is one entry in `MODES` in `src/features/train/steps.ts`: its name, one line about it and
 its address.
 
 **A step in today's session** is two entries:
@@ -36,8 +36,8 @@ its address.
    `day.today` is the user's date. For timestamps use `(at at time zone %(zone)s)::date`.
    `total=0` hides the step. Work out `done` from what you already save. `Day` and `Step` are in
    `shared.py`, so your module never imports `training`.
-2. Frontend: its type in the `Step` union in `src/train/api.ts`, and its words and address in
-   `STEPS` in `src/train/steps.ts`. TypeScript complains until both are there.
+2. Frontend: its type in the `Step` union in `src/features/train/api.ts`, and its words and address in
+   `STEPS` in `src/features/train/steps.ts`. TypeScript complains until both are there.
 
 If it saves tries with a timestamp, add them to `PRACTICED` in `training.py` so they count for the
 streak.

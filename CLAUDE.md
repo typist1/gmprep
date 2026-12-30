@@ -21,6 +21,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `backend/app/main.py` only puts the app together. Every address is in `app/routes/`, one file per feature with its own `router`, listed in `ROUTERS`. `app/shared.py` has the live engine and request types.
 - Where backend files go: `app/sites/` gets games from Chess.com and Lichess, `app/analysis/` judges moves with Stockfish, and `app/features/` has the logic of each feature. Features never import from `app/routes/`. What everything uses (`db.py`, `store.py`, `kept.py`, `shared.py`) stays in `app/`.
 - `frontend/src/pages.tsx` lists the pages and the menu.
+- Where frontend files go: `src/features/` has one folder per feature. What 3 or more of them use goes in `src/components/` if you can see it (`Board`, `EvalBar`) and in `src/lib/` if not (`tree.ts`, `words.ts`). Paths like `clock/story.ts` below are inside `src/features/`.
 - `docs/features/` has the plan for training and prep, and the decisions behind each feature.
 - Everything runs locally except the database. Stockfish path, database URL and my `user_id` go in `.env`.
 
@@ -156,11 +157,11 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Every eval bar is 28px wide with the number written at White's end.
 - The eval graph has dots for all my inaccuracies, mistakes and blunders, and lines where the middlegame and endgame start.
 - Other moves show a green arrow when Stockfish preferred something else.
-- Describe moves in plain words ("a big blunder", "You went from winning to about even"), never with win percentages. The wording is in `review/words.ts`.
+- Describe moves in plain words ("a big blunder", "You went from winning to about even"), never with win percentages. The wording is in `lib/words.ts`.
 - Its tokens are in `src/index.css` and used from plain CSS in `src/App.css`. Tailwind and shadcn aren't installed.
 
 ## Game list
-- The address holds the filters (`components/filters.ts`): `#/?search=caro&result=lost-on-time`. `App.tsx` keeps the last one while another page is open, so Back and the menu both return to it. Reasons: `docs/features/search.md`.
+- The address holds the filters (`games/filters.ts`): `#/?search=caro&result=lost-on-time`. `App.tsx` keeps the last one while another page is open, so Back and the menu both return to it. Reasons: `docs/features/search.md`.
 - The search only looks at what a row shows: the opponent and the opening. Every word has to match, in any order. `store.PLAIN` evens out hyphens, apostrophes and accents, because Chess.com and Lichess write names differently.
 - `MATCHES` in `store.py` is used for both the rows and the count. Put new filters there.
 
@@ -168,7 +169,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - A game counts as reviewed (`user_games.reviewed_at`) once I reach its last move or have seen the answer to all my mistakes. The check button by the board changes it by hand.
 - Live Stockfish runs in the backend (`app/analysis/live.py`), one position at a time. A newer request stops the older one.
 - `cp`, `mate` and `win` from `/api/evaluate` are all from White's side.
-- Tried moves live in a tree in the browser (`review/tree.ts`). They're only saved when I press "Keep this line", as part of a note.
+- Tried moves live in a tree in the browser (`lib/tree.ts`). They're only saved when I press "Keep this line", as part of a note.
 
 ## Openings page
 - `openings.py` groups games by position (the first four FEN fields), not by move order, and covers the first 15 moves (`MAX_PLY` = 30). The page loads everything for one color and filter at once, so stepping never waits.

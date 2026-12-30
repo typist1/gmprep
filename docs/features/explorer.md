@@ -2,7 +2,7 @@
 
 What masters, or players about as strong as me, play in a position, and which of their common
 replies my repertoire has no answer to because I never met them.
-Code: `backend/app/features/explorer.py`, `frontend/src/explorer/`, on the Openings and My repertoire pages.
+Code: `backend/app/features/explorer.py`, `frontend/src/features/explorer/`, on the Openings and My repertoire pages.
 
 **Worth it?** Yes, mostly for the repertoire. My 300 games give 42 positions for the opponent as
 White, and 3 or fewer of my games reached 13 of them. My games can't say what is common there.

@@ -1,4 +1,4 @@
-import type { PuzzleFilter } from './puzzles/filter'
+import type { PuzzleFilter } from './features/puzzles/filter'
 
 export type Site = 'chess.com' | 'lichess'
 export type Color = 'white' | 'black'

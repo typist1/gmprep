@@ -1,14 +1,14 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import './App.css'
-import { AnalysisBar } from './components/AnalysisBar'
+import { AnalysisBar } from './features/games/AnalysisBar'
 import type { GameFilters, ImportResult } from './api'
-import { filtersFrom, listLink } from './components/filters'
-import { GameList } from './components/GameList'
-import { ImportDialog } from './components/ImportDialog'
-import { OpponentNotes } from './opponents/OpponentNotes'
+import { filtersFrom, listLink } from './features/games/filters'
+import { GameList } from './features/games/GameList'
+import { ImportDialog } from './features/importing/ImportDialog'
+import { OpponentNotes } from './features/opponents/OpponentNotes'
 import { MENU, PAGES } from './pages'
-import { ReviewPage } from './review/ReviewPage'
-import { useSync } from './sync/useSync'
+import { ReviewPage } from './features/review/ReviewPage'
+import { useSync } from './features/importing/useSync'
 
 function subscribe(onChange: () => void) {
   window.addEventListener('hashchange', onChange)
