@@ -2,7 +2,7 @@ import chess
 import chess.engine
 import pytest
 
-from app.analysis import (
+from app.analysis.engine import (
     Evaluation,
     analyze_game,
     evaluate,
@@ -10,7 +10,7 @@ from app.analysis import (
     is_puzzle,
     move_values,
 )
-from app.evaluation import game_accuracy, label_for, move_phases, white_win, win_from_cp
+from app.analysis.evaluation import game_accuracy, label_for, move_phases, white_win, win_from_cp
 
 FOOLS_MATE = ["f2f3", "e7e5", "g2g4", "d8h4"]
 

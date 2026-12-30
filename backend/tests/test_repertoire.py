@@ -3,11 +3,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main
-from app.openings import load_games, visits_to
-from app.repertoire import cards, lines, routes
-from app.repertoire.games import left_at, suggest
-from app.repertoire.lines import START, Lines
-from app.repertoire.pgn import from_pgn, to_pgn
+from app.features.openings import load_games, visits_to
+from app.features.repertoire import cards, lines, routes
+from app.features.repertoire.games import left_at, suggest
+from app.features.repertoire.lines import START, Lines
+from app.features.repertoire.pgn import from_pgn, to_pgn
 
 from .conftest import USER_A, USER_B
 from .test_openings import add, after

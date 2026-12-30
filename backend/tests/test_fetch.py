@@ -3,9 +3,9 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app import chesscom, lichess, sites
-from app.parse import ParsedGame, parse_pasted
-from app.sites import Filters, ImportFailed, Notice
+from app.sites import chesscom, common, lichess
+from app.sites.common import Filters, ImportFailed, Notice
+from app.sites.parse import ParsedGame, parse_pasted
 
 from . import samples
 
@@ -41,8 +41,8 @@ def web(monkeypatch):
         page = next(page for ending, page in pages.items() if url.endswith(ending))
         return page.pop(0) if isinstance(page, list) else page
 
-    monkeypatch.setattr(sites.requests, "get", get)
-    monkeypatch.setattr(sites.time, "sleep", lambda _: None)
+    monkeypatch.setattr(common.requests, "get", get)
+    monkeypatch.setattr(common.time, "sleep", lambda _: None)
     return pages, calls
 
 
@@ -131,4 +131,4 @@ def test_uuid_link_becomes_real_url(web):
 @pytest.mark.parametrize("name", ["", "a/../b", "x?y", "a" * 31])
 def test_bad_usernames(name):
     with pytest.raises(ImportFailed):
-        sites.check_username(name)
+        common.check_username(name)

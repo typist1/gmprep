@@ -19,6 +19,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `backend/`: FastAPI, plus a separate worker process that runs Stockfish through python-chess.
 - `supabase/`: Postgres. The migration in `supabase/migrations/` is the source of truth for tables.
 - `backend/app/main.py` only puts the app together. Each feature is a module with its own `router`, listed in `ROUTERS`. The game, puzzle and import routes are in `app/routes/`, and `app/shared.py` has the live engine and request types.
+- Where backend files go: `app/sites/` gets games from Chess.com and Lichess, `app/analysis/` judges moves with Stockfish, and `app/features/` has the logic of each feature. What everything uses (`db.py`, `store.py`, `kept.py`, `shared.py`) stays in `app/`.
 - `frontend/src/pages.tsx` lists the pages and the menu.
 - `docs/features/` has the plan for training and prep, and the decisions behind each feature.
 - Everything runs locally except the database. Stockfish path, database URL and my `user_id` go in `.env`.
@@ -43,7 +44,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `time_spent = previous clock - current clock + increment`, using that player's own last clock (`base_time` on their first move). Never below 0. Null if there are no clocks.
 
 ## Automatic imports
-- `app/syncing.py` decides when to look for new games, never the page. Details: `docs/features/sync.md`.
+- `app/features/syncing.py` decides when to look for new games, never the page. Details: `docs/features/sync.md`.
 - Start from `accounts.sync_from`, never `last_synced`: a hand import with narrow filters sets that too. Only a complete check may move `sync_from` forward.
 - Hold `import_lock(user_id)` around every `run_import`. Return its events through `stream()`, which frees the lock when the page is closed.
 - `tools/demo.py` turns this off and blocks other sites, so a real username is never sent from a check. Keep it that way.
@@ -165,7 +166,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 
 ## Review page
 - A game counts as reviewed (`user_games.reviewed_at`) once I reach its last move or have seen the answer to all my mistakes. The check button by the board changes it by hand.
-- Live Stockfish runs in the backend (`app/live.py`), one position at a time. A newer request stops the older one.
+- Live Stockfish runs in the backend (`app/analysis/live.py`), one position at a time. A newer request stops the older one.
 - `cp`, `mate` and `win` from `/api/evaluate` are all from White's side.
 - Tried moves live in a tree in the browser (`review/tree.ts`). They're only saved when I press "Keep this line", as part of a note.
 

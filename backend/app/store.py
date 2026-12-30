@@ -7,8 +7,8 @@ from uuid import UUID
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
-from . import clarity, motifs
-from .parse import ParsedGame
+from .analysis import clarity, motifs
+from .sites.parse import ParsedGame
 
 GAME_COLUMNS = (
     "source url white black white_rating black_rating result ended date_played base_time "

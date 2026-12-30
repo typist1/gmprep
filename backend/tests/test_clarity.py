@@ -2,8 +2,9 @@ import json
 
 import pytest
 
-from app import clarity, puzzles
-from app.clarity import classify
+from app.analysis import clarity
+from app.analysis.clarity import classify
+from app.features import puzzles
 
 from .conftest import USER_A, USER_B
 from .test_puzzles import TODAY, attempt, best_move, client, ids, one_move  # noqa: F401

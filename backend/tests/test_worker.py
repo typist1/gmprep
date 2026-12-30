@@ -8,7 +8,9 @@ import time
 import psycopg
 import pytest
 
-from app import chesscom, db, jobs, store, worker
+from app import db, store, worker
+from app.analysis import jobs
+from app.sites import chesscom
 
 from . import samples
 from .conftest import USER_A, USER_B

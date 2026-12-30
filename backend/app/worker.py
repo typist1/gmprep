@@ -9,12 +9,12 @@ import chess
 import chess.engine
 import psycopg
 
-from . import jobs
-from .analysis import analyze_game, examine_move, open_engine
-from .calculate import finding
+from .analysis import jobs
+from .analysis.engine import analyze_game, examine_move, open_engine
 from .config import ConfigError, first_depth, second_depth, stockfish_path, worker_count
 from .db import connect
-from .opponents import check
+from .features.calculate import finding
+from .features.opponents import check
 
 IDLE_WAIT = 3
 RECONNECT_WAIT = 10

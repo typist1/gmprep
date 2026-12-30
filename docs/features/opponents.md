@@ -1,7 +1,7 @@
 # Opponent prep
 
 Type a username, pick the right player, and see where they go wrong in the opening, what they
-play, and where that meets my own openings. Code: `backend/app/opponents/`, `frontend/src/opponents/`, page `#/opponents`.
+play, and where that meets my own openings. Code: `backend/app/features/opponents/`, `frontend/src/opponents/`, page `#/opponents`.
 
 **Worth it?** Yes, when I know who I'll play: a match, a league, a friend, a rematch. Not for the
 online queue: of the opponents in my first 300 games, 276 came once and 12 twice.

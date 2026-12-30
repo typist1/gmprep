@@ -1,4 +1,4 @@
-"""Serving and answering puzzles. The rules are in `app/puzzles.py`."""
+"""Serving and answering puzzles. The rules are in `app/features/puzzles.py`."""
 
 from datetime import date
 
@@ -7,10 +7,10 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from .. import lines, puzzles
+from ..analysis.judging import judge_move
 from ..config import current_user_id
 from ..db import connect
-from ..judging import judge_move
+from ..features import lines, puzzles
 from ..shared import Color, TimeClass, UciMove, check_today, live
 
 router = APIRouter()

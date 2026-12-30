@@ -4,8 +4,9 @@ import chess
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, openings, puzzles, store
-from app.parse import parse_pasted
+from app import main, store
+from app.features import openings, puzzles
+from app.sites.parse import parse_pasted
 
 from .conftest import USER_A, USER_B
 

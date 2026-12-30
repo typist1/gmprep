@@ -10,11 +10,12 @@ import pytest
 import requests
 from fastapi.testclient import TestClient
 
-from app import main, training
-from app.endgames import exercises, tablebase
-from app.endgames.exercises import remember
-from app.endgames.tablebase import Unavailable, keeping, read
-from app.endgames.theory import THEORY
+from app import main
+from app.features import training
+from app.features.endgames import exercises, tablebase
+from app.features.endgames.exercises import remember
+from app.features.endgames.tablebase import Unavailable, keeping, read
+from app.features.endgames.theory import THEORY
 
 from .conftest import USER_A, USER_B
 from .test_fetch import FakeResponse

@@ -4,7 +4,8 @@ import chess
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, playout
+from app import main
+from app.features import playout
 
 from .conftest import USER_A, USER_B
 from .test_worker import add_game

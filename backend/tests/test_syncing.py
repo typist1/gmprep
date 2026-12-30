@@ -5,9 +5,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app import chesscom, main, store, syncing
+from app import main, store
+from app.features import syncing
 from app.routes import importing
-from app.sites import Filters, ImportFailed, PlayerFound
+from app.sites import chesscom
+from app.sites.common import Filters, ImportFailed, PlayerFound
 
 from . import samples
 from .conftest import MIGRATIONS, USER_A, USER_B

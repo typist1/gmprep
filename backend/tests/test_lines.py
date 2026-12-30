@@ -7,7 +7,8 @@ import chess.engine
 import pytest
 from fastapi.testclient import TestClient
 
-from app import lines, main, puzzles
+from app import main
+from app.features import lines, puzzles
 
 from .conftest import USER_A
 from .test_evaluation import FakeEngine

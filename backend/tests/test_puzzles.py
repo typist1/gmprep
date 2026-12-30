@@ -4,7 +4,8 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app import lines, main, puzzles, store
+from app import main, store
+from app.features import lines, puzzles
 
 from .conftest import USER_A, USER_B
 from .test_evaluation import FakeEngine

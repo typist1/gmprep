@@ -3,8 +3,9 @@ import json
 import chess
 import pytest
 
-from app import motifs, puzzles
-from app.motifs import tactics
+from app.analysis import motifs
+from app.analysis.motifs import tactics
+from app.features import puzzles
 
 from .conftest import USER_A, USER_B
 from .test_puzzles import TODAY, attempt, best_move, client, ids, one_move  # noqa: F401

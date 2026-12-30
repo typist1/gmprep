@@ -4,8 +4,8 @@ from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 
 from app import main, worker
-from app.calculate import finding, grading
-from app.evaluation import win_from_cp
+from app.analysis.evaluation import win_from_cp
+from app.features.calculate import finding, grading
 
 from .conftest import USER_A, USER_B
 from .test_clock import slow_game

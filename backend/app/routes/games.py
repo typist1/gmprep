@@ -12,9 +12,9 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from .. import store
+from ..analysis.judging import judge_move
 from ..config import ConfigError, current_user_id
 from ..db import connect
-from ..judging import judge_move
 from ..shared import TimeClass, UciMove, live
 
 log = logging.getLogger("uvicorn.error")

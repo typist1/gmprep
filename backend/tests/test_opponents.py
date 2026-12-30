@@ -8,10 +8,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main
-from app.opponents import check, fetch, fetching, players
-from app.opponents.prep import _by_luck, changes, openings, report, with_moves
-from app.openings import visits_to
-from app.parse import SkipGame
+from app.features.openings import visits_to
+from app.features.opponents import check, fetch, fetching, players
+from app.features.opponents.prep import _by_luck, changes, openings, report, with_moves
+from app.sites.parse import SkipGame
 
 from . import samples
 from .conftest import USER_A, USER_B

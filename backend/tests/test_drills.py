@@ -3,9 +3,10 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app import drills, main
-from app.drills import Event, Memory, choose, inside, remember, runs
-from app.repertoire import cards, lines
+from app import main
+from app.features import drills
+from app.features.drills import Event, Memory, choose, inside, remember, runs
+from app.features.repertoire import cards, lines
 
 from .conftest import USER_A, USER_B
 from .test_openings import add, after

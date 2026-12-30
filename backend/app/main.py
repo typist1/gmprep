@@ -7,7 +7,8 @@ import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import (
+from .config import ConfigError
+from .features import (
     calculate,
     clock,
     drills,
@@ -24,7 +25,6 @@ from . import (
     training,
     trends,
 )
-from .config import ConfigError
 from .routes import games, importing, puzzles
 from .shared import DATABASE_DOWN, live
 

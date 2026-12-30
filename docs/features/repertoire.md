@@ -2,7 +2,7 @@
 
 The move I mean to play in each position, as White and as Black. With it, gmPrep can tell "I left
 my line" from "the opponent surprised me", and the drills know what to ask.
-Code: `backend/app/repertoire/`, `frontend/src/repertoire/`, page `#/repertoire` (a tab of Openings).
+Code: `backend/app/features/repertoire/`, `frontend/src/repertoire/`, page `#/repertoire` (a tab of Openings).
 
 **Worth it?** Yes. I took everything it suggests from my 300 games and compared the same games:
 
@@ -61,7 +61,7 @@ already chose stay, and moves that could only follow a different choice are left
 how many. Moves up to 30 are read, and only games from the normal start.
 
 ## For the drills
-`from app.repertoire import cards`, then `cards(conn, user_id, "white")` returns my positions in
+`from app.features.repertoire import cards`, then `cards(conn, user_id, "white")` returns my positions in
 line order: most common reply first, each line to its end, each position once.
 
     {"color", "position", "move", "san", "line", "name", "games"}

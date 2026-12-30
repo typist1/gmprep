@@ -5,9 +5,11 @@ import chess
 import pytest
 from fastapi.testclient import TestClient
 
-from app import chesscom, jobs, main, store
-from app.evaluation import judge
-from app.live import LiveEngine
+from app import main, store
+from app.analysis import jobs
+from app.analysis.evaluation import judge
+from app.analysis.live import LiveEngine
+from app.sites import chesscom
 
 from . import samples
 from .conftest import USER_A, USER_B

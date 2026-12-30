@@ -6,7 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 
-from app import insights, main, puzzles
+from app import main
+from app.features import insights, puzzles
 
 from .conftest import USER_A, USER_B
 

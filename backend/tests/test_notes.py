@@ -3,7 +3,9 @@ from datetime import datetime, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app import chesscom, main, puzzles, store
+from app import main, store
+from app.features import puzzles
+from app.sites import chesscom
 
 from . import samples
 from .conftest import USER_A, USER_B

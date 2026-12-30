@@ -5,9 +5,10 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from app import chesscom, main, store
+from app import main, store
 from app.routes import importing
-from app.sites import PlayerFound, Skipped
+from app.sites import chesscom
+from app.sites.common import PlayerFound, Skipped
 
 from . import samples
 from .conftest import MIGRATIONS, USER_A, USER_B

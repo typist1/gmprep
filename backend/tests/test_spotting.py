@@ -2,8 +2,10 @@ import chess
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, motifs, spotting
-from app.evaluation import win_from_cp
+from app import main
+from app.analysis import motifs
+from app.analysis.evaluation import win_from_cp
+from app.features import spotting
 
 from .conftest import USER_B
 from .test_clock import slow_game

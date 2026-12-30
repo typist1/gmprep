@@ -4,9 +4,10 @@ import chess
 import pytest
 from fastapi.testclient import TestClient
 
-from app import clock, main, training
+from app import main
+from app.analysis.evaluation import win_from_cp
 from app.config import first_depth, second_depth
-from app.evaluation import win_from_cp
+from app.features import clock, training
 from app.shared import Step
 
 from .conftest import USER_A, USER_B

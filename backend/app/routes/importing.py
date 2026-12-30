@@ -15,12 +15,13 @@ from fastapi.concurrency import iterate_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
-from .. import chesscom, lichess, store
+from .. import store
 from ..config import ConfigError, current_user_id
 from ..db import connect
-from ..parse import ParsedGame, SkipGame, parse_pasted, split_pgn
 from ..shared import DATABASE_DOWN, Color, TimeClass
-from ..sites import Filters, ImportFailed, Notice, PlayerFound, Skipped, check_username
+from ..sites import chesscom, lichess
+from ..sites.common import Filters, ImportFailed, Notice, PlayerFound, Skipped, check_username
+from ..sites.parse import ParsedGame, SkipGame, parse_pasted, split_pgn
 
 log = logging.getLogger("uvicorn.error")
 router = APIRouter()

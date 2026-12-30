@@ -3,7 +3,8 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main, puzzles, training
+from app import main
+from app.features import puzzles, training
 
 from .conftest import USER_A, USER_B
 from .test_evaluation import FakeEngine

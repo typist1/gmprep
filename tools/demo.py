@@ -47,7 +47,9 @@ def load_copies(conn, folder: Path) -> str:
 
 
 def add_samples(conn) -> str:
-    from app import chesscom, jobs, store, worker
+    from app import store, worker
+    from app.analysis import jobs
+    from app.sites import chesscom
     from tests import samples
     from tests.conftest import USER_A
     from tests.test_evaluation import FakeEngine

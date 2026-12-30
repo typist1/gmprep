@@ -1,8 +1,8 @@
 import chess
 import pytest
 
-from app import chesscom, lichess
-from app.parse import (
+from app.sites import chesscom, lichess
+from app.sites.parse import (
     SkipGame,
     guess_time_class,
     normalize_link,

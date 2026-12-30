@@ -4,9 +4,10 @@ import chess
 import pytest
 from fastapi.testclient import TestClient
 
-from app import explorer, main
-from app.explorer import Group, rating_groups, read, similar_to
-from app.repertoire import lines
+from app import main
+from app.features import explorer
+from app.features.explorer import Group, rating_groups, read, similar_to
+from app.features.repertoire import lines
 
 from .conftest import USER_A, USER_B
 from .test_fetch import FakeResponse

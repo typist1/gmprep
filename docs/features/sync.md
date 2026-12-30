@@ -1,7 +1,7 @@
 # Import new games by itself
 
 While gmPrep is open, new games from my linked accounts come in without the import popup.
-Code: `backend/app/syncing.py`, `frontend/src/sync/`.
+Code: `backend/app/features/syncing.py`, `frontend/src/sync/`.
 
 **Worth it?** Yes. In my data there were 18 to 31 games on each of the 8 busiest days, so a hand
 import is out of date by the evening, and every other feature works from the saved games.

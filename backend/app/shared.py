@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException, Query
 from pydantic import Field
 
-from .live import LiveEngine
+from .analysis.live import LiveEngine
 
 # One engine for the whole app. A newer request stops the older one.
 live = LiveEngine()

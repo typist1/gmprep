@@ -1,4 +1,6 @@
-from app import clarity, insights, jobs, kept, motifs
+from app import kept
+from app.analysis import clarity, jobs, motifs
+from app.features import insights
 
 from .conftest import USER_A, USER_B
 from .test_insights import TODAY, add_games, client, load, section  # noqa: F401
