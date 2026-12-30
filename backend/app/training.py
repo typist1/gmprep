@@ -71,6 +71,7 @@ PRACTICED = [
     "select tried_at from public.clock_tries where user_id = %(user_id)s",
     "select tried_at from public.endgame_tries where user_id = %(user_id)s",
     "select tried_at from public.spot_tries where user_id = %(user_id)s",
+    "select tried_at from public.calculations where user_id = %(user_id)s",
 ]
 PRACTICED_DAYS = f"""
 select distinct (at at time zone %(zone)s)::date as day

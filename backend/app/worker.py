@@ -145,6 +145,8 @@ def work(
             if game:
                 waiting = False
                 process(conn, engine, game, depths)
+            elif first and find_hard_positions(conn, engine, depths[1]):
+                waiting = False
             elif stop_when_idle:
                 return
             else:

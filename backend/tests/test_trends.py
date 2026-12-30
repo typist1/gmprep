@@ -235,6 +235,7 @@ def test_every_kind_of_practice_is_counted(conn):
             (game_id, 1, ["e2e4"], "held", True),
         "clock_tries (user_id, move_id, good, seconds)": (move_id, True, 1),
         "spot_tries (user_id, move_id, unsafe, found)": (move_id, False, False),
+        "calculations (user_id, move_id, found, held, seconds)": (move_id, False, False, 1),
         "endgame_tries (user_id, position, day, kept, moves)": ("start", TODAY, True, ["e2e4"]),
     }.items():
         places = ", ".join(["%s"] * (len(values) + 1))
