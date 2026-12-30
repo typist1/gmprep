@@ -5,6 +5,5 @@ know by heart. The reasons are in docs/features/endgames.md.
 """
 
 from .exercises import step
-from .routes import router
 
-__all__ = ["router", "step"]
+__all__ = ["step"]

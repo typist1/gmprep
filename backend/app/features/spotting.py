@@ -9,19 +9,11 @@ from functools import lru_cache
 from uuid import UUID
 
 import chess
-from fastapi import APIRouter, HTTPException
-from fastapi.concurrency import run_in_threadpool
 from psycopg import Connection
-from pydantic import BaseModel
 
 from ..analysis import motifs
 from ..analysis.judging import judge_move
-from ..config import current_user_id
-from ..db import connect
-from ..shared import UciMove, live
-from .puzzles import moves_before
-
-router = APIRouter()
+from ..shared import live
 
 SIZE = 10  # moves in one round
 UNSAFE = (4, 5, 6)  # how many of them, so counting doesn't give the last ones away
@@ -178,72 +170,3 @@ def punishes(found: dict, judgement: dict) -> bool:
     missed something that the user sees."""
     mine = judgement["win"] if found["color"] == "white" else 100 - judgement["win"]
     return found["win_before"] - mine >= COSTS
-
-
-@router.get("/api/spot")
-def next_round():
-    """A round without the answers. Only full ones: with fewer unsafe moves left than a round
-    can have, their number would be known."""
-    user_id = current_user_id()
-    with connect() as conn:
-        unsafe = allowed(conn, user_id)
-        positions = []
-        if len(unsafe) >= max(UNSAFE):
-            positions = pick(unsafe, conn.execute(FINE, {"user_id": user_id}).fetchall())
-    return {"positions": [{name: found[name] for name in QUESTION} for found in positions]}
-
-
-@router.get("/api/spot/so-far")
-def so_far():
-    with connect() as conn:
-        return conn.execute(SO_FAR, (current_user_id(),)).fetchone()
-
-
-class Answer(BaseModel):
-    reply: UciMove | None  # how the opponent punishes it, None = it's safe
-
-
-@router.post("/api/spot/{move_id}")
-async def answer(move_id: int, body: Answer):
-    """Judges the answer, saves the first one and explains it."""
-    user_id = current_user_id()
-
-    def find():
-        with connect() as conn:
-            found = conn.execute(
-                f"{FOUND} and m.id = %(id)s", {"user_id": user_id, "id": move_id}
-            ).fetchone()
-            tactic = motifs.tactics(*(found[name] for name in motifs.INPUTS)) if found else None
-            # Bad moves without a tactic are never asked, since they have no clear answer.
-            good = found and found["label"] == "good"
-            if not found or not (found["best_reply"] if good else tactic["allowed"]):
-                raise HTTPException(404, "That move isn't there anymore.")
-            found["moves_before"] = moves_before(conn, found)
-            return found, None if good else tactic["allowed"]
-
-    found, tactic = await run_in_threadpool(find)
-    judgement = await judge(found, body.reply) if body.reply else None
-    hit = bool(judgement and punishes(found, judgement))
-    unsafe = bool(tactic) or hit
-
-    def keep():
-        with connect() as conn:
-            conn.execute(
-                "insert into public.spot_tries (user_id, move_id, unsafe, reply, found)"
-                " values (%s, %s, %s, %s, %s) on conflict do nothing",
-                (user_id, move_id, unsafe, body.reply, hit),
-            )
-
-    await run_in_threadpool(keep)
-    return {
-        "unsafe": unsafe,
-        "found": hit,
-        "judgement": judgement,
-        "tactic": tactic,
-        "line": found["punishing_line"] if tactic else [],
-        "cp": found["cp_after"],
-        "mate": found["mate_after"],
-        "win": found["win_after"] if found["color"] == "white" else 100 - found["win_after"],
-        "game_id": found["game_id"],
-        "ply": found["ply"],
-    }

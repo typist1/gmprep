@@ -1,4 +1,4 @@
-"""What the page asks for."""
+"""Opponent prep. The logic is in `app/features/opponents/`."""
 
 from datetime import date
 from typing import Literal
@@ -7,16 +7,16 @@ from fastapi import APIRouter, HTTPException
 from psycopg import Connection
 from pydantic import BaseModel
 
-from ...config import current_user_id
-from ...db import connect
-from ...shared import Color, TimeClass
-from ...sites.common import ImportFailed, check_username
-from ...store import OUTCOME
-from ..openings import load_games
-from ..repertoire.lines import load
-from . import fetching
-from .players import look_up
-from .prep import report
+from ..config import current_user_id
+from ..db import connect
+from ..features.openings import load_games
+from ..features.opponents import fetching
+from ..features.opponents.players import look_up
+from ..features.opponents.prep import report
+from ..features.repertoire.lines import load
+from ..shared import Color, TimeClass
+from ..sites.common import ImportFailed, check_username
+from ..store import OUTCOME
 
 router = APIRouter()
 

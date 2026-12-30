@@ -4,9 +4,10 @@ from fastapi.testclient import TestClient
 
 from app import main
 from app.features.openings import load_games, visits_to
-from app.features.repertoire import cards, lines, routes
+from app.features.repertoire import cards, lines
 from app.features.repertoire.games import left_at, suggest
 from app.features.repertoire.lines import START, Lines
+from app.features.repertoire.overview import overview
 from app.features.repertoire.pgn import from_pgn, to_pgn
 
 from .conftest import USER_A, USER_B
@@ -223,7 +224,7 @@ def test_overview(conn, client):
 def test_a_mate_is_not_a_gap(conn):
     lines.save(conn, USER_A, book("f3 e5 g4"))
     add(conn, "1. f3 e5 2. g4 Qh4#", result="0-1")
-    assert routes.overview(conn, USER_A, "white")["gaps"] == []
+    assert overview(conn, USER_A, "white")["gaps"] == []
 
 
 # --- A start from the user's games ---

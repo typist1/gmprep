@@ -18,8 +18,8 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - `frontend/`: React. Talks only to FastAPI, never directly to Supabase.
 - `backend/`: FastAPI, plus a separate worker process that runs Stockfish through python-chess.
 - `supabase/`: Postgres. The migration in `supabase/migrations/` is the source of truth for tables.
-- `backend/app/main.py` only puts the app together. Each feature is a module with its own `router`, listed in `ROUTERS`. The game, puzzle and import routes are in `app/routes/`, and `app/shared.py` has the live engine and request types.
-- Where backend files go: `app/sites/` gets games from Chess.com and Lichess, `app/analysis/` judges moves with Stockfish, and `app/features/` has the logic of each feature. What everything uses (`db.py`, `store.py`, `kept.py`, `shared.py`) stays in `app/`.
+- `backend/app/main.py` only puts the app together. Every address is in `app/routes/`, one file per feature with its own `router`, listed in `ROUTERS`. `app/shared.py` has the live engine and request types.
+- Where backend files go: `app/sites/` gets games from Chess.com and Lichess, `app/analysis/` judges moves with Stockfish, and `app/features/` has the logic of each feature. Features never import from `app/routes/`. What everything uses (`db.py`, `store.py`, `kept.py`, `shared.py`) stays in `app/`.
 - `frontend/src/pages.tsx` lists the pages and the menu.
 - `docs/features/` has the plan for training and prep, and the decisions behind each feature.
 - Everything runs locally except the database. Stockfish path, database URL and my `user_id` go in `.env`.

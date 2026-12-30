@@ -4,21 +4,15 @@ Nothing here touches the puzzle schedule. The reasons are in docs/features/clock
 """
 
 from datetime import timedelta
-from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.concurrency import run_in_threadpool
+from fastapi import HTTPException
 from psycopg import Connection
-from pydantic import BaseModel, Field
 
 from ..analysis.judging import judge_move
-from ..config import current_user_id, first_depth, second_depth
-from ..db import connect
-from ..shared import Day, Step, UciMove, live, user_day
+from ..config import first_depth, second_depth
+from ..shared import Day, Step, live
 from .puzzles import TIME_LEFT, moves_before
-
-router = APIRouter()
 
 SIZE = 10  # positions in one round, about 5 minutes
 SESSION_EVERY = 3  # days
@@ -148,59 +142,3 @@ def step(conn: Connection, user_id: UUID, day: Day) -> Step:
     if not rested or found["today"] + positions_left(conn, user_id)["count"] < SIZE:
         return Step("clock", 0, 0)
     return Step("clock", found["today"], SIZE)
-
-
-@router.get("/api/clock")
-def next_round(day: Annotated[Day, Depends(user_day)]):
-    """The positions of a new round, without anything about how they went."""
-    user_id = current_user_id()
-    with connect() as conn:
-        left = positions_left(conn, user_id)
-        values = {"user_id": user_id, "time_class": left["time_class"]}
-        positions = conn.execute(ROUND, values).fetchall()
-        done = conn.execute(
-            ROUND_DAYS, {"user_id": user_id, "today": day.today, "zone": day.zone}
-        ).fetchone()["today"]
-    return {
-        "positions": [{name: found[name] for name in QUESTION} for found in positions],
-        "size": SIZE,
-        "done_today": done,
-        "left": left["count"],
-    }
-
-
-@router.get("/api/clock/so-far/{time_class}")
-def so_far(time_class: str):
-    """Every try in this kind of game, next to what the user played in those games."""
-    with connect() as conn:
-        values = {"user_id": current_user_id(), "time_class": time_class}
-        return conn.execute(SO_FAR, values).fetchone()
-
-
-class Choice(BaseModel):
-    move: UciMove | None  # None = the time ran out
-    seconds: float = Field(ge=0)
-
-
-@router.post("/api/clock/{move_id}")
-async def choose(move_id: int, body: Choice):
-    """Judges the choice, saves it and gives the answer."""
-    user_id = current_user_id()
-
-    def find():
-        with connect() as conn:
-            return load(conn, user_id, move_id)
-
-    found = await run_in_threadpool(find)
-    judgement = await judge(found, body.move) if body.move else None
-
-    def keep():
-        with connect() as conn:
-            good = bool(judgement and judgement["correct"])
-            save(conn, user_id, move_id, body.move, good, body.seconds)
-
-    await run_in_threadpool(keep)
-    return {
-        "judgement": judgement,
-        "answer": {name: found[name] for name in ANSWER} | {"best": best_lines(found)[0]},
-    }

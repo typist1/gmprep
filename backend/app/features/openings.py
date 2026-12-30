@@ -10,23 +10,15 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from statistics import mean
-from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter
 from psycopg import Connection
 
-from ..config import current_user_id
-from ..db import connect
 from ..kept import ByGame
 from ..store import OUTCOME
 
-router = APIRouter()
-
 MAX_PLY = 30
 NAMES = Path(__file__).with_name("opening_names.tsv")
-Color = Literal["white", "black"]
-TimeClass = Literal["bullet", "blitz", "rapid", "classical", "daily"]
 GENERAL = {
     "King's Pawn Game", "Queen's Pawn Game", "King's Knight Opening", "Queen's Gambit",
     "Zukertort Opening", "Indian Defense",
@@ -399,14 +391,3 @@ def explore(
             for game in games
         },
     }
-
-
-@router.get("/api/openings")
-def openings(
-    color: Color,
-    time_class: TimeClass | None = None,
-    since: date | None = None,
-    today: date | None = None,
-):
-    with connect() as conn:
-        return explore(conn, current_user_id(), color, time_class, since, today)

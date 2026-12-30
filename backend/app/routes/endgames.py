@@ -1,6 +1,7 @@
-"""What the page asks for. The server judges every move and saves how it went.
+"""Endgames. The logic is in `app/features/endgames/`.
 
-The page sends every move each time, and nothing is kept between moves.
+The server judges every move and saves how it went. The page sends every move each time,
+and nothing is kept between moves.
 """
 
 import logging
@@ -15,13 +16,15 @@ from fastapi.concurrency import run_in_threadpool
 from psycopg import Connection
 from pydantic import BaseModel, Field
 
-from ...config import ConfigError, current_user_id
-from ...db import connect
-from ...shared import Day, UciMove, live, user_day
-from ..playout import ended_by_rule
-from .exercises import Exercise, known_ones, memories, own_ones, progress, save, waiting
-from .tablebase import OTHER_SIDE, WORTH, Unavailable, keeping, look_up
-from .theory import BY_KEY
+from ..config import ConfigError, current_user_id
+from ..db import connect
+from ..features.endgames.exercises import (
+    Exercise, known_ones, memories, own_ones, progress, save, waiting,
+)
+from ..features.endgames.tablebase import OTHER_SIDE, WORTH, Unavailable, keeping, look_up
+from ..features.endgames.theory import BY_KEY
+from ..features.playout import ended_by_rule
+from ..shared import Day, UciMove, live, user_day
 
 log = logging.getLogger("uvicorn.error")
 router = APIRouter()

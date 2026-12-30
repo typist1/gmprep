@@ -5,17 +5,11 @@ from collections.abc import Generator
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
 from psycopg import Connection
-from pydantic import BaseModel, Field
 
-from ..config import current_user_id
 from ..db import connect
-from ..routes.importing import import_lock, run_import, stream
-from ..shared import TimeClass
 from ..sites.common import Filters
-
-router = APIRouter()
+from .importing import import_lock, run_import
 
 CHECK_EVERY = timedelta(minutes=30)
 # Chess.com can share a game a day late, so each check looks back a bit further.
@@ -103,25 +97,3 @@ def run_sync(user_id: UUID) -> Generator[dict]:
                 let_go(user_id, unfinished)
         finally:
             lock.release()
-
-
-@router.post("/api/sync")
-def sync():
-    return stream(run_sync(current_user_id()))
-
-
-class AutoImport(BaseModel):
-    on: bool
-    types: set[TimeClass] = Field(min_length=1)
-
-
-@router.post("/api/accounts/{account_id}/auto", status_code=204)
-def set_auto_import(account_id: int, body: AutoImport):
-    with connect() as conn:
-        found = conn.execute(
-            "update public.accounts set auto_import = %s, auto_types = %s"
-            " where user_id = %s and id = %s returning id",
-            (body.on, sorted(body.types), current_user_id(), account_id),
-        ).fetchone()
-    if found is None:
-        raise HTTPException(404, "Account not found.")

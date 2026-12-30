@@ -6,15 +6,11 @@ A note can give away the answer to a puzzle, so nothing here may be sent with a 
 from uuid import UUID
 
 import chess
-from fastapi import APIRouter, HTTPException
+from fastapi import HTTPException
 from psycopg import Connection
 from pydantic import BaseModel, Field, field_validator
 
-from ..config import current_user_id
-from ..db import connect
 from ..shared import UciMove
-
-router = APIRouter()
 
 LONGEST = 500  # characters
 LONGEST_LINE = 60  # moves by either side
@@ -86,25 +82,3 @@ def save(conn: Connection, user_id: UUID, game_id: int, ply: int, note: Note) ->
             " where user_id = %(user_id)s and game_id = %(game_id)s and ply = %(ply)s",
             values,
         )
-
-
-@router.get("/api/notes")
-def show_all():
-    with connect() as conn:
-        return conn.execute(ALL, (current_user_id(),)).fetchall()
-
-
-@router.get("/api/games/{game_id}/notes")
-def show_game(game_id: int):
-    with connect() as conn:
-        return conn.execute(
-            "select ply, text, line from public.notes"
-            " where user_id = %s and game_id = %s order by ply",
-            (current_user_id(), game_id),
-        ).fetchall()
-
-
-@router.post("/api/games/{game_id}/notes/{ply}", status_code=204)
-def save_note(game_id: int, ply: int, body: Note):
-    with connect() as conn:
-        save(conn, current_user_id(), game_id, ply, body)

@@ -6,23 +6,17 @@ same time control are put together. Reasons and numbers: docs/features/trends.md
 
 from collections import Counter
 from collections.abc import Callable
-from datetime import date, timedelta
+from datetime import timedelta
 from math import sqrt
 from statistics import median
-from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
 from psycopg import Connection
 
-from ..config import current_user_id
-from ..db import connect
-from ..shared import Day, user_day
+from ..shared import Day
 from ..store import OUTCOME
 from .insights import MIN_GAMES, WINNING
 from .training import PRACTICED_DAYS
-
-router = APIRouter()
 
 GROUP = 100  # games
 SHOWN = 12  # groups, and weeks of practice
@@ -330,9 +324,3 @@ def build(conn: Connection, user_id: UUID, day: Day, kind: str | None = None) ->
         "rating": rating(games[start:], groups),
         "measures": measures(groups, {row["id"]: row for row in checked}),
     }
-
-
-@router.get("/api/trends")
-def trends(day: Annotated[Day, Depends(user_day)], kind: str | None = None):
-    with connect() as conn:
-        return build(conn, current_user_id(), day, kind)

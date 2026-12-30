@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main, store
-from app.routes import importing
+from app.features import importing
 from app.sites import chesscom
 from app.sites.common import PlayerFound, Skipped
 

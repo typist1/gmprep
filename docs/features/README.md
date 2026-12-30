@@ -8,9 +8,10 @@ Each feature has one page here: what it does, why it's worth it, the decisions a
 out. A feature that isn't worth building gets a page saying why instead.
 
 ## Where things go
-- **Backend:** one module per feature in `app/`, with its rules, its SQL and its own `router`.
-  Add the router to `ROUTERS` in `main.py`. Past about 500 lines, make it a folder. Shared
-  request types, the date check and the live engine are in `shared.py`. Never import `main`.
+- **Backend:** one module per feature in `app/features/`, with its rules and its SQL. Past about
+  500 lines, make it a folder. Its addresses go in `app/routes/<feature>.py` with their own `router`,
+  which is added to `ROUTERS` in `main.py`. Shared request types, the date check and the live engine
+  are in `shared.py`. Never import `main`, and never import a route from a feature.
 - **Frontend:** one folder per feature with its page, `api.ts` and css. Add the page to `PAGES` in
   `pages.tsx`. Its requests go in its own `api.ts`, not the shared one.
 - **Menu:** Games, Train, Openings, Insights, Opponents. Everything I practice is reached from

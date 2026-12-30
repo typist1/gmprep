@@ -8,21 +8,15 @@ from collections import Counter
 from collections.abc import Callable
 from datetime import date
 from math import exp, log, sqrt
-from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter
 from psycopg import Connection
 
 from ..analysis import clarity, motifs
-from ..config import current_user_id
-from ..db import connect
 from ..kept import Newest
 from ..store import OUTCOME
 from . import openings
 from .puzzles import MINE, PRACTICE, PRACTICE_IDS, TIME_LEFT, PuzzleFilter
-
-router = APIRouter()
 
 # What a group of moves needs before the page says anything about it.
 MIN_MOVES = 100
@@ -637,14 +631,3 @@ def from_games(
         if rows:
             sections.append(openings_section(rows))
     return result | {"sections": sections}, only, known
-
-
-@router.get("/api/insights")
-def insights(
-    today: date,
-    time_class: Literal["all", "bullet", "blitz", "rapid", "classical", "daily"] | None = None,
-    color: Literal["white", "black"] | None = None,
-    since: date | None = None,
-):
-    with connect() as conn:
-        return build(conn, current_user_id(), today, time_class, color, since)

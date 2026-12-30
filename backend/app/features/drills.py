@@ -8,22 +8,16 @@ See docs/features/drills.md for the numbers behind the limits.
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import HTTPException
 from psycopg import Connection
-from pydantic import BaseModel, Field
 
-from ..config import current_user_id
-from ..db import connect
-from ..shared import Color, Day, Step, UciMove, user_day
-from .openings import MAX_PLY, family_of
+from ..shared import Day, Step
+from .openings import MAX_PLY
 from .repertoire import cards_of
 from .repertoire.lines import FIRST_FIELDS, START, Lines, after_move, replies
 from .repertoire.lines import load as load_saved
-
-router = APIRouter()
 
 SIZE = 10  # moves at a time, about 2 minutes
 NEW = 5  # moves a day that I never played right before
@@ -51,9 +45,6 @@ SAVE = """
 insert into public.drill_tries (user_id, position, move, day, played)
 values (%s, %s, %s, %s, %s) on conflict do nothing
 """
-
-
-# --- When a move comes back ---
 
 
 @dataclass(frozen=True)
@@ -130,9 +121,6 @@ def memories(
     return {position: remember(events[position]) for position in moves}
 
 
-# --- Which moves to ask, and along which lines ---
-
-
 def inside(deck: list[dict], line: list[str]) -> list[dict]:
     """The cards on the way along a line, and everything after it. `deck` is one color."""
     moves = {card["position"]: card["move"] for card in deck}
@@ -198,44 +186,6 @@ def runs(chosen: list[dict]) -> list[dict]:
     return found
 
 
-def _good(games: list[dict]) -> list[str]:
-    """Moves the analyzed games say are fine here, so a good one isn't called wrong."""
-    labels = defaultdict(Counter)
-    for game in games:
-        if game["label"]:
-            labels[game["uci"]][game["label"]] += 1
-    good = {uci for uci, found in labels.items() if found.most_common(1)[0][0] == "good"}
-    return sorted(good | {game["best_move"] for game in games if game["best_move"]})
-
-
-def _ask(card: dict, memory: Memory, games: list[dict]) -> dict:
-    """`slip` is the newest game, if something else was played there."""
-    last = next((game for game in reversed(games) if game["counts"]), None)
-    slipped = last and last["uci"] != card["move"]
-    return {
-        "ply": len(card["line"]),
-        "position": card["position"],
-        "move": card["move"],
-        "san": card["san"],
-        "fresh": memory.fresh,
-        "good": _good(games),
-        "slip": {"id": last["game_id"], **{key: last[key] for key in ("ply", "san", "at")}}
-        if slipped
-        else None,
-    }
-
-
-def _openings(deck: list[dict]) -> list[dict]:
-    """What the filter offers: each opening, by the first position that has its name."""
-    rows = {}
-    for card in deck:
-        family = card["name"] and family_of(card["name"])
-        if family:
-            key = card["color"], family
-            rows.setdefault(key, {"color": card["color"], "name": family, "line": card["line"]})
-    return list(rows.values())
-
-
 def load(conn: Connection, user_id: UUID, day: Day) -> tuple[list[dict], dict, dict]:
     """Every move to know, how well it's known, and the games that reached it."""
     saved = load_saved(conn, user_id)
@@ -261,69 +211,3 @@ def step(conn: Connection, user_id: UUID, day: Day) -> Step:
     asks = chosen[: left["total"] - left["done"]]
     fresh = sum(known[card["position"]].fresh for card in asks)
     return Step("drills", **left, about={"fresh": fresh})
-
-
-@router.get("/api/drills")
-def drill(
-    day: Annotated[Day, Depends(user_day)],
-    color: Color | None = None,
-    at: Annotated[str, Query(max_length=600)] = "",
-    more: bool = False,
-    session: bool = False,
-):
-    """The lines to play through now. `at` is a line like e2e4-c7c5: only its moves and what
-    comes after, due or not. `session` asks no more than today's session still needs."""
-    if at and color is None:
-        raise HTTPException(422, "A line needs a color.")
-    with connect() as conn:
-        deck, known, games = load(conn, current_user_id(), day)
-    mine = [card for card in deck if color is None or card["color"] == color]
-    if at:
-        mine = inside(mine, at.split("-"))
-    chosen = choose(mine, known, day.today, anyway=more or bool(at))
-    left = progress(known, chosen, day.today)
-    if session:
-        chosen = chosen[: left["total"] - left["done"]]
-    order = [card["position"] for card in deck]
-    chosen.sort(key=lambda card: order.index(card["position"]))
-    asks = {
-        card["position"]: _ask(card, known[card["position"]], games.get(card["position"], []))
-        for card in chosen
-    }
-    here = [known[card["position"]] for card in mine]
-    later = [memory.due for memory in here if not memory.fresh and memory.due > day.today]
-    return {
-        "all": len(deck),
-        "total": len(mine),
-        "due": sum(is_due(memory, day.today) for memory in here),
-        "fresh": sum(memory.fresh for memory in here),
-        "next_due": min(later, default=None),
-        "openings": _openings(deck),
-        "session": left,
-        "runs": [{**run, "asks": [asks[at] for at in run["asks"]]} for run in runs(chosen)],
-    }
-
-
-class Try(BaseModel):
-    """`move` is the saved one the page asked for. `played` is null for "Show move"."""
-
-    position: str = Field(max_length=100)
-    move: UciMove
-    played: UciMove | None
-
-
-@router.post("/api/drills/tries")
-def save_try(body: Try, day: Annotated[Day, Depends(user_day)]):
-    """Keeps the first try of the day, and says when the move comes back."""
-    user_id = current_user_id()
-    with connect() as conn, conn.transaction():
-        saved = conn.execute(
-            "select 1 from public.repertoire where user_id = %s and position = %s and move = %s",
-            (user_id, body.position, body.move),
-        ).fetchone()
-        if saved is None:
-            raise HTTPException(409, "You changed this move in your repertoire. Reload the page.")
-        conn.execute(SAVE, (user_id, body.position, body.move, day.today, body.played))
-        games = load_games(conn, user_id, day, [body.position])
-        memory = memories(conn, user_id, {body.position: body.move}, games)[body.position]
-    return {"right": body.played == body.move, "next_due": memory.due}

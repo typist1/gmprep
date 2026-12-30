@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main
+from app.analysis.engine import score_values
 from app.features import playout
 
 from .conftest import USER_A, USER_B
@@ -48,7 +49,7 @@ def stockfish(monkeypatch):
                 self.busy -= 1
                 return None
             line = [next(iter(board.legal_moves)).uci()]
-            win = playout.score_values(self.cp, None, board.turn, chess.WHITE)
+            win = score_values(self.cp, None, board.turn, chess.WHITE)
             return {"depth": 9, **win, "lines": [{"move": line[0], **win, "line": line}]}
 
     fake = Fake()

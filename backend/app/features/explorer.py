@@ -8,21 +8,17 @@ import re
 import threading
 import time
 from dataclasses import dataclass
-from typing import Annotated, Literal
+from typing import Literal
 from uuid import UUID
 
 import requests
-from fastapi import APIRouter, Depends, HTTPException, Query
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
 from ..config import current_user_id, lichess_token
 from ..db import connect
-from ..shared import Color, TimeClass
 from ..sites.common import RATE_LIMIT_WAIT, USER_AGENT
-from .repertoire.lines import START, Lines, after_move, checked, is_over, lines_of, replies, san_of
-
-router = APIRouter()
+from .repertoire.lines import START, Lines, after_move, is_over, replies, san_of
 
 API = "https://explorer.lichess.org"
 KEEP_DAYS = 30  # their databases grow by a month at a time
@@ -132,9 +128,6 @@ def group_of(
     return similar_to(games)
 
 
-# --- Asking Lichess ---
-
-
 class Refused(Exception):
     """The message is shown to the user."""
 
@@ -237,9 +230,6 @@ def look_up(position: str, players: str, time_class: str | None) -> dict:
     return {"who": group.name, **answer}
 
 
-# --- Replies to get ready for ---
-
-
 def played(move: dict) -> int:
     return move["white"] + move["draw"] + move["black"]
 
@@ -294,39 +284,3 @@ def unmet(
                 "one_in": max(1, round(1 / often)), "met": lines.met[after],
             })
     return sorted(rows, key=lambda row: row["one_in"]), missing
-
-
-# --- What the pages ask for ---
-
-
-def known_position(position: Annotated[str, Query(max_length=100)]) -> str:
-    try:
-        return checked(position, None)[0]
-    except ValueError:
-        raise HTTPException(422, "That isn't a position from a game.") from None
-
-
-@router.get("/api/explorer")
-def show(
-    position: Annotated[str, Depends(known_position)],
-    players: Players,
-    time_class: TimeClass | None = None,
-):
-    try:
-        return look_up(position, players, time_class)
-    except Refused as problem:
-        raise HTTPException(503, str(problem)) from None
-
-
-@router.get("/api/explorer/unmet")
-def show_unmet(color: Color, players: Players, time_class: TimeClass | None = None):
-    """From what is kept already. The page looks up `missing` one by one and asks again."""
-    with connect() as conn:
-        user_id = current_user_id()
-        lines = lines_of(conn, user_id, color)
-        group = group_of(conn, user_id, players, time_class)
-        found = kept(conn, list(lines.theirs), group)
-    answers = {position: row["answer"] for position, row in found.items()}
-    old = frozenset(position for position, row in found.items() if not row["fresh"])
-    rows, missing = unmet(lines, answers, old)
-    return {"who": group.name, "replies": rows, "missing": missing}

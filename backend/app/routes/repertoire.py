@@ -1,23 +1,21 @@
-"""What the pages ask for."""
+"""Repertoire. The logic is in `app/features/repertoire/`."""
 
-from collections import Counter
 from datetime import date
-from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import PlainTextResponse
-from psycopg import Connection
 from pydantic import BaseModel, Field
 
-from ...config import current_user_id
-from ...db import connect
-from ...shared import Color, TimeClass, UciMove
-from ..openings import MAX_PLY, family_of, load_games, visits_to
-from .games import gaps, left_at, slips, suggest
-from .lines import (
-    FIRST_FIELDS, MAX_MOVES, Lines, after_move, checked, lines_of, load, remove, san_of, save,
+from ..config import current_user_id
+from ..db import connect
+from ..features.openings import MAX_PLY
+from ..features.repertoire.games import left_at
+from ..features.repertoire.lines import (
+    FIRST_FIELDS, MAX_MOVES, Lines, checked, lines_of, load, remove, save,
 )
-from .pgn import from_pgn, to_pgn
+from ..features.repertoire.overview import overview
+from ..features.repertoire.pgn import from_pgn, to_pgn
+from ..shared import Color, TimeClass, UciMove
 
 router = APIRouter()
 
@@ -27,53 +25,6 @@ from public.user_games ug join public.moves m on m.game_id = ug.game_id
 where ug.user_id = %s and ug.game_id = %s and m.ply <= {MAX_PLY}
 order by m.ply
 """
-
-
-def _openings(lines: Lines) -> list[dict]:
-    """The openings the lines go through, each with where it starts and how many moves."""
-    rows = {}
-    for position, line in lines.mine.items():
-        family = (name := lines.names[position]) and family_of(name)
-        if family:
-            row = rows.setdefault(family, {"name": family, "line": line, "moves": 0})
-            row["moves"] += 1
-    return list(rows.values())
-
-
-def overview(
-    conn: Connection,
-    user_id: UUID,
-    color: str,
-    time_class: str | None = None,
-    since: date | None = None,
-) -> dict:
-    """Everything the page needs for one color. `replies` has the answered moves of each of
-    the opponent's positions, which the user's games may never have reached."""
-    saved = load(conn, user_id)
-    games = load_games(conn, user_id, color, time_class, since)
-    visits = visits_to(games)
-    lines = Lines(saved, color, Counter({at: len(found) for at, found in visits.items()}))
-    left = Counter()
-    if lines.mine:
-        left.update((left_at(game["moves"], lines) or {"by": "stayed"})["by"] for game in games)
-    return {
-        "moves": len(lines.mine),
-        "lines": sum(not lines.answers(position) for position in lines.theirs),
-        "openings": _openings(lines),
-        "aside": lines.aside,
-        "replies": {
-            position: [
-                {"uci": uci, "san": san_of(position, uci), "answer": san_of(after, lines.saved[after])}
-                for uci in lines.answers(position)
-                if (after := after_move(position, uci))
-            ]
-            for position in lines.theirs
-        },
-        "games": {"total": len(games), **left} if lines.mine else None,
-        "gaps": gaps(lines, visits),
-        "slips": slips(lines, visits),
-        "suggestions": suggest(visits, lines.saved, color),
-    }
 
 
 @router.get("/api/repertoire")

@@ -1,4 +1,4 @@
-"""Puts the app together. Each feature has a module with its own `router`."""
+"""Puts the app together. Each feature has its addresses in `app/routes/`."""
 
 import logging
 from contextlib import asynccontextmanager
@@ -8,24 +8,26 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .config import ConfigError
-from .features import (
+from .routes import (
     calculate,
     clock,
     drills,
     endgames,
     explorer,
+    games,
+    importing,
     insights,
     notes,
     openings,
     opponents,
     playout,
+    puzzles,
     repertoire,
     spotting,
     syncing,
     training,
     trends,
 )
-from .routes import games, importing, puzzles
 from .shared import DATABASE_DOWN, live
 
 log = logging.getLogger("uvicorn.error")

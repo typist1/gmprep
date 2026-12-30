@@ -1,3 +1,5 @@
+"""Calculate. The logic is in `app/features/calculate/`."""
+
 from typing import Literal
 from uuid import UUID
 
@@ -6,11 +8,11 @@ from fastapi.concurrency import run_in_threadpool
 from psycopg import Connection
 from pydantic import BaseModel, Field
 
-from ...config import current_user_id
-from ...db import connect
-from ...shared import UciMove, live
-from ..puzzles import moves_before
-from . import grading
+from ..config import current_user_id
+from ..db import connect
+from ..features.calculate import grading
+from ..features.puzzles import moves_before
+from ..shared import UciMove, live
 
 router = APIRouter()
 

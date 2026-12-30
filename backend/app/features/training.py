@@ -4,27 +4,14 @@ Nothing is stored for it. The steps come from what the puzzles and reviews alrea
 """
 
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
-from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
 from psycopg import Connection
 
-from ..config import current_user_id
-from ..db import MOST_IDLE, connect
-from ..shared import Day, Step, user_day
+from ..shared import Day, Step
 from ..store import OUTCOME
-from . import (
-    clock,
-    drills,
-    endgames,
-    playout,
-    puzzles,
-)
-
-router = APIRouter()
+from . import clock, drills, endgames, playout, puzzles
 
 SIZE = 8  # puzzles a day, about 10 minutes
 
@@ -153,34 +140,3 @@ def streak(days: list[date], today: date) -> int:
 def practiced_days(conn: Connection, user_id: UUID, day: Day) -> list[date]:
     rows = conn.execute(PRACTICED_DAYS, {"user_id": user_id, "zone": day.zone})
     return [row["day"] for row in rows]
-
-
-# The steps mostly wait for the database, so they do it side by side. No more than db.py
-# keeps open, or some would have to connect again every time.
-_side_by_side = ThreadPoolExecutor(MOST_IDLE, thread_name_prefix="training")
-
-
-@router.get("/api/training")
-def session(day: Annotated[Day, Depends(user_day)]):
-    user_id = current_user_id()
-
-    def ask(what: Callable):
-        with connect() as conn:
-            return what(conn, user_id, day)
-
-    *steps, days = _side_by_side.map(ask, [*STEPS, practiced_days])
-    return {"steps": fit(steps), "streak": streak(days, day.today)}
-
-
-@router.get("/api/training/puzzle")
-def session_puzzle(day: Annotated[Day, Depends(user_day)]):
-    """Like /api/puzzles/next, but in the session's order. It ends when the step is done."""
-    user_id = current_user_id()
-    with connect() as conn:
-        found = todays_puzzles(conn, user_id, day)
-        step = progress(found)
-        puzzle = None
-        if step["done"] < step["total"]:
-            puzzle = puzzles.question(puzzles.load(conn, user_id, found["id"]))
-    counts = {name: found[name] for name in ("total", "due", "fresh", "next_due")}
-    return {**counts, "puzzle": puzzle, "session": step}
