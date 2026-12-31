@@ -7,6 +7,10 @@ from psycopg import Connection
 from ..analysis import clarity, motifs
 from ..errors import NotFound
 
+# The worker refreshes a claim every time it saves, so an old one means it was stopped.
+CLAIMED = "claimed_at > now() - interval '2 minutes'"
+
+
 def analysis_progress(conn: Connection, user_id: UUID) -> dict:
     """`analyzed` games are done with pass 1, `checked` ones with pass 2 as well.
 
@@ -26,8 +30,7 @@ def analysis_progress(conn: Connection, user_id: UUID) -> dict:
         "  + (select count(*) from public.moves m join mine p on p.id = m.game_id"
         "     where p.status = 'pending'"
         "     and (m.cp_after is not null or m.mate_after is not null)))::int as moves_done,"
-        " exists (select 1 from public.games"
-        "         where claimed_at > now() - interval '2 minutes') as working"
+        f" exists (select 1 from public.games where {CLAIMED}) as working"
         " from mine",
         (user_id,),
     ).fetchone()
@@ -111,12 +114,17 @@ def list_games(
 
 
 def get_game(conn: Connection, user_id: UUID, game_id: int) -> dict:
-    """One game with its moves. Better moves are only included for the user's own side."""
+    """One game with its moves. Better moves are only included for the user's own side.
+
+    `analyzing` is whether the worker is on this game right now, `working` whether it's on any.
+    """
     game = conn.execute(
         "select g.id, g.source, g.url, g.white, g.black, g.white_rating, g.black_rating,"
         " g.result, g.ended, g.date_played, g.base_time, g.increment, g.time_class, g.rated,"
         " g.opening_code, g.opening_name, g.status, g.error, g.white_accuracy,"
-        " g.black_accuracy, ug.color, ug.reviewed_at is not null as reviewed"
+        " g.black_accuracy, ug.color, ug.reviewed_at is not null as reviewed,"
+        f" coalesce(g.{CLAIMED}, false) as analyzing,"
+        f" exists (select 1 from public.games where {CLAIMED}) as working"
         " from public.user_games ug join public.games g on g.id = ug.game_id"
         " where ug.user_id = %s and g.id = %s",
         (user_id, game_id),

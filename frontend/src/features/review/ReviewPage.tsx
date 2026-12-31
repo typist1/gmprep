@@ -16,6 +16,7 @@ import { isEmpty } from '../notes/notebook'
 import { useNotes } from '../notes/useNotes'
 import { getGame, markReviewed, prioritizeGame, tryMove } from './api'
 import type { ReviewGame } from './api'
+import { AnalysisStatus } from './AnalysisStatus'
 import { EvalGraph } from './EvalGraph'
 import { MoveList } from './MoveList'
 import { MovePanel } from './MovePanel'
@@ -358,6 +359,7 @@ function Review({ game, onReviewed }: { game: ReviewGame; onReviewed: () => void
           noted={(ply) => !isEmpty(notes.notes[ply])}
           onGo={(id) => (tree[id].inGame ? open(id) : go(id))}
         />
+        <AnalysisStatus game={game} />
         <EvalGraph game={game} ply={here} onJump={open} />
         <div className="nav">
           <button type="button" onClick={() => go(0)} disabled={at === 0} title="First (Home)" aria-label="First move">

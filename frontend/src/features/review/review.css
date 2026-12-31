@@ -84,3 +84,46 @@
 .phase-name::first-letter {
   text-transform: uppercase;
 }
+
+/* The part of the graph that isn't analyzed yet */
+.graph .waiting {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: var(--muted);
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.graph .waiting.now {
+  animation: breathe 2s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.9;
+  }
+}
+
+.analysis-status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.analysis-status small:last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+/* A dot that says the worker is on this game right now */
+.analysis-status.now::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--primary);
+  opacity: 0.3;
+  animation: breathe 1s ease-in-out infinite alternate;
+}

@@ -106,6 +106,23 @@ def test_last_opened_game_goes_first(conn):
     assert [jobs.claim_next(conn)["id"] for _ in ids] == [ids[1], ids[0], ids[2]]
 
 
+def test_says_if_the_worker_is_on_this_game(conn):
+    first, second = add_game(conn, 1), add_game(conn, 2)
+    client = TestClient(main.app)
+
+    def shown(game_id):
+        game = client.get(f"/api/games/{game_id}").json()
+        return game["analyzing"], game["working"]
+
+    assert shown(first) == (False, False)
+    client.post(f"/api/games/{first}/prioritize")
+    assert jobs.claim_next(conn)["id"] == first
+    assert shown(first) == (True, True) and shown(second) == (False, True)
+    # A worker that was stopped leaves its claim behind.
+    conn.execute("update public.games set claimed_at = now() - interval '3 minutes'")
+    assert shown(first) == (False, False)
+
+
 @pytest.mark.parametrize("moves", [["e2e5"], ["0000"], ["e2e4", "e2e4"], ["hello"]])
 def test_illegal_positions_are_rejected(moves):
     assert TestClient(main.app).post("/api/evaluate", json={"moves": moves}).status_code == 422

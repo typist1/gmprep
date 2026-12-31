@@ -4,6 +4,10 @@ import type { Game } from '../games/api'
 
 export interface ReviewGame extends Omit<Game, 'blunders' | 'mistakes' | 'ply_count'> {
   error: string | null
+  /** Whether the worker is on this game right now. */
+  analyzing: boolean
+  /** Whether it's on any game. */
+  working: boolean
   moves: ReviewMove[]
 }
 

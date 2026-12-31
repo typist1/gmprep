@@ -121,7 +121,7 @@ def main() -> int:
         ))
         running.append(subprocess.Popen(
             ["node_modules/.bin/vite", "--port", options.web, "--strictPort",
-             "--host", "127.0.0.1"],
+             "--host", "127.0.0.1", "--bypass-lock"],
             cwd=ROOT / "frontend", env=env, stdout=subprocess.DEVNULL,
         ))
         wait_for(f"http://127.0.0.1:{options.api}/api/accounts")

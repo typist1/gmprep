@@ -116,7 +116,6 @@ function Summary({ game, onOpen }: { game: ReviewGame; onOpen: (ply: number) => 
       {accuracy !== null && <p className="muted">Your accuracy was {Math.round(accuracy)}%.</p>}
       <GameNote id={game.id} onOpen={onOpen} />
       <ClockNotes game={game} onOpen={onOpen} />
-      {game.status === 'pending' && <p className="muted">This game is still being analyzed.</p>}
       {game.status === 'failed' && (
         <p className="error">Analysis failed on this game. You can still step through it.</p>
       )}

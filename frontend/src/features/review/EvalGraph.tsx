@@ -19,7 +19,14 @@ export function EvalGraph({ game, ply, onJump }: Props) {
     const saved = savedEval(moves, move.ply)
     return saved ? [{ move, x: x(move.ply), y: 100 - saved.win }] : []
   })
-  if (points.length === 0) return <div className="graph" />
+  const waiting = game.status === 'pending' && (
+    // The part without evals yet. It fills up from the left while the worker is on it.
+    <div
+      className={game.analyzing ? 'waiting now' : 'waiting'}
+      style={{ left: `${points.at(-1)?.x ?? 0}%` }}
+    />
+  )
+  if (points.length === 0) return <div className="graph">{waiting}</div>
   const start = savedEval(moves, 0)?.win ?? 50
   const line = [`0,${100 - start}`, ...points.map((p) => `${p.x},${p.y}`)].join(' ')
   const dots = points.filter(
@@ -61,6 +68,7 @@ export function EvalGraph({ game, ply, onJump }: Props) {
           <path key={move.ply} className={`dot ${move.label}`} d={`M${left},${top}h0.001`} />
         ))}
       </svg>
+      {waiting}
       {phases.map(
         ({ phase, x: left, width }) =>
           // A very short phase keeps its line but has no room for its name.

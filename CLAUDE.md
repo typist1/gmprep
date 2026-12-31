@@ -179,6 +179,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Live Stockfish runs in the backend (`app/analysis/live.py`), one position at a time. A newer request stops the older one.
 - `cp`, `mate` and `win` from `/api/evaluate` are all from White's side.
 - Tried moves live in a tree in the browser (`lib/tree.ts`). They're only saved when I press "Keep this line", as part of a note.
+- While a game isn't fully analyzed, a line above the graph says what the worker is doing with it (`AnalysisStatus.tsx`). Only say "analyzing" when `analyzing` is true: opening a game puts it first in line, but the worker finishes its current game, and pass 2 waits for all games in pass 1.
 
 ## Openings page
 - `openings.py` groups games by position (the first four FEN fields), not by move order, and covers the first 15 moves (`MAX_PLY` = 30). The page loads everything for one color and filter at once, so stepping never waits.
