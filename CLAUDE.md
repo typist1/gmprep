@@ -34,6 +34,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Everything runs locally except the database. Stockfish path, database URL and my `user_id` go in `.env`.
 
 ## Running it
+- **Everything**: `./start.py` starts the server, the worker and the frontend. Ctrl-C stops all three. Or one at a time:
 - **Backend** (in `backend/`): `.venv/bin/uvicorn app.main:app --reload --reload-dir app`. Without `--reload-dir` it keeps rescanning `.venv` and wastes 40% of a CPU core. New setup: copy `.env.example` to `.env` and `pip install -r requirements.txt`.
 - **Worker** (in `backend/`): `.venv/bin/python -m app.worker`. Needs Stockfish (`brew install stockfish`). Ctrl-C is safe: it continues where it stopped. It analyzes 2 games at once (`WORKERS` in `.env` changes it).
 - **Frontend** (in `frontend/`): `npm run dev`. It proxies `/api` to port 8000.
