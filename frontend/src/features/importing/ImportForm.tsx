@@ -39,7 +39,7 @@ export function ImportForm({
   const [accounts, setAccounts] = useState<Account[]>([])
   const [site, setSite] = useState<Site>('chess.com')
   const [username, setUsername] = useState('')
-  const [mode, setMode] = useState<'dates' | 'count'>('dates')
+  const [mode, setMode] = useState<'dates' | 'count' | 'all'>('dates')
   const [since, setSince] = useState(() => toDateInput(oneMonthBefore(new Date())))
   const [until, setUntil] = useState(() => toDateInput(new Date()))
   const [count, setCount] = useState('50')
@@ -82,12 +82,12 @@ export function ImportForm({
           time_classes: selected,
           ...(mode === 'dates'
             ? { since: startOfDay(since), until: startOfDay(until, 1) }
-            : { count: Number(count) }),
+            : mode === 'count' && { count: Number(count) }),
         },
         (update) => {
           last = update
           setEvent(update)
-          onProgress(`Importing games: ${summarize(update)}`)
+          onProgress(`Importing games: ${summarize(update)}${mode === 'all' ? '. Keep this page open' : ''}`)
           if (update.type === 'error') failure = update.message ?? 'The import failed.'
         },
       )
@@ -153,9 +153,19 @@ export function ImportForm({
                 <button type="button" aria-pressed={mode === 'count'} onClick={() => setMode('count')}>
                   Last N games
                 </button>
+                <button
+                  type="button"
+                  aria-pressed={mode === 'all'}
+                  onClick={() => {
+                    setMode('all')
+                    setChosen(TIME_CLASSES)
+                  }}
+                >
+                  All games
+                </button>
               </div>
             </div>
-            {mode === 'dates' ? (
+            {mode === 'dates' && (
               <>
                 <label className="field">
                   <span className="label">From</span>
@@ -166,7 +176,8 @@ export function ImportForm({
                   <input type="date" value={until} min={since} required onChange={(e) => setUntil(e.target.value)} />
                 </label>
               </>
-            ) : (
+            )}
+            {mode === 'count' && (
               <label className="field">
                 <span className="label">Number of games</span>
                 <input
@@ -192,6 +203,13 @@ export function ImportForm({
               ))}
             </div>
           </div>
+
+          {mode === 'all' && (
+            <p className="hint">
+              Every standard game on this account, without variants. Analyzing takes about a minute
+              for each game, so thousands of them take days. The newest go first.
+            </p>
+          )}
 
           <button className="go" type="submit">
             {running ? 'Importing…' : 'Import games'}

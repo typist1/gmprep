@@ -27,9 +27,13 @@ def analysis_progress(conn: Connection, user_id: UUID) -> dict:
         " count(*) filter (where status = 'failed') as failed,"
         " coalesce(sum(ply_count) filter (where status <> 'failed'), 0)::int as moves_total,"
         " (coalesce(sum(ply_count) filter (where status in ('first', 'second')), 0)"
-        "  + (select count(*) from public.moves m join mine p on p.id = m.game_id"
-        "     where p.status = 'pending'"
-        "     and (m.cp_after is not null or m.mate_after is not null)))::int as moves_done,"
+        # Only games that were started, so a long queue doesn't read all its moves.
+        "  + (select count(*) from mine p"
+        "     join public.moves f on f.game_id = p.id and f.ply = 1"
+        "       and (f.cp_after is not null or f.mate_after is not null)"
+        "     join public.moves m on m.game_id = p.id"
+        "       and (m.cp_after is not null or m.mate_after is not null)"
+        "     where p.status = 'pending'))::int as moves_done,"
         f" exists (select 1 from public.games where {CLAIMED}) as working"
         " from mine",
         (user_id,),

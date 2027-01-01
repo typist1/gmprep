@@ -40,7 +40,7 @@ def sync():
 class ImportRequest(BaseModel):
     site: Literal["chess.com", "lichess"]
     username: str
-    mode: Literal["dates", "count"]
+    mode: Literal["dates", "count", "all"]
     since: AwareDatetime | None = None
     until: AwareDatetime | None = None
     count: int | None = Field(None, ge=1, le=5000)
@@ -62,6 +62,8 @@ class ImportRequest(BaseModel):
     def filters(self) -> Filters:
         if self.mode == "count":
             return Filters(self.time_classes, count=self.count)
+        if self.mode == "all":
+            return Filters(self.time_classes)
         return Filters(self.time_classes, since=self.since, until=self.until)
 
 

@@ -31,7 +31,7 @@ export interface ImportResult {
 export interface ImportRequest {
   site: Site
   username: string
-  mode: 'dates' | 'count'
+  mode: 'dates' | 'count' | 'all'
   since?: string
   until?: string
   count?: number

@@ -87,6 +87,19 @@ def test_chesscom_count_stops_early(chesscom_months):
     assert len(chesscom_months) == 2
 
 
+def test_chesscom_without_limits_gets_everything(chesscom_months):
+    found = only_games(chesscom.fetch_games("me", Filters({"bullet"})))
+    assert len(found) == 5 and found[-1].date_played == at(2024, 1, 5)
+
+
+def test_lichess_without_limits_gets_everything(web):
+    pages, calls = web
+    found = [samples.lichess(id=f"{n:08}") for n in range(3)] + [samples.lichess(variant="atomic")]
+    pages["/me"] = FakeResponse(lines=[json.dumps(each).encode() for each in found])
+    assert len(only_games(lichess.fetch_games("me", Filters({"bullet"})))) == 3
+    assert not {"since", "until", "max"} & set(calls[0][1]["params"])
+
+
 def test_chesscom_type_filter(chesscom_months):
     assert only_games(chesscom.fetch_games("me", Filters({"rapid"}, count=5))) == []
 

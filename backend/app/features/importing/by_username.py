@@ -16,9 +16,11 @@ from ...sites import chesscom, lichess
 from ...sites.common import Filters, ImportFailed, Notice, PlayerFound, Skipped, check_username
 from ...sites.parse import ParsedGame
 from .accounts import get_or_create_account, mark_synced
-from .saving import save_game, saved_urls
+from .saving import save_games, saved_urls
 
 log = logging.getLogger("uvicorn.error")
+GROUP = 50  # games saved at once
+
 FETCHERS = {"chess.com": chesscom.fetch_games, "lichess": lichess.fetch_games}
 
 # One import at a time for each user, by hand or automatic. The server is one process.
@@ -40,6 +42,7 @@ def run_import(
     saved = already_had = 0
     skipped: Counter[str] = Counter()
     more = False
+    waiting: list[ParsedGame] = []  # to be saved together
 
     def update(kind: str, **extra) -> dict:
         counts = {"saved": saved, "already_had": already_had, "skipped": dict(skipped)}
@@ -50,28 +53,43 @@ def run_import(
         with connect() as conn:
             known = saved_urls(conn, user_id)
             account_id = None
-            for item in FETCHERS[site](username, filters):
-                match item:
-                    case PlayerFound():
-                        account_id = get_or_create_account(
-                            conn, user_id, site, username, filters.time_classes
-                        )
-                    case Notice(message):
-                        yield update("notice", message=message)
-                        continue
-                    case Skipped(reason):
-                        skipped[reason] += 1
-                    case ParsedGame():
-                        if item.url not in known and saved == most:
-                            more = True
-                            break
-                        if item.url not in known and save_game(
-                            conn, user_id, item, item.color, account_id, started
-                        ):
-                            saved += 1
-                        else:
+
+            def save() -> None:
+                nonlocal saved, already_had
+                new = save_games(conn, user_id, waiting, account_id, started)
+                saved += new
+                already_had += len(waiting) - new
+                waiting.clear()
+
+            try:
+                for item in FETCHERS[site](username, filters):
+                    match item:
+                        case PlayerFound():
+                            account_id = get_or_create_account(
+                                conn, user_id, site, username, filters.time_classes
+                            )
+                        case Notice(message):
+                            save()
+                            yield update("notice", message=message)
+                            continue
+                        case Skipped(reason):
+                            skipped[reason] += 1
+                        case ParsedGame() if item.url in known:
                             already_had += 1
-                yield update("progress")
+                        case ParsedGame():
+                            if saved + len(waiting) == most:
+                                save()
+                            if saved == most:
+                                more = True
+                                break
+                            waiting.append(item)
+                            if len(waiting) == GROUP:
+                                save()
+                    yield update("progress")
+            except (ImportFailed, GeneratorExit):
+                save()  # the site stopped answering, or the page was closed
+                raise
+            save()
             mark_synced(conn, user_id, account_id)
         yield update("done", more=more)
     except (ImportFailed, ConfigError) as error:

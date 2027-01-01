@@ -5,7 +5,7 @@ A chess improvement app. It pulls a user's own games from Chess.com and Lichess,
 Starting with one user (me), but others may join later, so keep everything tied to `user_id`.
 
 ## v1 features
-1. **Import:** by username, date range or number of games, and time class (bullet/blitz/rapid). Also paste a PGN.
+1. **Import:** by username, date range, number of games or all of them, and time class (bullet/blitz/rapid). Also paste a PGN.
 2. **Batch analysis:** runs in the background with a progress bar. Never analyzes the same game twice.
 3. **Game review (like Lichess):** step through moves with an eval bar, eval graph, labels, best moves and clocks. Each of my mistakes shows the punishing line and the top 2 moves with their lines, hidden until I click. Users can try their own moves with live Stockfish.
 4. **Puzzles:** show the position before my mistake plus the opponent's last move, and I find a better move.
@@ -44,6 +44,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 ## Import rules
 - Chess.com's API returns whole months and rate-limits parallel requests. Fetch one month at a time and filter by date and type ourselves. Lichess can filter for us.
 - Store usernames in lowercase and compare them that way. Strip extras like `/black` from game URLs.
+- Imports save in groups (`save_games`), because one trip to the database per game would take an hour for 10,000 games. What arrived is saved before a wait, an error or a closed page, and importing again goes on from there.
 - Skip variants, games from a custom position, unfinished games and games with no moves.
 - Map Lichess `ultraBullet` to `bullet` and `correspondence` to `daily`.
 - Pasted PGN: use its game link as `url` if it has one. Ask the user which color they played.

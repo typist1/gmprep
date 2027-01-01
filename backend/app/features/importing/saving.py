@@ -93,8 +93,39 @@ def save_game(
     """
     if game.url is None and _has_same_pgn(conn, user_id, game.pgn):
         return False
+    values = _values(user_id, game, color, account_id, imported_at)
+    if conn.execute(INSERT_GAME, values).fetchone():
+        return True
+    return _link_existing(conn, values)
+
+
+def save_games(
+    conn: Connection,
+    user_id: UUID,
+    games: list[ParsedGame],
+    account_id: int,
+    imported_at: datetime,
+) -> int:
+    """Saves games of the user's account in one trip to the database, which is far away.
+    Returns how many are new to them."""
+    if not games:
+        return 0
+    rows = [_values(user_id, game, game.color, account_id, imported_at) for game in games]
+    new = []
+    with conn.cursor() as cursor:
+        cursor.executemany(INSERT_GAME, rows, returning=True)
+        for _ in rows:
+            new.append(cursor.fetchone() is not None)
+            cursor.nextset()
+    return sum(is_new or _link_existing(conn, row) for is_new, row in zip(new, rows))
+
+
+def _values(
+    user_id: UUID, game: ParsedGame, color: str, account_id: int | None,
+    imported_at: datetime | None,
+) -> dict:
     values = {name: getattr(game, name) for name in GAME_COLUMNS}
-    values |= {
+    return values | {
         "user_id": user_id,
         "account_id": account_id,
         "color": color,
@@ -103,9 +134,6 @@ def save_game(
         "sure": bool(re.match(SURE_LINK, game.url or "")),
         "sure_link": SURE_LINK,
     }
-    if conn.execute(INSERT_GAME, values).fetchone():
-        return True
-    return _link_existing(conn, values)
 
 
 def _has_same_pgn(conn: Connection, user_id: UUID, pgn: str) -> bool:
