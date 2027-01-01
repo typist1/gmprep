@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { START, addressOf, moveNumber, pawns, placeFrom, positionOf, sinceDay } from './walk'
+import { START, addressOf, moveNumber, pawns, placeFrom, positionOf, sinceDay } from '../walk'
 
 describe('address', () => {
   it('survives a round trip', () => {

@@ -17,7 +17,7 @@ out. A feature that isn't worth building gets a page saying why instead.
   `pages.tsx`. Its requests go in its own `api.ts`, not the shared one.
 - **Menu:** Games, Train, Openings, Insights, Opponents. Everything I practice is reached from
   Train. New practice modes add a row there, not a menu entry.
-- **Tests:** `tests/test_<feature>.py`, and `*.test.ts` next to the logic.
+- **Tests:** `tests/test_<feature>.py`, and `*.test.ts` next to the logic, or in `src/lib/tests/` for `lib`.
 - **Migrations:** one per feature that needs it, with the number below. RLS on, no policies.
 - Reuse `Board`, `EvalBar`, `Line`, `LiveLines`, `useLiveEval` and `tree.ts` before writing new ones. They are in `src/components/` and `src/lib/`.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTree, describeLine, endOfLine, gamePly, movesTo, pieceOn, playLine } from './tree'
+import { buildTree, describeLine, endOfLine, gamePly, movesTo, pieceOn, playLine } from '../tree'
 
 const GAME = ['e2e4', 'e7e5', 'g1f3']
 

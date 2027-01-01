@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysAway, shortDate } from './format'
+import { daysAway, shortDate } from '../format'
 
 describe('daysAway', () => {
   it('counts calendar days', () => {

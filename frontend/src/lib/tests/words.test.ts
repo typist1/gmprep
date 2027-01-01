@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ReviewMove, Tactic } from '../api'
-import { clarityNote, consequence, praise, severity, tacticNote } from './words'
+import type { ReviewMove, Tactic } from '../../api'
+import { clarityNote, consequence, praise, severity, tacticNote } from '../words'
 
 function move(before: number, after: number, changes: Partial<ReviewMove> = {}): ReviewMove {
   return {

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
-import { lastMoves, myPlies } from './choices'
-import { describeLine } from './tree'
-import { START, positionOf } from './walk'
+import { lastMoves, myPlies } from '../choices'
+import { describeLine } from '../tree'
+import { START, positionOf } from '../walk'
 
 const steps = describeLine(START, ['e2e4', 'e7e5', 'g1f3', 'b8c6'])
 

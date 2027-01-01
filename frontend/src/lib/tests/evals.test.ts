@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ReviewMove } from '../api'
-import { barText, clockAt, clockText, evalText, finishedReview, mistakePlies, phaseStarts, savedEval, spentText } from './evals'
+import type { ReviewMove } from '../../api'
+import { barText, clockAt, clockText, evalText, finishedReview, mistakePlies, phaseStarts, savedEval, spentText } from '../evals'
 
 function move(ply: number, changes: Partial<ReviewMove>): ReviewMove {
   return {
