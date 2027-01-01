@@ -107,6 +107,8 @@ def test_lichess_skips(changes, reason):
         ("https://lichess.org/abcd1234wxyz", "https://lichess.org/abcd1234"),
         ("https://www.chess.com/game/live/12?move=3", "https://www.chess.com/game/live/12"),
         ("https://www.chess.com/live/game/12", "https://www.chess.com/game/live/12"),
+        ("https://www.chess.com/game/12", "https://www.chess.com/game/live/12"),
+        ("https://www.chess.com/game/12?move=3", "https://www.chess.com/game/live/12"),
         ("https://lichess.org/analysis/standard", None),
         ("https://lichess.org/study/abcd1234/wxyz5678", None),
         ("Chess.com", None),

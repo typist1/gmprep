@@ -47,6 +47,8 @@ export interface PgnPreview {
   ply_count: number | null
   error: string | null
   suggested_color: Color | null
+  /** The PGN has no clock times, though the game had a clock. */
+  no_clocks: boolean
 }
 
 export async function getAccounts(): Promise<Account[]> {

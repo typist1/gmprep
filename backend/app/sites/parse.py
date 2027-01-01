@@ -160,16 +160,22 @@ CHESSCOM_LINK = re.compile(
 LICHESS_LINK = re.compile(
     r"lichess\.org/(?:game/)?([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?=$|[/?#])"
 )
+# The Share window on Chess.com leaves out which kind of game it is.
+CHESSCOM_SHORT_LINK = re.compile(r"chess\.com/game/(\d+)(?=$|[/?#])", re.I)
+# A clean url that always means one game. Chess.com's API also has links with a UUID.
+SURE_LINK = r"^https://(www\.chess\.com/game/(live|daily)/[0-9]+|lichess\.org/[A-Za-z0-9]{8})$"
 LICHESS_PAGES = {"analysis", "training"}
 
 
-def normalize_link(link: str | None) -> tuple[str, str] | None:
+def normalize_link(link: str | None, daily: bool = False) -> tuple[str, str] | None:
     """Returns (source, clean url), or None if this isn't a game link."""
     if not link:
         return None
     if match := CHESSCOM_LINK.search(link):
         kind = (match[1] or match[2]).lower()
         return "chess.com", f"https://www.chess.com/game/{kind}/{match[3].lower()}"
+    if match := CHESSCOM_SHORT_LINK.search(link):
+        return "chess.com", f"https://www.chess.com/game/{'daily' if daily else 'live'}/{match[1]}"
     if (match := LICHESS_LINK.search(link)) and match[1] not in LICHESS_PAGES:
         return "lichess", f"https://lichess.org/{match[1]}"
     return None
@@ -240,7 +246,8 @@ def parse_pasted(pgn: str) -> ParsedGame:
     if result is None:
         raise SkipGame("unfinished")
 
-    link = normalize_link(headers.get("Link")) or normalize_link(headers.get("Site"))
+    base, increment, daily = parse_time_control(headers.get("TimeControl"))
+    link = normalize_link(headers.get("Link"), daily) or normalize_link(headers.get("Site"), daily)
     if link:
         source, url = link
     else:
@@ -248,7 +255,6 @@ def parse_pasted(pgn: str) -> ParsedGame:
         is_url = bool(other and re.match(r"https?://", other))
         source, url = "pgn", other if is_url else None
 
-    base, increment, daily = parse_time_control(headers.get("TimeControl"))
     event = headers.get("Event", "").lower()
     daily = daily or (base is None and "correspondence" in event)
     moves, board = build_moves(game, base, increment, use_clocks=not daily)

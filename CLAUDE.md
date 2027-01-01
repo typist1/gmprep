@@ -49,6 +49,8 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Pasted PGN: use its game link as `url` if it has one. Ask the user which color they played.
 - `user_games` links a user to a game and says which color they played. Two users can share one game.
 - Save the game, its `user_games` row and all its moves in one transaction. If the `url` already exists, the game is already saved, so only add the `user_games` row.
+- The same game can come under another link or without one, like a pasted one that is imported by username later. `saving.SAME` finds it by players, moves, result and day. Two games that both have a sure link are never the same.
+- The site's copy fills in what a pasted game lacks, like clocks. Analysis, puzzles and notes stay.
 - Pass 2 only covers sides played by our users. If the opponent joins later and imports a game whose status is `second` (pass 2 done), set it back to `first` so pass 2 runs on their side too.
 - `user_games.imported_at` is the same for every game of one import. The game list shows the newest import first, then the newest games.
 - `time_spent = previous clock - current clock + increment`, using that player's own last clock (`base_time` on their first move). Never below 0. Null if there are no clocks.

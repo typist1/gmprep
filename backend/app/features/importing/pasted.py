@@ -11,6 +11,7 @@ from ...sites.parse import SkipGame, parse_pasted, split_pgn
 from .accounts import list_accounts
 from .saving import save_game
 
+
 def _known(name: str | None) -> str | None:
     return None if name in (None, "", "?") else name
 
@@ -39,6 +40,8 @@ def preview(conn: Connection, user_id: UUID, text: str) -> list[dict]:
                 "ply_count": game.ply_count if game else None,
                 "error": pasted.error,
                 "suggested_color": suggested,
+                "no_clocks": bool(game) and game.time_class != "daily"
+                and all(move["clock_seconds"] is None for move in game.moves),
             }
         )
     return games

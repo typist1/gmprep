@@ -125,6 +125,12 @@ export function PgnImport({ onImported }: { onImported: () => void }) {
                 </li>
               ))}
             </ul>
+            {usable.some((index) => games[index].no_clocks) && (
+              <p className="hint">
+                {usable.length === 1 ? 'This game has' : 'Some games have'} no clock times. On
+                Chess.com, turn on timestamps before you copy the PGN, or import by username.
+              </p>
+            )}
             <button
               className="go"
               type="button"
