@@ -68,7 +68,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Pass 1 uses depth 14 (`FIRST_DEPTH` in `.env` changes it). On this Mac depth 16 took 3.5 times longer and agreed with Lichess's labels no better.
 - Pass 2 uses depth 18 (`SECOND_DEPTH`). Rerun it deeper by raising that and setting a game's status back to `first`.
 - If pass 2 finds the played move was the best one, it counts as `good` with 0 lost.
-- Finish pass 1 for all games before starting pass 2. Opening an unfinished game raises its `priority`.
+- A game gets both passes before the next one starts: opened games first (that raises their `priority`), then the newest. So thousands of old games never keep a new one from its puzzles.
 - Claim a game by setting `claimed_at` (use `FOR UPDATE SKIP LOCKED`). Refresh it while working and clear it after each pass. A claim older than 10 minutes is free again.
 - On an error, set `failed` and save the message in `error`. One bad game must not stop the batch.
 - Save evals in groups. On restart, continue from the first move with no eval.
@@ -182,7 +182,7 @@ Starting with one user (me), but others may join later, so keep everything tied 
 - Live Stockfish runs in the backend (`app/analysis/live.py`), one position at a time. A newer request stops the older one.
 - `cp`, `mate` and `win` from `/api/evaluate` are all from White's side.
 - Tried moves live in a tree in the browser (`lib/tree.ts`). They're only saved when I press "Keep this line", as part of a note.
-- While a game isn't fully analyzed, a line above the graph says what the worker is doing with it (`AnalysisStatus.tsx`). Only say "analyzing" when `analyzing` is true: opening a game puts it first in line, but the worker finishes its current game, and pass 2 waits for all games in pass 1.
+- While a game isn't fully analyzed, a line above the graph says what the worker is doing with it (`AnalysisStatus.tsx`). Only say "analyzing" when `analyzing` is true: opening a game puts it first in line, but the worker finishes its current game first.
 
 ## Openings page
 - `openings.py` groups games by position (the first four FEN fields), not by move order, and covers the first 15 moves (`MAX_PLY` = 30). The page loads everything for one color and filter at once, so stepping never waits.

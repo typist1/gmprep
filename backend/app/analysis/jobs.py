@@ -6,13 +6,15 @@ from datetime import datetime
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
+# A game gets both passes before the next one starts, so a long queue of old games never
+# keeps a new one from its puzzles. Opened games go first, then the newest.
 CLAIM_NEXT = """
 update public.games set claimed_at = clock_timestamp()
 where id = (
   select id from public.games
   where status in ('pending', 'first')
     and (claimed_at is null or claimed_at < now() - interval '10 minutes')
-  order by (status = 'pending') desc, priority desc, date_played desc nulls last
+  order by priority desc, date_played desc nulls last, id desc
   limit 1
   for update skip locked
 )

@@ -71,6 +71,18 @@ def test_order_and_claims(conn):
     assert jobs.claim_next(conn)["id"] == old
 
 
+def test_a_game_gets_both_passes_before_older_ones(conn, engine):
+    old, older = (add_game(conn, n, end_time=1_700_000_000 - n) for n in (1, 2))
+    run_next(conn, engine)
+    assert (get(conn, old)["status"], get(conn, older)["status"]) == ("first", "pending")
+    new = add_game(conn, 3, end_time=1_710_000_000)  # played while the old ones wait
+    run_next(conn, engine), run_next(conn, engine)
+    assert get(conn, new)["status"] == "second"
+    conn.execute("update public.games set priority = 1 where id = %s", (older,))  # opened
+    run_next(conn, engine), run_next(conn, engine)
+    assert (get(conn, older)["status"], get(conn, old)["status"]) == ("second", "first")
+
+
 def test_two_workers_never_share_a_game(conn):
     add_game(conn, 1), add_game(conn, 2)
     with db.connect() as other, conn.transaction():
@@ -166,13 +178,6 @@ def test_second_pass_checks_only_the_users_moves(conn):
     assert games.analysis_progress(conn, USER_A)["checked"] == 1
     listed = games.list_games(conn, USER_A, 50, 0)
     assert (listed["games"][0]["blunders"], listed["games"][0]["mistakes"]) == (2, 0)
-
-
-def test_every_first_pass_goes_before_any_second_pass(conn, engine):
-    old, new = add_game(conn, 1, end_time=1_700_000_000), add_game(conn, 2)
-    run_next(conn, engine)
-    conn.execute("update public.games set priority = 9 where id = %s", (new,))
-    assert jobs.claim_next(conn)["id"] == old
 
 
 def test_move_that_turns_out_fine_gets_no_row(conn, engine):

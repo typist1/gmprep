@@ -49,12 +49,11 @@ export function AnalysisBar({ importing, onProgress }: Props) {
   if (!progress) return null
 
   const { pending, analyzed, checked, failed, moves_done, moves_total, working } = progress
-  const firstStep = pending > 0
-  const busy = firstStep || checked < analyzed
-  const [done, total] = firstStep ? [moves_done, moves_total] : [checked, analyzed]
-  const label = firstStep
-    ? `Analyzing ${analyzed + 1} of ${analyzed + pending} games`
-    : `Looking deeper at your mistakes: ${checked} of ${analyzed} games`
+  const games = analyzed + pending
+  const busy = checked < games
+  const label = `Analyzing your games: ${checked} of ${games} done`
+  // Half for the evals of all moves, half for the deeper look at the mistakes.
+  const part = (moves_done / Math.max(1, moves_total) + checked / Math.max(1, games)) / 2
 
   return (
     <>
@@ -73,7 +72,7 @@ export function AnalysisBar({ importing, onProgress }: Props) {
               )}
             </span>
           </p>
-          <progress value={done} max={total} aria-label={label} />
+          <progress value={part} aria-label={label} />
         </div>
       )}
       {failed > 0 && (
